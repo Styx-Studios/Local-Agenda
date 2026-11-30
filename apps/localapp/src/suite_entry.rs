@@ -7,7 +7,7 @@
 //! point at a catalog entry that does not exist yet, so it declares its own here - the same
 //! `App` value the catalog holds for every app - and a born app moves it into the catalog:
 //!
-//! 1. In `underworld\local-libs` (the suite's single source), add the entry to
+//! 1. In `Styx-Studios-Crates\local-libs` (the suite's single source), add the entry to
 //!    `crates/update/src/suite.rs` **and** to `SUITE`, with the app's real id, name, tagline and
 //!    repository. Bump the `SUITE` length. Run its tests.
 //! 2. `powershell -File scripts/sync.ps1 -Mode push` - copies the crate into every app's

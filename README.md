@@ -30,7 +30,7 @@ O script `scripts/nascer-app.ps1` faz 1–3 e 5 num repo recém-clonado; os pass
 decisões que só você toma.
 
 1. **Crie o repo** a partir deste: `gh repo create Anon5T4R/<repo> --public --source . --push` (ou
-   use o botão "Use this template"). Clone em `C:\Dev\underworld-apps\<app>`.
+   use o botão "Use this template"). Clone em `C:\Dev\Styx-Studios\<app>`.
 2. **Renomeie**: `powershell -File scripts/nascer-app.ps1 -Id <id> -Name "<Nome>"`, onde `<id>` é o
    nome máquina (`localkeys`, minúsculo, sem espaço) e `<Nome>` o display (`Local Keys`). O script
    renomeia crates/pacote/binário/ids/env vars/pastas, **gera GUIDs novos** do MSI e reescreve os
@@ -51,7 +51,7 @@ decisões que só você toma.
    `bundle_id()`); decida se o app nascido mantém `com.<id>.app` no `.desktop`/MSI (padrão da
    suíte) ou entra no match da crate.
 6. **Entrada no catálogo da suíte** (o passo que o template não pode fazer por você):
-   1. No repo `Anon5T4R/local-libs` (`C:\Dev\underworld\local-libs`), adicione a entrada do app em
+   1. No repo `Anon5T4R/local-libs` (`C:\Dev\Styx-Studios-Crates\local-libs`), adicione a entrada do app em
       `crates/update/src/suite.rs` (`pub const <APP>: App = .`) **e** à lista `SUITE` (ajuste o
       tamanho), com id, nome, tagline e repo reais. Rode os testes da crate.
    2. `powershell -File scripts/sync.ps1 -Mode push` — copia a crate para o `libs/craft-libs` de
