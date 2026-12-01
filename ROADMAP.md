@@ -37,5 +37,8 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 ## Known gaps today
 
 - No calendar window and no Android app yet.
+- Edited single occurrences of a recurring event (`RECURRENCE-ID` overrides) are kept in the file but not
+  applied when listing: the list shows the series as the main event says.
+- The CLI knows your time zone only from the `TZ` variable (UTC when unset), also on Windows.
 - No translations of the CLI: its messages are in English.
 - The app icon is a placeholder.

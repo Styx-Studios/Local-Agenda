@@ -44,11 +44,12 @@ files you own, works with no network, and lets you sync with whatever you alread
 Model Context Protocol over stdio with no network access:
 
 ```sh
-localagenda-cli mcp --calendar ~/Agenda/calendarios/work --write ~/Agenda/calendarios/work --origin my-assistant
+localagenda-cli mcp --calendar ~/calendars/work ~/calendars/family --write ~/calendars/work --origin my-assistant
 ```
 
-Calendars given with `--calendar` are readable; only those also given with `--write` can be changed
-(everything else is refused). Tools: `list_calendars`, `list_events`, `find_free_slots`,
+Every calendar given with `--calendar` can be read and changed. To let an assistant change only some,
+list those with `--write` as well: then only they can be changed and writes anywhere else are refused (in this example the family calendar is read-only).
+Tools: `list_calendars`, `list_events`, `find_free_slots`,
 `create_event`, `update_event`, `move_event`, `cancel_event` (to the trash), `list_tasks`,
 `create_task`, `complete_task` and `list_conflicts`. Times follow the `TZ` environment variable.
 
