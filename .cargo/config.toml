@@ -6,3 +6,14 @@ xtask = "run --package xtask --"
 # testes de UI com CJK/árabe/símbolos falham por glifo só na máquina local. Uma variável já definida
 # no ambiente vence (cargo não sobrescreve sem `force`).
 CRAFT_FONTS_DIR = { value = "assets/craft-fonts", relative = true }
+
+# The command-line tool ships as static Linux binaries (x86_64 and ARM64, musl). Its dependencies
+# are pure Rust, so rustc's own bundled musl and `rust-lld` link it from any host: no cross
+# compiler, no Docker, no zig. Only the `localagenda-cli` package is built for these targets.
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld", "-C", "target-feature=+crt-static", "-C", "strip=symbols"]
+
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld", "-C", "target-feature=+crt-static", "-C", "strip=symbols"]

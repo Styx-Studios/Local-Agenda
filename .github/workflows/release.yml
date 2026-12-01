@@ -1,7 +1,8 @@
 name: Release
 
 # Tag vX.Y.Z -> builda Windows (MSI + portable) e Linux (AppImage, deb, rpm, tar.gz),
-# empacota o Arch a partir do tarball e publica tudo na GitHub Release da tag.
+# empacota o Arch a partir do tarball, builda a ferramenta de linha de comando (Windows, Linux x86_64
+# e ARM64 estáticos) e publica tudo na GitHub Release da tag.
 #
 # O TEMPLATE não tem release: um app nascido herda este workflow e passa a taguear. Antes da
 # primeira tag, rode `cargo xtask version X.Y.Z` e `minisign-nascimento.ps1` (README.md).
@@ -119,8 +120,116 @@ jobs:
           path: '*.pkg.tar.zst'
           if-no-files-found: error
 
+  # A ferramenta de linha de comando (localagenda-cli, com o servidor MCP) sai junto da release do
+  # app: Windows x64, Linux x86_64 e Linux ARM64, os dois do Linux ESTÁTICOS (musl). As dependências
+  # da crate são Rust puro, então o rustc basta: o musl vem embutido no target e o `rust-lld` liga
+  # (`.cargo/config.toml`). Sem compilador cruzado, sem Docker, sem zig: o mesmo `cargo build` em
+  # qualquer runner. O que a ARM64 de verdade faz só se vê rodando: o job `cli-smoke` a executa no qemu.
+  cli-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli
+      - name: Build e asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          cargo build --profile dist --locked -p localagenda-cli
+          mkdir -p cli
+          cp target/dist/localagenda-cli.exe "cli/localagenda-cli-$version-windows-x64.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-windows
+          path: cli/*
+          if-no-files-found: error
+
+  cli-linux:
+    name: cli-linux (${{ matrix.arch }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, target: x86_64-unknown-linux-musl }
+          - { arch: aarch64, target: aarch64-unknown-linux-musl }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli-${{ matrix.target }}
+      - name: Build estático e tarball
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          cargo build --profile dist --locked -p localagenda-cli --target "${{ matrix.target }}"
+          bin="target/${{ matrix.target }}/dist/localagenda-cli"
+          # Estático de verdade: nada de interpretador nem libc dinâmica (o Debian do proot do Hermes não precisa de nada).
+          file "$bin" | tee /dev/stderr | grep -Eq 'statically linked|static-pie'
+          name="localagenda-cli-$version-linux-${{ matrix.arch }}"
+          mkdir -p "stage/$name" cli
+          cp "$bin" LICENSE-MIT LICENSE-APACHE "stage/$name/"
+          tar -C stage -czf "cli/$name.tar.gz" "$name"
+          # O binário solto vai ao job de fumaça (o tarball é o asset publicado).
+          mkdir -p smoke && cp "$bin" smoke/localagenda-cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-linux-${{ matrix.arch }}
+          path: cli/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: smoke-${{ matrix.arch }}
+          path: smoke/localagenda-cli
+          if-no-files-found: error
+
+  # Roda os binários do Linux de verdade antes de publicar: o x86_64 direto, o ARM64 no qemu-user
+  # (o mesmo teste, `scripts/smoke-cli.sh`: --version, --help, `list` numa pasta de fixture com TZ do
+  # ambiente e um aperto de mão MCP por stdio).
+  cli-smoke:
+    needs: cli-linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: smoke-*
+          path: smoke
+      - name: qemu-user
+        run: |
+          ok=0
+          for try in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
+            echo "apt: tentativa $try falhou — repetindo em 20s"
+            sleep 20
+          done
+          [ "$ok" = 1 ]
+      - name: x86_64 (musl) direto
+        run: |
+          chmod +x smoke/smoke-x86_64/localagenda-cli
+          scripts/smoke-cli.sh smoke/smoke-x86_64/localagenda-cli
+      - name: ARM64 (musl) no qemu-aarch64
+        run: |
+          chmod +x smoke/smoke-aarch64/localagenda-cli
+          RUN=qemu-aarch64 scripts/smoke-cli.sh smoke/smoke-aarch64/localagenda-cli
+
   publish:
-    needs: [windows, linux, arch]
+    needs: [windows, linux, arch, cli-windows, cli-linux, cli-smoke]
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -152,16 +261,16 @@ jobs:
           printf '%s' "$MINISIGN_KEY" > "$key"
           chmod 600 "$key"
           cd dist
-          files=$(find windows linux arch -type f ! -name '*.minisig' | sort)
+          files=$(find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -type f ! -name '*.minisig' | sort)
           while IFS= read -r f; do
             printf '%s\n' "$MINISIGN_PASSPHRASE" |
               minisign -HSm "$f" -s "$key" -x "$f.minisig" -t "Anon5T4R suite ${GITHUB_REF_NAME}" ||
-              { echo "::warning::falha ao assinar $f — release SEM assinatura"; find windows linux arch -name '*.minisig' -delete; exit 0; }
+              { echo "::warning::falha ao assinar $f — release SEM assinatura"; find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -name '*.minisig' -delete; exit 0; }
             # Auto-verificação contra a pubkey commitada: garante que a chave dos
             # secrets bate com o molde que o updater embute (nunca publica sig inútil).
             if ! minisign -Vm "$f" -p "$GITHUB_WORKSPACE/packaging/minisign.pub" -x "$f.minisig" >/dev/null 2>&1; then
               echo "::warning::chave dos secrets NÃO bate com packaging/minisign.pub — release SEM assinatura"
-              find windows linux arch -name '*.minisig' -delete
+              find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -name '*.minisig' -delete
               exit 0
             fi
           done <<< "$files"
@@ -173,7 +282,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          files=(dist/windows/* dist/linux/* dist/arch/* dist/SHA256SUMS.txt)
+          files=(dist/windows/* dist/linux/* dist/arch/* dist/cli-windows/* dist/cli-linux-x86_64/* dist/cli-linux-aarch64/* dist/SHA256SUMS.txt)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
           else

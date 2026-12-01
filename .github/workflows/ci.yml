@@ -81,6 +81,43 @@ jobs:
         env:
           LOCALAGENDA_REQUIRE_WINRES: 1
         run: cargo test --locked --no-run
+      # O núcleo e o CLI não abrem janela: os testes deles rodam de verdade no Windows também.
+      - name: Testes do núcleo e do CLI (Windows)
+        if: runner.os == 'Windows'
+        run: cargo test --locked -p localagenda-core -p localagenda-cli --no-fail-fast
+
+  # O binário do MCP que o Hermes roda (Debian ARM64 num proot, sem toolchain): estático, musl, ligado
+  # pelo rust-lld embutido no rustc (`.cargo/config.toml`), e executado de verdade no qemu-user.
+  cli-arm64:
+    name: CLI ARM64 estático (qemu-user)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli-aarch64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: qemu-user
+        run: |
+          ok=0
+          for try in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
+            echo "apt: tentativa $try falhou — repetindo em 20s (blip de mirror do runner)"
+            sleep 20
+          done
+          [ "$ok" = 1 ]
+      - name: Build ARM64 (musl)
+        run: |
+          cargo build --profile dist --locked -p localagenda-cli --target aarch64-unknown-linux-musl
+          file target/aarch64-unknown-linux-musl/dist/localagenda-cli | tee /dev/stderr | grep -Eq 'ARM aarch64.*statically linked'
+      - name: Fumaça no qemu-aarch64 (--help, list numa pasta de fixture, MCP)
+        run: RUN=qemu-aarch64 scripts/smoke-cli.sh target/aarch64-unknown-linux-musl/dist/localagenda-cli
 
   arch:
     name: Arch Linux (makepkg)
