@@ -43,9 +43,10 @@ pub const TABLE: &[(&str, Class)] = &[
     // L6 apps and tooling
     ("localagenda", Class::Exempt),
     ("xtask", Class::Exempt),
-    // A born app adds its engine crates here as it writes them, e.g.:
-    // ("core", Class::Layer(0)),
-    // ("engine", Class::Layer(3)),
+    // The calendar engine: no UI, no i18n, no workspace dependency (UniFFI-ready).
+    ("core", Class::Standalone),
+    // The command-line tool and MCP server over the core.
+    ("cli", Class::Exempt),
 ];
 
 /// Explicit orderings *within* a layer (earlier may be used by later).

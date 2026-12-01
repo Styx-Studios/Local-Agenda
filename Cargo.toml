@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["apps/localagenda", "xtask"]
+members = ["apps/localagenda", "crates/core", "crates/cli", "xtask"]
 exclude = ["libs"]
-default-members = ["apps/localagenda", "xtask"]
+default-members = ["apps/localagenda", "crates/core", "crates/cli", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -25,10 +25,17 @@ craft-i18n = { path = "libs/craft-libs/crates/i18n/" }
 # source of truth in local-libs, vendored here and replicated by its sync.ps1.
 craft-desktop-theme = { path = "libs/craft-libs/crates/desktop-theme/" }
 craft-update = { version = "=0.1.0", path = "libs/craft-libs/crates/update/", features = ["egui", "icons"] }
+craft-atomic = { path = "libs/craft-libs/crates/atomic/" }
+# MCP stdio server skeleton; source of truth in local-libs, vendored here.
+craft-mcp = { path = "libs/craft-libs/crates/mcp/" }
 craft-window = { path = "libs/craft-libs/crates/window/", features = ["egui"] }
 
 # foundation
 log = "0.4"
+serde = { version = "1", features = ["derive"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = "0.10"
+rrule = "0.14"
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 # ui

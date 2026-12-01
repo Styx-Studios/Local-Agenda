@@ -1,0 +1,22 @@
+[package]
+name = "localagenda-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Local Agenda command-line tool and MCP server (stdio, no network)"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "localagenda-cli"
+path = "src/main.rs"
+
+[dependencies]
+craft-mcp = { workspace = true }
+chrono = { workspace = true }
+localagenda-core = { path = "../core" }
+serde_json = { workspace = true }
