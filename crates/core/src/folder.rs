@@ -128,7 +128,7 @@ impl Calendar {
             warnings.extend(parsed.warnings.into_iter().map(|message| Warning { file: name.clone(), message }));
             items.extend(parsed.item);
         }
-        if let Some(i) = index.as_deref_mut() {
+        if let Some(i) = index {
             i.retain(&names);
         }
         let (items, conflicts) = group(items, &names);

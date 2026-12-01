@@ -1,9 +1,9 @@
-# AGENTS.md — Local Agenda (template)
+# AGENTS.md — Local Agenda
 
-Molde executável dos apps desktop da suíte Local: Rust puro + egui forkado, sem domínio de app.
-Um app novo nasce deste repositório (README.md, "Como nascer um app") em vez de ser copiado de
-outro app. Enquanto o repo for o template, as regras valem para ele mesmo; depois de renomeado,
-valem para o app nascido.
+App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
+(um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
+`docs/planos/local-agenda.md` no dev-notes; fase em curso: pedido `convivencia/023` (núcleo + CLI/MCP;
+a janela é só a casca do molde, "em construção"). Nascido de `local-app-template`.
 
 ## Regras
 - **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
@@ -13,7 +13,7 @@ valem para o app nascido.
   `Cargo.lock` da raiz e o de `libs/craft-libs`). Tudo vem do crates.io (pinado pelo lock) ou de
   `libs/` (vendored).
 - **egui/winit/craft-libs do fork vendored**, nunca do crates.io; nunca `lab-ui`.
-- **craft-update tem fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/update`
+- **craft-update e craft-mcp têm fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/{update,mcp}`
   é espelho — mudança se faz na fonte e replica com `scripts/sync.ps1 -Mode push`.
 - **Never-crash:** nada de `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` fora de testes (o clippy
   barra), `unsafe` proibido. Toda entrada (caminho, arquivo, argumento) é hostil até prova em
@@ -28,15 +28,20 @@ valem para o app nascido.
 - `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (barra de menus, About com
   update, página), `i18n.rs`, `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
-- `crates/` — **não existe ainda**: o app nascido cria `crates/<id>-<nome>` e registra em
-  `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps
+- `crates/core` (`localagenda-core`) — o núcleo, sem UI nem i18n, tipos simples (pronto para UniFFI): modelo,
+  vdir, `.ics` tolerante (`ics/`), conversão modelo↔árvore com escrita que só toca o que mudou (`convert/`),
+  conflitos, lixeira, origem, recorrência (`rrule`), índice local, importar/exportar `.ics`
+- `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` e `mcp` (stdio, `craft-mcp`);
+  as ferramentas e os subcomandos chamam as mesmas funções de `ops/`
+- Camadas registradas em `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps
 - `libs/` — forks vendored: `craft-libs` (com `crates/update` espelhado do `local-libs`),
   `egui` 6d518fc, `winit` a517b38, `winprint.rs`, `rustls-rustcrypto`
 - `assets/` — `app-icon/` (placeholder!), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`
 - `i18n/locales/` — catálogos TSV `context⇥fonte EN⇥tradução`, embutidos pelo `build.rs`
 - `packaging/` — Windows (WiX/MSI), Linux (AppImage/deb/rpm/tar), Arch (PKGBUILD), minisign
-- `scripts/` — `nascer-app.ps1` (renomeação paramétrica do molde)
+- `scripts/` — `nascer-app.ps1` (renomeação paramétrica do molde); `smoke-cli.sh` (fumaça do `localagenda-cli`,
+  com `RUN=qemu-aarch64` roda o binário ARM64; usada no CI e na release)
 - `xtask/` — `ci`, `fmt`, `assets`, `layers`, `version`, `ico`
 - `scripts/check-mirror.sh` — confere as crates e os assets (`craft-fonts`) espelhados do `local-libs` contra a fonte (CI e `xtask ci`)
 

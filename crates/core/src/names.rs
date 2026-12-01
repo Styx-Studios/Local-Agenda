@@ -79,8 +79,7 @@ fn onedrive_original(stem: &str, existing: &HashSet<String>) -> Option<String> {
     stem.match_indices('-')
         .filter(|(i, _)| *i > 0 && i + 1 < stem.len())
         .map(|(i, _)| format!("{}.ics", &stem[..i]))
-        .filter(|o| existing.contains(o))
-        .next_back()
+        .rfind(|o| existing.contains(o))
 }
 
 /// A file name for a new item with this `uid`: the uid when it is safe, else a cleaned form.

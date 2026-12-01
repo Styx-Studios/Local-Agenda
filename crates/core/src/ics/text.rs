@@ -68,9 +68,9 @@ pub fn format_trigger(minutes_before: i32) -> String {
     let m = minutes_before.unsigned_abs();
     if m == 0 {
         "PT0S".to_string()
-    } else if m % 1440 == 0 {
+    } else if m.is_multiple_of(1440) {
         format!("{sign}P{}D", m / 1440)
-    } else if m % 60 == 0 {
+    } else if m.is_multiple_of(60) {
         format!("{sign}PT{}H", m / 60)
     } else {
         format!("{sign}PT{m}M")
