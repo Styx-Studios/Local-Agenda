@@ -24,7 +24,7 @@
       Scope="perMachine"
       Compressed="yes"
       Language="1033">
-    <SummaryInformation Description="Local Agenda - desktop template of the Local suite" Manufacturer="Local Agenda contributors" />
+    <SummaryInformation Description="Local Agenda - calendar, tasks and reminders" Manufacturer="Local Agenda contributors" />
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
@@ -33,9 +33,9 @@
 
     <Icon Id="LocalAppIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="LocalAppIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Anon5T4R/localagenda" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Anon5T4R/localagenda" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/Anon5T4R/localagenda/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Styx-Studios/Local-Agenda" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Styx-Studios/Local-Agenda" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Styx-Studios/Local-Agenda/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="Local Agenda" />
@@ -179,7 +179,7 @@
       <Component Id="LocalAppApp" Guid="950ED0DA-6993-4DD3-A929-EF49E653ED9E">
         <File Id="LocalAppExe" Source="$(var.BinDir)\localagenda.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Local Agenda"
-              Description="Local Agenda - desktop template of the Local suite" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+              Description="Local Agenda - calendar, tasks and reminders" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
               Icon="LocalAppIcon.ico" IconIndex="0" />
         </File>
 
@@ -194,7 +194,7 @@
            from the desktop without fetching the MSI on first launch) with its own component and
            registry key path, so an uninstall removes it. -->
       <Component Id="LocalAppDesktopShortcut" Directory="DesktopFolder" Guid="FDD6BAC4-FC12-4567-90C4-4A0745292F33">
-        <Shortcut Id="DesktopShortcut" Name="Local Agenda" Description="Local Agenda - desktop template of the Local suite"
+        <Shortcut Id="DesktopShortcut" Name="Local Agenda" Description="Local Agenda - calendar, tasks and reminders"
             Target="[#LocalAppExe]" WorkingDirectory="INSTALLFOLDER" Icon="LocalAppIcon.ico" IconIndex="0" />
         <RegistryValue Root="HKLM" Key="Software\Local Agenda\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
       </Component>

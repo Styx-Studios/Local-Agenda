@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Local Agenda
-GenericName=Desktop Application Template
-Comment=The Local suite's desktop template: window, About window with update check, translated interface
+GenericName=Calendar
+Comment=Calendar, tasks and reminders that work offline
 Exec=localagenda %F
 Icon=com.localagenda.app
 Terminal=false
 Categories=Utility;
-Keywords=template;local;app;
+Keywords=calendar;agenda;tasks;reminders;ics;
 StartupWMClass=com.localagenda.app

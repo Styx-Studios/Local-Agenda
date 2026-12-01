@@ -20,7 +20,7 @@
 	Check for Updates.	Buscar actualizaciones.
 	About Local Agenda	Acerca de Local Agenda
 	Local Agenda	Local Agenda
-	This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app.	Esta es la plantilla de app de escritorio de la suite Local: una ventana, una barra de menús, una ventana Acerca de con comprobación de actualizaciones, interfaz traducida, selectores nativos de archivo y las fuentes de craft-fonts. Sustituye esta página por tu app.
+	Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders.	En construcción. La ventana del calendario llegará pronto; por ahora la herramienta de línea de comandos y el servidor MCP (localagenda-cli) ya leen y escriben tus carpetas de calendario.
 	picked: {path}	elegido: {path}
 	nothing picked yet	nada elegido todavía
 	Language	Idioma

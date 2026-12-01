@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "Local Agenda - the Local suite's desktop template (egui): window, About, update check, i18n, pickers"
+description = "Local Agenda - calendar, tasks and reminders that work offline (desktop window; the core and the CLI live in crates/)"
 default-run = "localagenda"
 
 [lints]

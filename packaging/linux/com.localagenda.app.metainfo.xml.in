@@ -7,26 +7,27 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
   <name>Local Agenda</name>
-  <summary>Desktop template of the Local suite</summary>
+  <summary>Calendar, tasks and reminders that work offline, with no account; syncs through any folder.</summary>
   <developer id="com.localagenda">
     <name>Local Agenda contributors</name>
   </developer>
   <description>
     <p>
-      Local Agenda is the Local suite's desktop template: a Rust + egui window, an About window with
-      an update check, a translated interface, native file pickers and the craft-fonts faces.
+      Local Agenda keeps calendars as plain folders of .ics files, one folder per calendar, so any sync
+      tool you already use (Syncthing, OneDrive, Drive) carries them. Phase 1 ships the core library and
+      a command-line tool with an MCP server; the calendar window is under construction.
     </p>
   </description>
   <launchable type="desktop-id">com.localagenda.app.desktop</launchable>
   <icon type="stock">com.localagenda.app</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://github.com/Anon5T4R/localagenda</url>
-  <url type="bugtracker">https://github.com/Anon5T4R/localagenda/issues</url>
+  <url type="homepage">https://github.com/Styx-Studios/Local-Agenda</url>
+  <url type="bugtracker">https://github.com/Styx-Studios/Local-Agenda/issues</url>
   <categories>
     <category>Utility</category>
   </categories>
   <keywords>
-    <keyword>template</keyword>
+    <keyword>calendar</keyword>
     <keyword>local</keyword>
   </keywords>
   <requires>

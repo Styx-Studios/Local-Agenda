@@ -55,7 +55,7 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'Local Agenda', '/du', 'https://github.com/Anon5T4R/localagenda')
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'Local Agenda', '/du', 'https://github.com/Styx-Studios/Local-Agenda')
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "localagenda-sign-$([IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 

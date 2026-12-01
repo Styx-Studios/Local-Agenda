@@ -61,7 +61,7 @@ fn windows_resources() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/localagenda.ico")
         .set("ProductName", "Local Agenda")
-        .set("FileDescription", "Local Agenda - template of the Local suite")
+        .set("FileDescription", "Local Agenda - calendar, tasks and reminders")
         .set("LegalCopyright", "Copyright (c) the Local Agenda authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "localagenda.exe")
         .set("InternalName", "localagenda");

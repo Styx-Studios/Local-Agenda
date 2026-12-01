@@ -1,7 +1,8 @@
-//! Local Agenda - the Local suite's desktop template (Rust + egui, no account, no telemetry, no
-//! third-party servers).
+//! Local Agenda - calendar, tasks and reminders that work offline (Rust + egui, no account, no
+//! telemetry, no third-party servers). The window is a placeholder until phase 3; the core and the
+//! command-line tool (`localagenda-cli`) live in `crates/`.
 //!
-//! Usage: `localagenda [--version] [--help]`. A born app adds its own arguments here.
+//! Usage: `localagenda [--version] [--help]`.
 //!
 //! On Windows, release builds are GUI-subsystem programs: launching the app opens no console
 //! window. Their `--help` / `--version` output then has no console to go to; use a debug build or
@@ -31,7 +32,7 @@ fn app_icon() -> egui::IconData {
 }
 
 const HELP: &str = "\
-localagenda - desktop template of the Local suite
+localagenda - calendar, tasks and reminders that work offline
 
 USAGE: localagenda [OPTIONS]
 
@@ -40,7 +41,7 @@ OPTIONS:
       --version    print the version and exit
 
 The interface language follows the system's; the About window (Help menu) lets you pick another
-one and checks for updates. Updates install from the GitHub releases of Anon5T4R/localagenda.
+one and checks for updates. Updates install from the GitHub releases of Styx-Studios/Local-Agenda.
 ";
 
 fn main() -> eframe::Result {

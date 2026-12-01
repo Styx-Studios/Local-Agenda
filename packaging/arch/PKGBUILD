@@ -1,28 +1,28 @@
-# PKGBUILD do localapp para Arch (uso pessoal do João; não publicado no AUR).
+# PKGBUILD do localagenda para Arch (uso pessoal do João; não publicado no AUR).
 # Instala a árvore FHS (bin/ + share/) do tarball da release - o mesmo artefato
 # que o package.sh gera. O sha256 fica SKIP no repo (o hash só existe após a
 # release); o job arch do CI substitui pelo real ao construir o pacote.
 #
 #   makepkg -si   (local, com o tarball da release ao lado)
 
-pkgname=com.localapp.app
+pkgname=com.localagenda.app
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Template de app desktop da suíte Local, escrito em Rust puro'
+pkgdesc='Agenda, tarefas e lembretes que funcionam offline, sem conta; sincroniza por qualquer pasta'
 arch=(x86_64)
-url='https://github.com/Anon5T4R/local-app-template'
+url='https://github.com/Styx-Studios/Local-Agenda'
 license=('MIT OR Apache-2.0')
-provides=('localapp')
-conflicts=('localapp')
+provides=('localagenda')
+conflicts=('localagenda')
 depends=(glibc gcc-libs libxcb libxrandr libxi libxcursor libxkbcommon)
 optdepends=('xdg-desktop-portal: seletor nativo de arquivos (GNOME/KDE já trazem)')
 options=(!debug)
-source=("localapp-$pkgver-linux-x86_64.tar.gz")
+source=("localagenda-$pkgver-linux-x86_64.tar.gz")
 sha256sums=('SKIP')
 
 package() {
   cd "$srcdir"
   install -dm755 "$pkgdir/usr"
-  cp -a "localapp-$pkgver-linux-x86_64/bin" "$pkgdir/usr/"
-  cp -a "localapp-$pkgver-linux-x86_64/share" "$pkgdir/usr/"
+  cp -a "localagenda-$pkgver-linux-x86_64/bin" "$pkgdir/usr/"
+  cp -a "localagenda-$pkgver-linux-x86_64/share" "$pkgdir/usr/"
 }

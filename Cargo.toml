@@ -12,7 +12,7 @@ rust-version = "1.95"
 # Nada da suíte vai ao crates.io: dependência `path` sem versão numa crate publicável reprova o
 # `cargo-deny` (wildcards). Cada membro herda com `publish.workspace = true`.
 publish = false
-repository = "https://github.com/Anon5T4R/localagenda"
+repository = "https://github.com/Styx-Studios/Local-Agenda"
 
 [workspace.dependencies]
 # Vendored craft libs (libs/craft-libs). `crates/update` comes from the suite's single source,

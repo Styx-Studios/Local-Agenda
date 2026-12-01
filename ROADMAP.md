@@ -1,0 +1,41 @@
+# Local Agenda roadmap
+
+The honest state of the app: what exists, what is missing and what is planned. Each phase ends in a
+release; release notes list what changed.
+
+## Phase 1: core and CLI/MCP (in progress)
+
+- Core library: events, tasks and calendars as folders of `.ics` files (one item per file, plus
+  `calendar.json`), tolerant reading, careful writes, conflict copies from Syncthing, OneDrive and
+  Drive, trash, agent origin, recurrence, local index, `.ics` import and export.
+- `localagenda-cli` with `list`, `add`, `import`, `export`, `conflicts` and an MCP server over stdio.
+- Signed CLI binaries for Windows, Linux x86_64 and static Linux ARM64.
+- The desktop window is only a placeholder.
+
+## Phase 2: Android
+
+Compose interface on the same Rust core (through UniFFI), calendar folders picked with the system
+file picker, one calendar at a time in a side panel, month/week/day/list/tasks views, alarms that
+survive Doze, reboots and time-zone changes, and a "reminder health" screen (exact alarms,
+notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start setting).
+
+## Phase 3: desktop (Windows, Linux)
+
+Month, week, day, list and tasks views in egui; drag to create, move and resize; the same calendar
+side panel as Android.
+
+## Phase 4: desktop reminders
+
+A background mode (`--agent`) in the tray: native notifications on Windows and Linux, autostart and
+a systemd user service.
+
+## Phase 5: extras
+
+Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
+summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link, BYOK AI.
+
+## Known gaps today
+
+- No calendar window and no Android app yet.
+- No translations of the CLI: its messages are in English.
+- The app icon is a placeholder.

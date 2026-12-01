@@ -81,7 +81,7 @@ impl LocalApp {
         ui.heading(tl!("Local Agenda"));
         ui.add_space(4.0);
         ui.label(tl!(
-            "This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app."
+            "Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders."
         ));
         ui.add_space(12.0);
 

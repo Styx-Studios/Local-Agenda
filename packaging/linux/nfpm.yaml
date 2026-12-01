@@ -14,11 +14,10 @@ section: utils
 priority: optional
 maintainer: ${LOCALAGENDA_MAINTAINER}
 vendor: Local Agenda contributors
-homepage: https://github.com/Anon5T4R/localagenda
+homepage: https://github.com/Styx-Studios/Local-Agenda
 license: MIT OR Apache-2.0
 description: |-
-  Desktop template of the Local suite: Rust + egui window, About window with an
-  update check, translated interface, native file pickers and the craft-fonts faces.
+  Calendar, tasks and reminders that work offline, with no account; syncs through any folder.
 
 # The binary links only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
 # GPU (Vulkan, EGL/GL) are loaded at runtime, so they are dependencies/recommendations here rather

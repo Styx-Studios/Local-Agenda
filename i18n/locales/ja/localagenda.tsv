@@ -20,7 +20,7 @@
 	Check for Updates.	アップデートを確認。
 	About Local Agenda	Local Agenda について
 	Local Agenda	Local Agenda
-	This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app.	これは Local スイートのデスクトップテンプレートです。ウィンドウ、メニューバー、アップデート確認付きの「について」ウィンドウ、翻訳されたインターフェース、ネイティブのファイル選択、craft-fonts の書体が含まれます。このページをあなたのアプリに置き換えてください。
+	Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders.	準備中です。カレンダーの画面は今後追加されます。現在は、コマンドラインツールと MCP サーバー（localagenda-cli）がカレンダーのフォルダーを読み書きできます。
 	picked: {path}	選択: {path}
 	nothing picked yet	まだ何も選択されていません
 	Language	言語
