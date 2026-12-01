@@ -43,8 +43,8 @@ pub const TABLE: &[(&str, Class)] = &[
     // L6 apps and tooling
     ("localagenda", Class::Exempt),
     ("xtask", Class::Exempt),
-    // The calendar engine: no UI, no i18n, no workspace dependency (UniFFI-ready).
-    ("core", Class::Standalone),
+    // The calendar engine: no UI, no i18n (UniFFI-ready). Layer 0, not Standalone: it uses craft-atomic.
+    ("core", Class::Layer(0)),
     // The command-line tool and MCP server over the core.
     ("cli", Class::Exempt),
 ];
