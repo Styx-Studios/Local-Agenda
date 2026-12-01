@@ -48,8 +48,10 @@ impl Session {
         e.canonical.hash(&mut hasher);
         let mut index = Index::open(&dir.join(format!("{:016x}.json", hasher.finish())));
         let loaded = e.cal.load(Some(&mut index)).map_err(|x| x.to_string())?;
-        // A cache that cannot be written is not worth failing the read for.
-        let _ = index.save();
+        // A cache that cannot be written is not worth failing the read for; say so on stderr.
+        if let Err(err) = index.save() {
+            eprintln!("localagenda: cache not saved ({}): {err}", dir.display());
+        }
         Ok(loaded)
     }
 
