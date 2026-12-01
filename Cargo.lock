@@ -2378,6 +2378,7 @@ dependencies = [
  "craft-mcp",
  "localagenda-core",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

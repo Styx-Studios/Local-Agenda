@@ -22,6 +22,7 @@ pub struct Occurrence {
     pub end: When,
     pub recurring: bool,
     pub location: Option<String>,
+    pub origin: Option<String>,
 }
 
 /// The occurrences found, and whether the limit cut the list short.
@@ -76,6 +77,7 @@ fn occurrence(ev: &Event, s: DateTime<Utc>, e: DateTime<Utc>, zone: Zone) -> Occ
         end,
         recurring: ev.recurrence.is_some(),
         location: ev.location.clone(),
+        origin: ev.origin.clone(),
     }
 }
 
