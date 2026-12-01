@@ -22,15 +22,15 @@ use craft_update::App;
 
 /// This app, as its releases and installers know it.
 pub const APP: App = App {
-    publisher: "Local App contributors",
+    publisher: "Local Agenda contributors",
     ..App::new(
-        // Machine name: repo, binary, package and asset stem (`localapp-0.1.0-windows-x64.msi`).
-        "localapp",
+        // Machine name: repo, binary, package and asset stem (`localagenda-0.1.0-windows-x64.msi`).
+        "localagenda",
         // Display name: window title, installer, menu entries.
-        "Local App",
+        "Local Agenda",
         // What it is for, in a few words (English); installers write it into the menu entry.
         "Desktop template of the Local suite",
         // GitHub `owner/repo`: releases are only ever downloaded from here.
-        "Anon5T4R/local-app-template",
+        "Anon5T4R/localagenda",
     )
 };

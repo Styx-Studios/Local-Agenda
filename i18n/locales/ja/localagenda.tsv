@@ -1,4 +1,4 @@
-# 日本語 (ja) interface catalog for Local App.
+# 日本語 (ja) interface catalog for Local Agenda.
 # Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
 #   context  usually empty. `@plural`, `@id` and `@msg` mean something to the apps; any other
 #            word is a label that tells apart two meanings of the same English.
@@ -15,11 +15,11 @@
 	File	ファイル
 	Open a file.	ファイルを開く。
 	Choose a folder.	フォルダを選択。
-	Quit Local App	Local App を終了
+	Quit Local Agenda	Local Agenda を終了
 	Help	ヘルプ
 	Check for Updates.	アップデートを確認。
-	About Local App	Local App について
-	Local App	Local App
+	About Local Agenda	Local Agenda について
+	Local Agenda	Local Agenda
 	This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app.	これは Local スイートのデスクトップテンプレートです。ウィンドウ、メニューバー、アップデート確認付きの「について」ウィンドウ、翻訳されたインターフェース、ネイティブのファイル選択、craft-fonts の書体が含まれます。このページをあなたのアプリに置き換えてください。
 	picked: {path}	選択: {path}
 	nothing picked yet	まだ何も選択されていません

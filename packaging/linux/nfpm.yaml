@@ -3,7 +3,7 @@
 # VERSION and NFPM_ARCH.
 #
 #   nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
-name: localapp
+name: localagenda
 arch: ${NFPM_ARCH}
 platform: linux
 version: ${VERSION}
@@ -12,9 +12,9 @@ version_schema: semver
 release: 1
 section: utils
 priority: optional
-maintainer: ${LOCALAPP_MAINTAINER}
-vendor: Local App contributors
-homepage: https://github.com/Anon5T4R/local-app-template
+maintainer: ${LOCALAGENDA_MAINTAINER}
+vendor: Local Agenda contributors
+homepage: https://github.com/Anon5T4R/localagenda
 license: MIT OR Apache-2.0
 description: |-
   Desktop template of the Local suite: Rust + egui window, About window with an
@@ -57,8 +57,8 @@ overrides:
       - xdg-desktop-portal
 
 contents:
-  - src: ${STAGE}/usr/bin/localapp
-    dst: /usr/bin/localapp
+  - src: ${STAGE}/usr/bin/localagenda
+    dst: /usr/bin/localagenda
     file_info: { mode: 0755 }
   - src: ${STAGE}/usr/share/
     dst: /usr/share/

@@ -1,4 +1,4 @@
-# AGENTS.md — Local App (template)
+# AGENTS.md — Local Agenda (template)
 
 Molde executável dos apps desktop da suíte Local: Rust puro + egui forkado, sem domínio de app.
 Um app novo nasce deste repositório (README.md, "Como nascer um app") em vez de ser copiado de
@@ -25,7 +25,7 @@ valem para o app nascido.
   está frio ou feito, mantém durante iteração ativa); fora dele, `cargo clean` ao terminar. Builds pesados são do CI.
 
 ## Estrutura
-- `apps/localapp` — o app: `main.rs` (args, ícone, janela), `app.rs` (barra de menus, About com
+- `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (barra de menus, About com
   update, página), `i18n.rs`, `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
 - `crates/` — **não existe ainda**: o app nascido cria `crates/<id>-<nome>` e registra em

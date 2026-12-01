@@ -1,4 +1,4 @@
-# UPSTREAM-SYNC — Local App (template)
+# UPSTREAM-SYNC — Local Agenda (template)
 
 O que neste repo vem de fora, em que revisão, e o que fazer quando o upstream mudar.
 
@@ -30,5 +30,5 @@ Regra do repo: nada é lido de `C:\Dev\storytold` em build, teste ou release. As
 ## Catálogo da suíte
 
 `craft_update::suite` (na crate espelhada) é a fonte única dos `App` de cada app. Enquanto este repo
-é o template, ele declara o próprio `App` em `apps/localapp/src/suite_entry.rs`; um app nascido
+é o template, ele declara o próprio `App` em `apps/localagenda/src/suite_entry.rs`; um app nascido
 adiciona a entrada no `local-libs` e passa a apontar para o catálogo (README.md, passo 6).

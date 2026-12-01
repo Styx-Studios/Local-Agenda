@@ -1,4 +1,4 @@
-# Español (es) interface catalog for Local App.
+# Español (es) interface catalog for Local Agenda.
 # Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
 #   context  usually empty. `@plural`, `@id` and `@msg` mean something to the apps; any other
 #            word is a label that tells apart two meanings of the same English.
@@ -15,11 +15,11 @@
 	File	Archivo
 	Open a file.	Abrir un archivo.
 	Choose a folder.	Elegir una carpeta.
-	Quit Local App	Salir de Local App
+	Quit Local Agenda	Salir de Local Agenda
 	Help	Ayuda
 	Check for Updates.	Buscar actualizaciones.
-	About Local App	Acerca de Local App
-	Local App	Local App
+	About Local Agenda	Acerca de Local Agenda
+	Local Agenda	Local Agenda
 	This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app.	Esta es la plantilla de app de escritorio de la suite Local: una ventana, una barra de menús, una ventana Acerca de con comprobación de actualizaciones, interfaz traducida, selectores nativos de archivo y las fuentes de craft-fonts. Sustituye esta página por tu app.
 	picked: {path}	elegido: {path}
 	nothing picked yet	nada elegido todavía

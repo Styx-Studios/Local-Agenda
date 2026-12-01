@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Local App
+Name=Local Agenda
 GenericName=Desktop Application Template
 Comment=The Local suite's desktop template: window, About window with update check, translated interface
-Exec=localapp %F
-Icon=com.localapp.app
+Exec=localagenda %F
+Icon=com.localagenda.app
 Terminal=false
 Categories=Utility;
 Keywords=template;local;app;
-StartupWMClass=com.localapp.app
+StartupWMClass=com.localagenda.app

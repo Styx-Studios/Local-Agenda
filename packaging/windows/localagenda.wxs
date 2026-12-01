@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Local App MSI (WiX Toolset v5: `dotnet tool install -g wix`, plus the UI and Util extensions:
+  Local Agenda MSI (WiX Toolset v5: `dotnet tool install -g wix`, plus the UI and Util extensions:
   `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2`). Built by package.ps1:
 
-    wix build localapp.wxs -arch x64 -ext WixToolset.UI.wixext/5.0.2 -ext WixToolset.Util.wixext/5.0.2
+    wix build localagenda.wxs -arch x64 -ext WixToolset.UI.wixext/5.0.2 -ext WixToolset.Util.wixext/5.0.2
       -d Version=1.2.3 -d BinDir=... -d IconPath=... -d UiDialogBmp=... -d UiBannerBmp=... -o out.msi
 
   Per-machine install into Program Files (or the folder chosen in the installer, or
@@ -17,41 +17,41 @@
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
-      Name="Local App"
-      Manufacturer="Local App contributors"
+      Name="Local Agenda"
+      Manufacturer="Local Agenda contributors"
       Version="$(var.Version)"
-      UpgradeCode="056E2E9E-8813-4B5D-8C1A-3A5A99D12223"
+      UpgradeCode="FB314031-74F0-4402-9C18-66A4889C1CD4"
       Scope="perMachine"
       Compressed="yes"
       Language="1033">
-    <SummaryInformation Description="Local App - desktop template of the Local suite" Manufacturer="Local App contributors" />
+    <SummaryInformation Description="Local Agenda - desktop template of the Local suite" Manufacturer="Local Agenda contributors" />
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
-        DowngradeErrorMessage="A newer version of Local App is already installed." />
+        DowngradeErrorMessage="A newer version of Local Agenda is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="LocalAppIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="LocalAppIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Anon5T4R/local-app-template" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Anon5T4R/local-app-template" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/Anon5T4R/local-app-template/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Anon5T4R/localagenda" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Anon5T4R/localagenda" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Anon5T4R/localagenda/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="Local App" />
+      <Directory Id="INSTALLFOLDER" Name="Local Agenda" />
     </StandardDirectory>
     <!-- The folder of the installed version (written by the app's own key below), so an upgrade
          installs where the user chose instead of moving back to Program Files. Searched into its
          own property: AppSearch would otherwise overwrite INSTALLFOLDER=... given to msiexec. -->
     <Property Id="PREVIOUSINSTALLFOLDER">
-      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\Local App" Name="InstallFolder" Type="raw" />
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\Local Agenda" Name="InstallFolder" Type="raw" />
     </Property>
     <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" After="AppSearch" Sequence="both"
         Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
     <StandardDirectory Id="ProgramMenuFolder" />
     <StandardDirectory Id="DesktopFolder" />
 
-    <Feature Id="Main" Title="Local App" Level="1">
+    <Feature Id="Main" Title="Local Agenda" Level="1">
       <ComponentGroupRef Id="LocalAppFiles" />
     </Feature>
 
@@ -60,8 +60,8 @@
 
   <!--
     Interactive install UI: Welcome -> Destination Folder -> Ready to install -> progress ->
-    "Completed" (Finish), with a "Launch Local App" checkbox (checked by default). Destination
-    Folder shows Program Files\Local App, or the installed version's folder on an upgrade;
+    "Completed" (Finish), with a "Launch Local Agenda" checkbox (checked by default). Destination
+    Folder shows Program Files\Local Agenda, or the installed version's folder on an upgrade;
     Change... browses, and a folder that can't be used (InvalidDirDlg) is refused before anything
     is installed. Failure and cancellation end on WiX's standard FatalError / UserExit dialogs
     instead of the completion page. Maintenance (running the MSI again, Repair/Remove from Apps)
@@ -82,11 +82,11 @@
     <WixVariable Id="WixUIBannerBmp" Value="$(var.UiBannerBmp)" />
 
     <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
-        Value="Local App has been installed. You can start it at any time from the Start menu." />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Local App" />
+        Value="Local Agenda has been installed. You can start it at any time from the Start menu." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Local Agenda" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
 
-    <!-- "Launch Local App" on Finish. WixUnelevatedShellExec (Util extension) asks the desktop shell
+    <!-- "Launch Local Agenda" on Finish. WixUnelevatedShellExec (Util extension) asks the desktop shell
          (Explorer) to start the program, so it runs as the signed-in user at normal integrity even
          when the installer UI itself is elevated; it never runs from the elevated/SYSTEM server
          side. It is a UI-only control event, so silent and passive installs never run it.
@@ -176,32 +176,32 @@
 
   <Fragment>
     <ComponentGroup Id="LocalAppFiles" Directory="INSTALLFOLDER">
-      <Component Id="LocalAppApp" Guid="CE102E93-AEF2-40ED-939C-36BF1169ED0E">
-        <File Id="LocalAppExe" Source="$(var.BinDir)\localapp.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Local App"
-              Description="Local App - desktop template of the Local suite" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+      <Component Id="LocalAppApp" Guid="950ED0DA-6993-4DD3-A929-EF49E653ED9E">
+        <File Id="LocalAppExe" Source="$(var.BinDir)\localagenda.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Local Agenda"
+              Description="Local Agenda - desktop template of the Local suite" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
               Icon="LocalAppIcon.ico" IconIndex="0" />
         </File>
 
-        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\localapp.exe" Value="[#LocalAppExe]" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Local App" Name="InstallFolder" Value="[INSTALLFOLDER]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\localagenda.exe" Value="[#LocalAppExe]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Local Agenda" Name="InstallFolder" Value="[INSTALLFOLDER]" Type="string" />
         <!-- Suite convention (craft-update's `install_dir`): `InstallDir` under the app's own key. -->
-        <RegistryValue Root="HKLM" Key="Software\Local App" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Local Agenda" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
         <RegistryValue Root="HKLM" Key="Software\Anon5T4R\LocalApp" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
       <!-- Desktop shortcut, the suite's standard: a plain shortcut (not advertised, so it works
            from the desktop without fetching the MSI on first launch) with its own component and
            registry key path, so an uninstall removes it. -->
-      <Component Id="LocalAppDesktopShortcut" Directory="DesktopFolder" Guid="99823B60-5E69-4D55-9415-597D0069B663">
-        <Shortcut Id="DesktopShortcut" Name="Local App" Description="Local App - desktop template of the Local suite"
+      <Component Id="LocalAppDesktopShortcut" Directory="DesktopFolder" Guid="FDD6BAC4-FC12-4567-90C4-4A0745292F33">
+        <Shortcut Id="DesktopShortcut" Name="Local Agenda" Description="Local Agenda - desktop template of the Local suite"
             Target="[#LocalAppExe]" WorkingDirectory="INSTALLFOLDER" Icon="LocalAppIcon.ico" IconIndex="0" />
-        <RegistryValue Root="HKLM" Key="Software\Local App\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Local Agenda\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
       </Component>
       <Component Id="LocalAppNotice">
         <File Id="LocalAppNoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
       </Component>
-      <Component Id="LocalAppFontLicences" Guid="2A718F9A-441C-4ECF-8698-4B75BE3E271F">
+      <Component Id="LocalAppFontLicences" Guid="172A1559-EA50-4FED-A96D-0437BA4ADF28">
         <File Id="LocalAppFontLicencesFile" Source="$(var.BinDir)\FONT-LICENCES.txt" KeyPath="yes" />
       </Component>
     </ComponentGroup>

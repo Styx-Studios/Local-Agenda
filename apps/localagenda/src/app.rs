@@ -52,7 +52,7 @@ impl LocalApp {
                     ui.close();
                 }
                 ui.separator();
-                if ui.button(tl!("Quit Local App")).clicked() {
+                if ui.button(tl!("Quit Local Agenda")).clicked() {
                     quit = true;
                     ui.close();
                 }
@@ -64,7 +64,7 @@ impl LocalApp {
                     self.updater.check_now(ui.ctx());
                     ui.close();
                 }
-                if ui.button(tl!("About Local App")).clicked() {
+                if ui.button(tl!("About Local Agenda")).clicked() {
                     self.about_open = true;
                     ui.close();
                 }
@@ -78,7 +78,7 @@ impl LocalApp {
     /// The demonstration page: the minimum a born app replaces with its own interface.
     fn page(&mut self, ui: &mut egui::Ui) {
         ui.add_space(8.0);
-        ui.heading(tl!("Local App"));
+        ui.heading(tl!("Local Agenda"));
         ui.add_space(4.0);
         ui.label(tl!(
             "This is the Local suite's desktop template: a window, a menu bar, an About window with an update check, translated interface, native file pickers and the craft-fonts faces. Replace this page with your app."
@@ -144,7 +144,7 @@ impl LocalApp {
 
     fn about(&mut self, ui: &mut egui::Ui) {
         let mut open = self.about_open;
-        egui::Window::new(tl!("About Local App"))
+        egui::Window::new(tl!("About Local Agenda"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)

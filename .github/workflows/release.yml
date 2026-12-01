@@ -99,19 +99,19 @@ jobs:
           version=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
           work=$(mktemp -d)
           cp packaging/arch/PKGBUILD "$work/"
-          cp "dist/release/localapp-$version-linux-x86_64.tar.gz" "$work/localapp-$version-linux-x86_64.tar.gz"
+          cp "dist/release/localagenda-$version-linux-x86_64.tar.gz" "$work/localagenda-$version-linux-x86_64.tar.gz"
           # Fonte local (a URL da release ainda não existe neste ponto do pipeline) + checksum REAL
           # do artefato em vez de SKIP; o pkgver é carimbado do Cargo.toml (PKGBUILD esquecido no
           # bump já derrubou release duas vezes).
-          sha=$(sha256sum "$work/localapp-$version-linux-x86_64.tar.gz" | cut -d' ' -f1)
-          sed -i "s|^pkgver=.*|pkgver=$version|; s|^source=.*|source=(\"localapp-\$pkgver-linux-x86_64.tar.gz\")|; s|^sha256sums=.*|sha256sums=('$sha')|" "$work/PKGBUILD"
+          sha=$(sha256sum "$work/localagenda-$version-linux-x86_64.tar.gz" | cut -d' ' -f1)
+          sed -i "s|^pkgver=.*|pkgver=$version|; s|^source=.*|source=(\"localagenda-\$pkgver-linux-x86_64.tar.gz\")|; s|^sha256sums=.*|sha256sums=('$sha')|" "$work/PKGBUILD"
           chown -R builder "$work"
           cd "$work"
           su builder -c 'makepkg --noconfirm --noprogressbar -d'
           # Asset no padrao da suite (<id>-<ver>-linux-<arch>): o pacman instala pelo .PKGINFO
-          # interno (pkgname=com.localapp.app), o nome do arquivo e so o contrato do updater.
-          mv com.localapp.app-$version-*.pkg.tar.zst "localapp-$version-linux-x86_64.pkg.tar.zst"
-          mv "localapp-$version-linux-x86_64.pkg.tar.zst" "$GITHUB_WORKSPACE/"
+          # interno (pkgname=com.localagenda.app), o nome do arquivo e so o contrato do updater.
+          mv com.localagenda.app-$version-*.pkg.tar.zst "localagenda-$version-linux-x86_64.pkg.tar.zst"
+          mv "localagenda-$version-linux-x86_64.pkg.tar.zst" "$GITHUB_WORKSPACE/"
           ls -lh "$GITHUB_WORKSPACE"/*.pkg.tar.zst
       - uses: actions/upload-artifact@v7
         with:
@@ -178,7 +178,7 @@ jobs:
             gh release upload "$tag" "${files[@]}" --clobber
           else
             gh release create "$tag" "${files[@]}" \
-              --title "Local App ${tag}" --generate-notes
+              --title "Local Agenda ${tag}" --generate-notes
           fi
         env:
           GH_TOKEN: ${{ github.token }}

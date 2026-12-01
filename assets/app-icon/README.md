@@ -7,11 +7,11 @@ never mistaken for a finished one. Replace it before the first release.
 
 | File | What it is |
 |---|---|
-| `localapp.svg` | the master: the full-bleed 512 px tile (corner radius 100) Windows and Linux use as is |
-| `localapp-1024.png` | the SVG at 1024 px, for stores, README and the issue tracker |
-| `hicolor/<size>x<size>/apps/com.localapp.app.png` | the freedesktop icon theme tree (16 to 512 px) and the runtime window icon (256 px) |
-| `hicolor/scalable/apps/com.localapp.app.svg` | the scalable theme entry (a copy of the master) |
-| `localapp.ico` | the Windows icon: 16, 20, 24, 32, 40, 48, 64, 128 and 256 px, packed by `cargo xtask ico` |
+| `localagenda.svg` | the master: the full-bleed 512 px tile (corner radius 100) Windows and Linux use as is |
+| `localagenda-1024.png` | the SVG at 1024 px, for stores, README and the issue tracker |
+| `hicolor/<size>x<size>/apps/com.localagenda.app.png` | the freedesktop icon theme tree (16 to 512 px) and the runtime window icon (256 px) |
+| `hicolor/scalable/apps/com.localagenda.app.svg` | the scalable theme entry (a copy of the master) |
+| `localagenda.ico` | the Windows icon: 16, 20, 24, 32, 40, 48, 64, 128 and 256 px, packed by `cargo xtask ico` |
 
 Every one of them is generated from the SVG by `packaging/icons.sh`; the outputs are committed, so
 building and packaging never need `resvg`.

@@ -13,11 +13,11 @@ consumidor — ver `docs/planos/plano-bibliotecas.md` (F10).
 
 | Peça | Onde |
 |---|---|
-| Janela egui com o frame certo por desktop (probe + `craft-window`), barra de menus, menu de janela quando o app desenha o frame | `apps/localapp/src/app.rs` |
-| Janela **About** com verificação de atualizações (`craft-update`), prompt de update no start e self-update por MSI/AppImage/pacman | `apps/localapp/src/app.rs`, `src/suite_entry.rs` |
-| i18n por catálogo TSV (`craft-i18n`), 3 traduções de exemplo (pt-br, es, ja), seletor de idioma | `i18n/locales/`, `apps/localapp/src/i18n.rs`, `build.rs` |
-| Seletor nativo de arquivo assíncrono (rfd 0.17 + pollster, sem travar o frame) | `apps/localapp/src/pickers.rs` |
-| Fontes craft-fonts embutidas (CJK/árabe/hebraico/devanágari) | `assets/craft-fonts/`, `apps/localapp/src/fonts.rs`, `build.rs` |
+| Janela egui com o frame certo por desktop (probe + `craft-window`), barra de menus, menu de janela quando o app desenha o frame | `apps/localagenda/src/app.rs` |
+| Janela **About** com verificação de atualizações (`craft-update`), prompt de update no start e self-update por MSI/AppImage/pacman | `apps/localagenda/src/app.rs`, `src/suite_entry.rs` |
+| i18n por catálogo TSV (`craft-i18n`), 3 traduções de exemplo (pt-br, es, ja), seletor de idioma | `i18n/locales/`, `apps/localagenda/src/i18n.rs`, `build.rs` |
+| Seletor nativo de arquivo assíncrono (rfd 0.17 + pollster, sem travar o frame) | `apps/localagenda/src/pickers.rs` |
+| Fontes craft-fonts embutidas (CJK/árabe/hebraico/devanágari) | `assets/craft-fonts/`, `apps/localagenda/src/fonts.rs`, `build.rs` |
 | CI: jobs `check` em Ubuntu e Windows (fmt, clippy `-D warnings`, build `--locked`, testes, gates), `arch` (`makepkg --printsrcinfo`), `deny` (cargo-deny), `mirror` (espelhos do local-libs) e `git-sources` (guardião: nenhuma fonte `git+`) | `.github/workflows/ci.yml` |
 | Release por tag `v*`: MSI WiX v5 (atalho Iniciar **e** desktop), portable zip, AppImage/deb/rpm/tar, pacote Arch com `pkgver` carimbado, checksums e assinatura minisign de todos os assets | `.github/workflows/release.yml`, `packaging/` |
 | xtask: `ci`, `fmt`, `assets`, `layers`, `version`, `ico` | `xtask/` |
@@ -41,7 +41,7 @@ decisões que só você toma.
 4. 🔑 **GUIDs**: o script gera um UpgradeCode e os Component GUIDs. Nunca reutilize os do template
    nem de outro app: o UpgradeCode identifica o produto entre versões (dois apps com o mesmo se
    sobrescrevem) e um Component GUID é casado com o que instala.
-5. **Identidade de empacotamento**: `apps/localapp/src/suite_entry.rs` (`APP`: id, nome, tagline,
+5. **Identidade de empacotamento**: `apps/localagenda/src/suite_entry.rs` (`APP`: id, nome, tagline,
    repo), `packaging/linux/<id>.desktop` + `<id>.metainfo.xml.in`, `packaging/arch/PKGBUILD`,
    `packaging/windows/<id>.wxs` (nome, fabricante, chaves de registro), URLs em `package.ps1`,
    `nfpm.yaml`, `Cargo.toml` (`repository`). Nota: veja `App::bundle_id` na crate `craft-update`
@@ -57,7 +57,7 @@ decisões que só você toma.
    2. `powershell -File scripts/sync.ps1 -Mode push` — copia a crate para o `libs/craft-libs` de
       todos os apps e confere por hash (este repo incluído). Commite a fonte (`HASHES.update`
       junto) e depois cada app.
-   3. Aqui: troque o `App` declarado em `apps/localapp/src/suite_entry.rs` por
+   3. Aqui: troque o `App` declarado em `apps/localagenda/src/suite_entry.rs` por
       `craft_update::suite::<APP>` e apague o aviso de template do arquivo.
 7. **Assinatura minisign** (antes da primeira release): no repo `Anon5T4R/local-libs`,
    `powershell -File scripts/minisign-nascimento.ps1 -Repo Anon5T4R/<repo>` — seta
@@ -71,7 +71,7 @@ decisões que só você toma.
 ## Estrutura
 
 ```
-apps/localapp/     app: main.rs (args, ícone, janela), app.rs (menus/About/update), i18n.rs,
+apps/localagenda/     app: main.rs (args, ícone, janela), app.rs (menus/About/update), i18n.rs,
                    pickers.rs, fonts.rs, suite_entry.rs, build.rs (ícone, i18n, fontes)
 assets/            app-icon/ (placeholder), craft-fonts/ (vendored), ATTRIBUTION.md
 i18n/locales/      catálogos de tradução (context ⇥ fonte EN ⇥ tradução)
@@ -81,7 +81,7 @@ scripts/           nascer-app.ps1 (renomeação paramétrica do molde)
 xtask/             ci, fmt, assets, layers, version, ico
 ```
 
-Onde escrever o app: `apps/localapp/src/app.rs` (`LocalApp::page`) é a página; o resto é o frame
+Onde escrever o app: `apps/localagenda/src/app.rs` (`LocalApp::page`) é a página; o resto é o frame
 que a suíte compartilha. Camadas internas: crie `crates/<id>-<nome>` e registre em
 `xtask/src/layers.rs` (`TABLE`) — o gate `cargo xtask layers` cobra o registro e as direções.
 

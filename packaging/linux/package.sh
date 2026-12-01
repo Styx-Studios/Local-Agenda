@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package Local App for Linux (<arch> is x86_64 or aarch64):
+# Build and package Local Agenda for Linux (<arch> is x86_64 or aarch64):
 #
-#   $DIST/localapp-<version>-linux-<arch>.AppImage         any distro with glibc >= the build host's
-#   $DIST/localapp-<version>-linux-<arch>.AppImage.zsync   delta updates (needs zsyncmake)
-#   $DIST/localapp-<version>-linux-<arch>.deb              Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/localapp-<version>-linux-<arch>.rpm              Fedora, openSUSE, RHEL, ...
-#   $DIST/localapp-<version>-linux-<arch>.tar.gz           plain FHS-style tree (bin/, share/)
+#   $DIST/localagenda-<version>-linux-<arch>.AppImage         any distro with glibc >= the build host's
+#   $DIST/localagenda-<version>-linux-<arch>.AppImage.zsync   delta updates (needs zsyncmake)
+#   $DIST/localagenda-<version>-linux-<arch>.deb              Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/localagenda-<version>-linux-<arch>.rpm              Fedora, openSUSE, RHEL, ...
+#   $DIST/localagenda-<version>-linux-<arch>.tar.gz           plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"]
 # Fonts: uses CRAFT_FONTS_DIR or the vendored assets/craft-fonts.
@@ -18,7 +18,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=com.localapp.app
+APP_ID=com.localagenda.app
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -37,16 +37,16 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export LOCALAPP_MAINTAINER="${LOCALAPP_MAINTAINER:-Local App maintainers <localapp@users.noreply.github.com>}"
-BASENAME="localapp-$VERSION-linux-$ARCH"
+export LOCALAGENDA_MAINTAINER="${LOCALAGENDA_MAINTAINER:-Local Agenda maintainers <localagenda@users.noreply.github.com>}"
+BASENAME="localagenda-$VERSION-linux-$ARCH"
 
-echo "==> Local App $VERSION for Linux $ARCH ($FORMATS)"
+echo "==> Local Agenda $VERSION for Linux $ARCH ($FORMATS)"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   # shellcheck source=../fonts.sh
   . "$ROOT/packaging/fonts.sh"
   prepare_fonts
-  (cd "$ROOT" && cargo build --release --locked -p localapp ${CROSS_TARGET:+--target "$CROSS_TARGET"})
+  (cd "$ROOT" && cargo build --release --locked -p localagenda ${CROSS_TARGET:+--target "$CROSS_TARGET"})
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
 WORK="$CARGO_TARGET_DIR/linux-package"
@@ -54,16 +54,16 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/localapp" "$STAGE/usr/bin/localapp"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/localapp" 2>/dev/null || true
+install -Dm755 "$BIN/localagenda" "$STAGE/usr/bin/localagenda"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/localagenda" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$LOCALAPP_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$LOCALAGENDA_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/localapp"
-copy_docs "$STAGE/usr/share/doc/localapp"
+mkdir -p "$STAGE/usr/share/doc/localagenda"
+copy_docs "$STAGE/usr/share/doc/localagenda"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -113,9 +113,9 @@ if has appimage; then
     aarch64) RUNTIME_SHA256=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
     *) RUNTIME_SHA256='' ;;
   esac
-  APPDIR="$WORK/Local App.AppDir"
+  APPDIR="$WORK/Local Agenda.AppDir"
   cp -R "$STAGE" "$APPDIR"
-  ln -s usr/bin/localapp "$APPDIR/AppRun"
+  ln -s usr/bin/localagenda "$APPDIR/AppRun"
   cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
   cp "$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png" "$APPDIR/$APP_ID.png"
   ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
@@ -161,8 +161,8 @@ if has appimage; then
   # Update information: AppImageUpdate and AppImageLauncher read it from the file and fetch only
   # the blocks that changed in a newer release, through the .zsync published next to each AppImage
   # on GitHub Releases. A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-Anon5T4R/local-app-template}"
-  UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|localapp-*-linux-$ARCH.AppImage.zsync"
+  REPO="${GITHUB_REPOSITORY:-Anon5T4R/localagenda}"
+  UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|localagenda-*-linux-$ARCH.AppImage.zsync"
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
   # so users don't need libfuse2 either. With zsyncmake on the host (CI installs the zsync
   # package) appimagetool also writes the .zsync, into its working directory, hence the cd.
@@ -175,6 +175,6 @@ if has appimage; then
   fi
 fi
 
-"$STAGE/usr/bin/localapp" --version
+"$STAGE/usr/bin/localagenda" --version
 echo "==> done"
 ls -lh "$DIST"

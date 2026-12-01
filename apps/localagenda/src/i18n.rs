@@ -6,7 +6,7 @@
 //! translation never fails a build, a test or a release. The catalogs are embedded by `build.rs`
 //! (`CRAFT_I18N_DIR` overrides the directory; releases set `CRAFT_I18N_REQUIRED=1`).
 //!
-//! Adding a language: drop `i18n/locales/<code>/localapp.tsv` in, add one row to [`LANGUAGES`],
+//! Adding a language: drop `i18n/locales/<code>/localagenda.tsv` in, add one row to [`LANGUAGES`],
 //! and the picker, the system-language match and the fallback all pick it up.
 
 use std::cell::Cell;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate every app icon file from assets/app-icon/localapp.svg.
+# Regenerate every app icon file from assets/app-icon/localagenda.svg.
 #
 # Needs: resvg (brew install resvg / cargo install resvg). The outputs are committed, so building
 # and packaging never need these tools.
@@ -11,8 +11,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"
-SVG="$DIR/localapp.svg"
-ID="com.localapp.app"
+SVG="$DIR/localagenda.svg"
+ID="com.localagenda.app"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -23,7 +23,7 @@ render() {
   resvg -w "$size" -h "$size" "$src" "$out" </dev/null
 }
 
-render "$SVG" 1024 "$DIR/localapp-1024.png"
+render "$SVG" 1024 "$DIR/localagenda-1024.png"
 
 # Linux hicolor theme (also the runtime window icon on Windows and Linux: 256x256).
 for s in 16 24 32 48 64 128 256 512; do
@@ -39,6 +39,6 @@ for s in 16 20 24 32 40 48 64 128 256; do
   render "$SVG" "$s" "$TMP/ico-$s.png"
   ICO_PNGS+=("$TMP/ico-$s.png")
 done
-(cd "$ROOT" && cargo run -q -p xtask -- ico "$DIR/localapp.ico" "${ICO_PNGS[@]}")
+(cd "$ROOT" && cargo run -q -p xtask -- ico "$DIR/localagenda.ico" "${ICO_PNGS[@]}")
 
 echo "icons written to $DIR"

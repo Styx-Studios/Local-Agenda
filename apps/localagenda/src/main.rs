@@ -1,7 +1,7 @@
-//! Local App - the Local suite's desktop template (Rust + egui, no account, no telemetry, no
+//! Local Agenda - the Local suite's desktop template (Rust + egui, no account, no telemetry, no
 //! third-party servers).
 //!
-//! Usage: `localapp [--version] [--help]`. A born app adds its own arguments here.
+//! Usage: `localagenda [--version] [--help]`. A born app adds its own arguments here.
 //!
 //! On Windows, release builds are GUI-subsystem programs: launching the app opens no console
 //! window. Their `--help` / `--version` output then has no console to go to; use a debug build or
@@ -20,27 +20,27 @@ use app::LocalApp;
 use suite_entry::APP;
 
 /// Reverse-DNS app id: the Wayland app id, the `.desktop` file and the hicolor icon name. It must
-/// match `packaging/linux/com.localapp.app.desktop` and the MSI's icon/registry names.
-const APP_ID: &str = "com.localapp.app";
+/// match `packaging/linux/com.localagenda.app.desktop` and the MSI's icon/registry names.
+const APP_ID: &str = "com.localagenda.app";
 
 /// The window, taskbar and Dock icon, committed by `packaging/icons.sh`. The 256 px hicolor entry
 /// is the runtime icon; the ICO built from the same SVG is the executable's (see `build.rs`).
 fn app_icon() -> egui::IconData {
-    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.localapp.app.png");
+    let png: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.localagenda.app.png");
     eframe::icon_data::from_png_bytes(png).unwrap_or_default()
 }
 
 const HELP: &str = "\
-localapp - desktop template of the Local suite
+localagenda - desktop template of the Local suite
 
-USAGE: localapp [OPTIONS]
+USAGE: localagenda [OPTIONS]
 
 OPTIONS:
   -h, --help       print this help and exit
       --version    print the version and exit
 
 The interface language follows the system's; the About window (Help menu) lets you pick another
-one and checks for updates. Updates install from the GitHub releases of Anon5T4R/local-app-template.
+one and checks for updates. Updates install from the GitHub releases of Anon5T4R/localagenda.
 ";
 
 fn main() -> eframe::Result {
@@ -75,8 +75,8 @@ fn main() -> eframe::Result {
 
     // Who draws the window frame: this is the suite's one decision (the desktop on Windows, macOS
     // and X11; on Wayland, the compositor when it offers server-side decorations, the app on GNOME's
-    // Mutter). `LOCALAPP_TITLEBAR=app|system` overrides it.
-    let choice = craft_window::Choice::probe(craft_window::Prefix::new("LOCALAPP"));
+    // Mutter). `LOCALAGENDA_TITLEBAR=app|system` overrides it.
+    let choice = craft_window::Choice::probe(craft_window::Prefix::new("LOCALAGENDA"));
     let viewport = craft_window::decorate(
         egui::ViewportBuilder::default().with_title(APP.name).with_min_inner_size([720.0, 440.0]).with_icon(app_icon()).with_app_id(APP_ID),
         choice.frame(),
@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn the_app_id_is_reverse_dns_and_matches_the_desktop_file_name() {
-        assert_eq!(APP_ID, "com.localapp.app");
+        assert_eq!(APP_ID, "com.localagenda.app");
         assert_eq!(APP_ID, format!("com.{}.app", APP.id));
     }
 

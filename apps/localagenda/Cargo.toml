@@ -1,13 +1,13 @@
 [package]
-name = "localapp"
+name = "localagenda"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "Local App - the Local suite's desktop template (egui): window, About, update check, i18n, pickers"
-default-run = "localapp"
+description = "Local Agenda - the Local suite's desktop template (egui): window, About, update check, i18n, pickers"
+default-run = "localagenda"
 
 [lints]
 workspace = true
@@ -26,5 +26,5 @@ pollster = { workspace = true }
 rfd = { workspace = true }
 
 [build-dependencies]
-# Icon + VERSIONINFO for localapp.exe; build.rs only uses it when targeting Windows.
+# Icon + VERSIONINFO for localagenda.exe; build.rs only uses it when targeting Windows.
 winresource = "0.1"

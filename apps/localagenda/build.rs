@@ -3,7 +3,7 @@
 //! 1. **Windows resources** (icon + VERSIONINFO), so Explorer, the taskbar, the Start menu and
 //!    Alt-Tab show the app icon and the installer can read the version. No-op off Windows. A
 //!    missing resource compiler is a warning, so a cross-compile still links, unless
-//!    `LOCALAPP_REQUIRE_WINRES=1` turns it into an error (release builds).
+//!    `LOCALAGENDA_REQUIRE_WINRES=1` turns it into an error (release builds).
 //! 2. **`craft_i18n.rs`**: `CRAFT_I18N`, the (locale, shared catalog, app catalog) list
 //!    `craft-i18n` reads. From `CRAFT_I18N_DIR` (the in-repo `i18n/` by default).
 //!    `CRAFT_I18N_REQUIRED=1` (releases) makes a missing catalog set an error.
@@ -53,30 +53,30 @@ fn absolute(dir: PathBuf) -> PathBuf {
 // ---- Windows resources ---------------------------------------------------------------------------
 
 fn windows_resources() {
-    println!("cargo:rerun-if-changed=../../assets/app-icon/localapp.ico");
-    println!("cargo:rerun-if-env-changed=LOCALAPP_REQUIRE_WINRES");
+    println!("cargo:rerun-if-changed=../../assets/app-icon/localagenda.ico");
+    println!("cargo:rerun-if-env-changed=LOCALAGENDA_REQUIRE_WINRES");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/localapp.ico")
-        .set("ProductName", "Local App")
-        .set("FileDescription", "Local App - template of the Local suite")
-        .set("LegalCopyright", "Copyright (c) the Local App authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "localapp.exe")
-        .set("InternalName", "localapp");
+    res.set_icon("../../assets/app-icon/localagenda.ico")
+        .set("ProductName", "Local Agenda")
+        .set("FileDescription", "Local Agenda - template of the Local suite")
+        .set("LegalCopyright", "Copyright (c) the Local Agenda authors. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "localagenda.exe")
+        .set("InternalName", "localagenda");
     if let Err(e) = res.compile() {
-        if std::env::var_os("LOCALAPP_REQUIRE_WINRES").is_some() {
+        if std::env::var_os("LOCALAGENDA_REQUIRE_WINRES").is_some() {
             panic!("embedding Windows resources failed: {e}");
         }
-        println!("cargo:warning=localapp.exe built without icon/version resources: {e}");
+        println!("cargo:warning=localagenda.exe built without icon/version resources: {e}");
     }
 }
 
 // ---- i18n catalogs -------------------------------------------------------------------------------
 
-/// This app's catalog in each locale: `locales/<locale>/localapp.tsv`.
-const APP_CATALOG: &str = "localapp.tsv";
+/// This app's catalog in each locale: `locales/<locale>/localagenda.tsv`.
+const APP_CATALOG: &str = "localagenda.tsv";
 
 /// `CRAFT_I18N` from `CRAFT_I18N_DIR` (the in-repo `i18n/` by default), the `Embedded` list the
 /// craft-i18n crate reads.
