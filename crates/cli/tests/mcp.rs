@@ -94,7 +94,10 @@ fn every_tool_works_over_stdio_in_the_users_time_zone() {
     assert_eq!(moved["moved"]["reminders_minutes"], json!([15]));
 
     // Sending the same rule again keeps the cancelled dates; only a new rule drops them.
-    let weekly = m.ok("create_event", json!({"calendar": "Work", "title": "Standup", "start": "2026-12-07T09:00", "end": "2026-12-07T09:15", "recurrence": "FREQ=WEEKLY;BYDAY=MO"}));
+    let weekly = m.ok(
+        "create_event",
+        json!({"calendar": "Work", "title": "Standup", "start": "2026-12-07T09:00", "end": "2026-12-07T09:15", "recurrence": "FREQ=WEEKLY;BYDAY=MO"}),
+    );
     let file = std::path::Path::new(&work).join(weekly["created"]["file"].as_str().expect("file"));
     let wid = weekly["created"]["id"].as_str().expect("id").to_string();
     let text = std::fs::read_to_string(&file).expect("ics").replace("END:VEVENT", "EXDATE;TZID=America/Sao_Paulo:20261214T090000\r\nEND:VEVENT");
