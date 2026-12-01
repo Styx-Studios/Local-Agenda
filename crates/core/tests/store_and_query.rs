@@ -113,13 +113,35 @@ fn exdates_are_skipped_and_a_runaway_rule_is_cut_by_the_limit() {
     assert_eq!(x.occurrences.len(), 4);
     assert!(!x.truncated);
     let mut forever = Event::new("f", "Forever", When::parse_input("2026-12-01T09:00", zone).expect("t"));
-    forever.recurrence = Some("FREQ=SECONDLY".into());
+    forever.recurrence = Some("FREQ=HOURLY".into());
     let x = expand(&forever, utc(2026, 12, 1, 0), utc(2027, 12, 1, 0), zone);
     assert!(x.truncated && x.occurrences.len() <= 1000, "{}", x.occurrences.len());
     let mut bad = Event::new("b", "Bad", When::parse_input("2026-12-05T09:00", zone).expect("t"));
     bad.recurrence = Some("FREQ=NEVER".into());
     let x = expand(&bad, utc(2026, 12, 1, 0), utc(2026, 12, 31, 0), zone);
     assert!(x.warning.is_some() && x.occurrences.len() == 1, "a bad rule still shows the event once");
+}
+
+#[test]
+fn sub_hourly_rules_and_line_breaks_are_refused_and_far_queries_stay_cheap() {
+    let zone = Zone::UTC;
+    let start = When::parse_input("2026-12-01T09:00", zone).expect("t");
+    for rule in ["FREQ=MINUTELY", "FREQ=SECONDLY;INTERVAL=5", "FREQ=DAILY\nRRULE:FREQ=MINUTELY", "FREQ=DAILY\r\nEXDATE:20261202T090000Z"] {
+        let mut e = Event::new("m", "Busy", start.clone());
+        e.recurrence = Some(rule.into());
+        let x = expand(&e, utc(2026, 12, 1, 0), utc(2026, 12, 2, 0), zone);
+        assert!(x.warning.is_some() && x.occurrences.len() == 1, "{rule:?} must be refused and the event shown once");
+    }
+    // A daily rule asked about a date thousands of years ahead: cut at the horizon, not walked.
+    let mut daily = Event::new("d", "Daily", start);
+    daily.recurrence = Some("FREQ=DAILY".into());
+    let t0 = std::time::Instant::now();
+    let x = expand(&daily, utc(9000, 1, 1, 0), utc(9000, 1, 8, 0), zone);
+    assert!(x.truncated && x.occurrences.is_empty());
+    assert!(t0.elapsed() < std::time::Duration::from_millis(50), "{:?}", t0.elapsed());
+    // Inside the horizon it still answers.
+    let x = expand(&daily, utc(2120, 1, 1, 0), utc(2120, 1, 8, 0), zone);
+    assert_eq!(x.occurrences.len(), 7);
 }
 
 #[test]

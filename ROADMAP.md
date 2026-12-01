@@ -38,7 +38,13 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 
 - No calendar window and no Android app yet.
 - Edited single occurrences of a recurring event (`RECURRENCE-ID` overrides) are kept in the file but not
-  applied when listing: the list shows the series as the main event says.
+  applied when listing: the list shows the series as the main event says (a moved or cancelled occurrence
+  still shows at its old time, and free slots trust that).
+- Time zones are read by IANA name only (`America/Sao_Paulo`). Windows names from Outlook invitations
+  (`E. South America Standard Time`) and the file's own `VTIMEZONE` are not used yet: such times are read in
+  your zone.
+- Rules that repeat every second or minute are refused, and a rule is followed for 100 years after its
+  first date.
 - The CLI knows your time zone only from the `TZ` variable (UTC when unset), also on Windows.
 - No translations of the CLI: its messages are in English.
 - The app icon is a placeholder.

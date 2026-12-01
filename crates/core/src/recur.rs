@@ -9,6 +9,9 @@ use crate::{Event, When, Zone};
 
 /// Most occurrences one event yields in one call.
 pub const MAX_OCCURRENCES: u16 = 1000;
+/// How far after its first start a rule is followed. The `rrule` crate walks every occurrence from
+/// `DTSTART` up to the range asked, so a query far ahead costs CPU even when the range is short.
+pub const HORIZON_YEARS: i64 = 100;
 
 /// One concrete time slot of an event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,6 +43,10 @@ pub fn expand(ev: &Event, from: DateTime<Utc>, to: DateTime<Utc>, zone: Zone) ->
     let mut out = Expansion::default();
     let starts: Vec<DateTime<Utc>> = match ev.recurrence.as_deref() {
         None => vec![ev.start.instant(zone)],
+        Some(_) if from > ev.start.instant(zone) + Duration::days(366 * HORIZON_YEARS) => {
+            out.truncated = true;
+            Vec::new()
+        }
         Some(rule) => match rule_starts(ev, rule, from - length - Duration::days(1), to + Duration::days(1), zone) {
             Ok((v, cut)) => {
                 out.truncated = cut;
@@ -90,9 +97,23 @@ fn length_of(ev: &Event, zone: Zone) -> Duration {
     }
 }
 
+/// Refuses rules a calendar never needs and that only cost CPU, and text that would add lines to the file.
+fn check_rule(rule: &str) -> Result<(), String> {
+    if rule.chars().any(char::is_control) {
+        return Err("a rule is one line, without line breaks or control characters".into());
+    }
+    let upper = rule.to_ascii_uppercase();
+    if upper.split(';').any(|part| matches!(part.trim(), "FREQ=SECONDLY" | "FREQ=MINUTELY")) {
+        return Err("rules that repeat every second or minute are not supported".into());
+    }
+    Ok(())
+}
+
 /// The start instants the rule yields near `[from, to)`, minus `EXDATE`s.
 fn rule_starts(ev: &Event, rule: &str, from: DateTime<Utc>, to: DateTime<Utc>, zone: Zone) -> Result<(Vec<DateTime<Utc>>, bool), String> {
-    let mut text = format!("{}\nRRULE:{}", line(&ev.start, "DTSTART", zone), rule.trim_start_matches("RRULE:"));
+    let rule = rule.trim_start_matches("RRULE:");
+    check_rule(rule)?;
+    let mut text = format!("{}\nRRULE:{}", line(&ev.start, "DTSTART", zone), rule);
     for x in &ev.exdates {
         text.push('\n');
         text.push_str(&line(x, "EXDATE", zone));

@@ -50,8 +50,12 @@ pub fn update_event(s: &Session, a: &Args) -> Out {
         e.notes = v;
     }
     if let Some(v) = opt_text(a, "recurrence")? {
-        e.recurrence = v.map(|r| r.trim_start_matches("RRULE:").to_string());
-        e.exdates.clear();
+        let rule = v.map(|r| r.trim_start_matches("RRULE:").to_string());
+        // Only a new rule drops the cancelled dates; sending the same rule again keeps them.
+        if rule != e.recurrence {
+            e.recurrence = rule;
+            e.exdates.clear();
+        }
     }
     if let Some(r) = reminders(a)? {
         e.reminders = r;
