@@ -95,3 +95,16 @@ fn trash_restores_and_conflicts_settle() {
 fn app_conflicts(app: &crate::app::LocalApp) -> usize {
     app.store.slots.iter().filter_map(|s| s.snapshot.as_ref()).map(|s| s.loaded.conflicts.len()).sum()
 }
+
+#[test]
+fn the_smallest_window_still_draws_every_view() {
+    let dir = fixture("smoke-small");
+    for view in View::ALL {
+        let mut app = app_with("smoke-small", &[&dir]);
+        app.prefs.language = "pt-br".into();
+        app.set_view(view);
+        let mut harness = harness(app, 720.0, 440.0);
+        harness.run_steps(3);
+        shot(&mut harness, &format!("small-{}", view.id()));
+    }
+}

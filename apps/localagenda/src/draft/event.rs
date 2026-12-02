@@ -23,6 +23,8 @@ pub struct EventForm {
     pub reminders: Vec<i32>,
     pub repeat: Repeat,
     pub error: Option<FormError>,
+    /// Until the first frame: the title field takes the keyboard.
+    pub fresh: bool,
 }
 
 fn date_text(t: NaiveDateTime) -> String {
@@ -51,6 +53,7 @@ impl EventForm {
             reminders: Vec::new(),
             repeat: Repeat::Never,
             error: None,
+            fresh: true,
         }
     }
 

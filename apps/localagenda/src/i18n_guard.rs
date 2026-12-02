@@ -1,5 +1,5 @@
 //! Guard of the interface catalogs: every string the code looks up (`tl!("...")`, `tr_fmt("...", ..)`)
-//! has a Brazilian Portuguese row, and no catalog keeps a row the code no longer uses.
+//! has a Brazilian Portuguese and a Spanish row, and no catalog keeps a row the code no longer uses.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -54,12 +54,14 @@ fn catalog_sources(code: &str) -> BTreeSet<String> {
 }
 
 #[test]
-fn every_string_in_the_code_has_a_portuguese_row() {
+fn every_string_in_the_code_has_a_portuguese_and_a_spanish_row() {
     let used = used_strings();
     assert!(used.len() > 100, "the scan found only {} strings", used.len());
-    let rows = catalog_sources("pt-br");
-    let missing: Vec<&String> = used.iter().filter(|s| !rows.contains(*s)).collect();
-    assert!(missing.is_empty(), "no pt-br row for: {missing:#?}");
+    for code in ["pt-br", "es"] {
+        let rows = catalog_sources(code);
+        let missing: Vec<&String> = used.iter().filter(|s| !rows.contains(*s)).collect();
+        assert!(missing.is_empty(), "no {code} row for: {missing:#?}");
+    }
 }
 
 #[test]

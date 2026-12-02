@@ -15,6 +15,8 @@ pub struct TaskForm {
     pub due_date: String,
     pub done: bool,
     pub error: Option<FormError>,
+    /// Until the first frame: the title field takes the keyboard.
+    pub fresh: bool,
 }
 
 impl TaskForm {
@@ -28,6 +30,7 @@ impl TaskForm {
             due_date: due.map(|d| d.format("%Y-%m-%d").to_string()).unwrap_or_default(),
             done: false,
             error: None,
+            fresh: true,
         }
     }
 

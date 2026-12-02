@@ -44,7 +44,11 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) {
     if let Some(who) = form.original.as_ref().and_then(|t| t.origin.as_deref()) {
         ui.colored_label(ui.visuals().hyperlink_color, i18n::tr_fmt("Created by {origin}", &[("origin", who)]));
     }
-    text_row(ui, tl!("Title"), &mut form.title, false);
+    let title = text_row(ui, tl!("Title"), &mut form.title, false);
+    if form.fresh {
+        title.request_focus();
+        form.fresh = false;
+    }
     text_row(ui, tl!("Notes"), &mut form.notes, true);
     ui.add_space(4.0);
     ui.checkbox(&mut form.has_due, tl!("Has a due date"));

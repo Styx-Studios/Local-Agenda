@@ -8,7 +8,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
-use localagenda_core::{Calendar, CalendarInfo, Conflict, Item, Loaded, Trashed};
+use localagenda_core::{Calendar, CalendarInfo, Conflict, Index, Item, Loaded, Trashed};
 
 /// Everything the views need of one calendar.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,10 +71,38 @@ pub enum Reply {
     Finished,
 }
 
-/// Reads one calendar folder.
+/// The folder of the local index (a cache outside the synced folders, shared with the command-line
+/// tool): `%LOCALAPPDATA%/LocalAgenda/cache` on Windows, else `$XDG_CACHE_HOME/localagenda` or
+/// `~/.cache/localagenda`. Tests use none, so they never touch the real one.
+fn cache_dir() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    if cfg!(windows) {
+        return env("LOCALAPPDATA").map(|d| d.join("LocalAgenda").join("cache"));
+    }
+    env("XDG_CACHE_HOME").or_else(|| env("HOME").map(|h| h.join(".cache"))).map(|d| d.join("localagenda"))
+}
+
+/// Reads one calendar folder, through the index when there is a cache folder.
 pub fn read(path: &Path) -> Result<Box<Snapshot>, String> {
     let cal = Calendar::open(path).map_err(|e| e.to_string())?;
-    let loaded = cal.load(None).map_err(|e| e.to_string())?;
+    let loaded = match cache_dir() {
+        None => cal.load(None),
+        Some(dir) => {
+            let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+            let mut hasher = DefaultHasher::new();
+            canonical.hash(&mut hasher);
+            let mut index = Index::open(&dir.join(format!("{:016x}.json", hasher.finish())));
+            let loaded = cal.load(Some(&mut index));
+            if let Err(e) = index.save() {
+                log::debug!("index not saved: {e}");
+            }
+            loaded
+        }
+    }
+    .map_err(|e| e.to_string())?;
     let trash = cal.list_trash().unwrap_or_default();
     Ok(Box::new(Snapshot { info: cal.info().clone(), loaded, trash }))
 }

@@ -13,17 +13,145 @@
 
 @id	language.name	Español
 	File	Archivo
-	Choose a folder.	Elegir una carpeta.
-	Quit Local Agenda	Salir de Local Agenda
 	Help	Ayuda
+	View	Ver
+	Language	Idioma
+	Quit Local Agenda	Salir de Local Agenda
 	Check for Updates.	Buscar actualizaciones.
 	About Local Agenda	Acerca de Local Agenda
 	Local Agenda	Local Agenda
-	Language	Idioma
-	(following the system)	(según el sistema)
 	version {version}	versión {version}
 	You are on the newest version.	Estás en la versión más reciente.
 	checking for updates failed: {reason}	no se pudieron buscar actualizaciones: {reason}
+	(following the system)	(según el sistema)
 	Minimize	Minimizar
 	Maximize	Maximizar
 	Close	Cerrar
+	New event	Nuevo evento
+	New task	Nueva tarea
+	New calendar...	Nuevo calendario...
+	Add a calendar folder...	Añadir una carpeta de calendario...
+	Choose a folder.	Elegir una carpeta.
+	Show the calendar list	Mostrar la lista de calendarios
+	Week starts on Sunday	La semana empieza el domingo
+	Agenda	Agenda
+	Day	Día
+	Week	Semana
+	Month	Mes
+	Tasks	Tareas
+	Trash	Papelera
+	Conflicts	Conflictos
+	Conflicts ({count})	Conflictos ({count})
+	Today	Hoy
+	Previous	Anterior
+	Next	Siguiente
+	Calendars	Calendarios
+	All calendars	Todos los calendarios
+	Calendar	Calendario
+	Rename or recolor...	Renombrar o cambiar el color...
+	Remove from the list	Quitar de la lista
+	Remove	Quitar
+	Remove {name} from the list? The folder and its files stay where they are.	¿Quitar {name} de la lista? La carpeta y sus archivos siguen donde están.
+	This folder could not be read: {reason}	No se pudo leer esta carpeta: {reason}
+	A calendar is a folder of .ics files. Make a new one, or add a folder you already have.	Un calendario es una carpeta de archivos .ics. Crea uno nuevo o añade una carpeta que ya tengas.
+	Name	Nombre
+	Color	Color
+	Folder	Carpeta
+	No folder chosen yet	Aún no se ha elegido ninguna carpeta
+	Create	Crear
+	Save	Guardar
+	Cancel	Cancelar
+	Delete	Eliminar
+	Dismiss	Descartar
+	Undo	Deshacer
+	Moved to the trash: {title}	Movido a la papelera: {title}
+	Could not complete the change: {reason}	No se pudo completar el cambio: {reason}
+	Edit event	Editar evento
+	Edit task	Editar tarea
+	Title	Título
+	All day	Todo el día
+	Starts	Inicio
+	Ends	Fin
+	Location	Lugar
+	Notes	Notas
+	Reminders	Recordatorios
+	Add a reminder	Añadir un recordatorio
+	Repeat	Repetir
+	YYYY-MM-DD	AAAA-MM-DD
+	HH:MM	HH:MM
+	Give it a title.	Ponle un título.
+	The start is not a valid date and time (2026-12-31, 09:30).	El inicio no es una fecha y hora válidas (2026-12-31, 09:30).
+	The end is not a valid date and time (2026-12-31, 09:30).	El fin no es una fecha y hora válidas (2026-12-31, 09:30).
+	The end is before the start.	El fin es anterior al inicio.
+	The due date is not valid (2026-12-31).	La fecha de vencimiento no es válida (2026-12-31).
+	At the time of the event	A la hora del evento
+	5 minutes before	5 minutos antes
+	10 minutes before	10 minutos antes
+	15 minutes before	15 minutos antes
+	30 minutes before	30 minutos antes
+	1 hour before	1 hora antes
+	1 day before	1 día antes
+	2 days before	2 días antes
+	{minutes} minutes before	{minutes} minutos antes
+	Does not repeat	No se repite
+	Every day	Todos los días
+	Every week	Todas las semanas
+	Every month	Todos los meses
+	Every year	Todos los años
+	Custom repeat (kept as it is)	Repetición personalizada (se deja como está)
+	Has a due date	Tiene fecha de vencimiento
+	Due	Vencimiento
+	Done	Hecha
+	Overdue	Atrasadas
+	Upcoming	Próximas
+	No date	Sin fecha
+	{group} ({count})	{group} ({count})
+	{title} - due {date}	{title} - vence {date}
+	Add or create a calendar to keep tasks in it.	Añade o crea un calendario para guardar tareas en él.
+	No tasks yet.	Aún no hay tareas.
+	Nothing scheduled.	Nada programado.
+	Nothing scheduled in the next {days} days.	Nada programado en los próximos {days} días.
+	Created by {origin}	Creado por {origin}
+	+{count} more	+{count} más
+	The trash is empty.	La papelera está vacía.
+	Empty the trash	Vaciar la papelera
+	Delete everything in this trash for good? This cannot be undone.	¿Eliminar todo el contenido de esta papelera para siempre? No se puede deshacer.
+	Restore	Restaurar
+	No conflicts.	Sin conflictos.
+	Keep this one	Conservar esta
+	suggested	sugerida
+	{file}, revision {n}	{file}, revisión {n}
+	Syncthing conflict copy	Copia de conflicto de Syncthing
+	OneDrive conflict copy	Copia de conflicto de OneDrive
+	Conflict copy	Copia de conflicto
+	Two files with the same id	Dos archivos con el mismo id
+	{from} - {to}	{from} - {to}
+	{month} {year}	{month} de {year}
+	{weekday} {day} {month}	{weekday} {day} {month}
+	{weekday}, {day} {month} {year}	{weekday}, {day} de {month} de {year}
+	Monday	lunes
+	Tuesday	martes
+	Wednesday	miércoles
+	Thursday	jueves
+	Friday	viernes
+	Saturday	sábado
+	Sunday	domingo
+	Mon	lun
+	Tue	mar
+	Wed	mié
+	Thu	jue
+	Fri	vie
+	Sat	sáb
+	Sun	dom
+	January	enero
+	February	febrero
+	March	marzo
+	April	abril
+	May	mayo
+	June	junio
+	July	julio
+	August	agosto
+	September	septiembre
+	October	octubre
+	November	noviembre
+	December	diciembre

@@ -6,11 +6,11 @@ use crate::draft::{FormError, Repeat};
 use crate::{i18n, tl};
 
 /// Text field with its label above; `bad` draws it in the error color.
-pub fn text_row(ui: &mut egui::Ui, label: &str, text: &mut String, multiline: bool) {
+pub fn text_row(ui: &mut egui::Ui, label: &str, text: &mut String, multiline: bool) -> egui::Response {
     ui.add_space(4.0);
     let name = ui.label(label);
     let edit = if multiline { egui::TextEdit::multiline(text).desired_rows(3) } else { egui::TextEdit::singleline(text) };
-    ui.add(edit.desired_width(f32::INFINITY)).labelled_by(name.id);
+    ui.add(edit.desired_width(f32::INFINITY)).labelled_by(name.id)
 }
 
 /// A date field and, unless `date_only`, a time field on one row.

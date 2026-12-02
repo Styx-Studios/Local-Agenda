@@ -46,7 +46,11 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut EventForm) {
     if let Some(who) = form.original.as_ref().and_then(|e| e.origin.as_deref()) {
         ui.colored_label(ui.visuals().hyperlink_color, i18n::tr_fmt("Created by {origin}", &[("origin", who)]));
     }
-    text_row(ui, tl!("Title"), &mut form.title, false);
+    let title = text_row(ui, tl!("Title"), &mut form.title, false);
+    if form.fresh {
+        title.request_focus();
+        form.fresh = false;
+    }
     ui.add_space(4.0);
     ui.checkbox(&mut form.all_day, tl!("All day"));
     let bad = |e| form.error == Some(e);
