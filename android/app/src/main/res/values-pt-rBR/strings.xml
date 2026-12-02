@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Local Agenda</string>
+
+    <string name="upcoming_title">Próximos 30 dias</string>
+    <string name="pick_folder">Escolher a pasta de um calendário</string>
+    <string name="change_folder">Trocar de pasta</string>
+    <string name="no_folder_hint">Escolha a pasta de um calendário (uma pasta de arquivos .ics). Ela pode ficar onde a sua ferramenta de sincronização levar.</string>
+    <string name="empty_upcoming">Nada nos próximos 30 dias.</string>
+    <string name="loading">Lendo o calendário…</string>
+    <string name="all_day">Dia inteiro</string>
+    <string name="error_open">Não foi possível abrir a pasta: %1$s</string>
+    <string name="warnings_count">%1$d arquivo(s) não puderam ser lidos</string>
+    <string name="conflicts_count">%1$d item(ns) com cópias em conflito</string>
+</resources>

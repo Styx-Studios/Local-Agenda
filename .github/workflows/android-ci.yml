@@ -1,0 +1,102 @@
+name: Android CI
+
+# The Android app lives in android/; it builds the Rust core (crates/core through crates/ffi), so a
+# change to either one runs this. The desktop ci.yml ignores android/**.
+on:
+  push:
+    # Tag pushes do not run this: release.yml handles releases.
+    branches: ["main", "claude/**"]
+    paths: ["android/**", "crates/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
+  pull_request:
+    paths: ["android/**", "crates/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      # Rust + cargo-ndk: Gradle builds the core (crates/ffi) for each ABI before the APK.
+      - uses: ./.github/actions/android-native
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Tests first: if the bridge broke, it does not matter that the APK builds.
+      - name: Rust bridge tests
+        working-directory: crates/ffi
+        run: cargo test --locked
+
+      - name: JVM unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --console=plain
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  # Real smoke: opens the app on an Android emulator and checks that the UI comes up. It is what
+  # catches a native library that does not load (JNA, a missing ABI) or a manifest mistake.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/android-native
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # GitHub Linux runners have /dev/kvm; without this permission the emulator runs without
+      # acceleration and the boot times out.
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test (Android emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 900
+          working-directory: android
+          script: |
+            chmod +x gradlew
+            ./gradlew connectedDebugAndroidTest --console=plain

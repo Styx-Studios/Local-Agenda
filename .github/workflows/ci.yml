@@ -5,7 +5,10 @@ name: CI
 on:
   push:
     branches: [main, master]
+    # The Android app (android/) has its own CI, android-ci.yml.
+    paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
   pull_request:
+    paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
   workflow_dispatch:
 
 permissions:

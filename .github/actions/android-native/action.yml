@@ -1,0 +1,27 @@
+name: Android Rust core
+description: >
+  Sets up what Gradle needs to build crates/ffi (localagenda-core through UniFFI): stable Rust with the
+  Android targets, cargo-ndk and a build cache. The NDK comes with the runner image (ANDROID_NDK_HOME).
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+    # cargo-ndk sets up the linker and the NDK variables for each ABI.
+    - name: Install cargo-ndk
+      shell: bash
+      run: cargo install cargo-ndk --locked --version 4.1.2
+
+    # Gradle builds in android/app/build/cargo (CARGO_TARGET_DIR): the cache keeps only the dependencies.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          android/app/build/cargo
+        key: android-native-${{ runner.os }}-${{ hashFiles('crates/ffi/Cargo.lock', 'crates/core/Cargo.toml') }}
+        restore-keys: android-native-${{ runner.os }}-

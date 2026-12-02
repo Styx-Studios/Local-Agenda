@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default language (English). Portuguese lives in values-pt-rBR. -->
+    <string name="app_name">Local Agenda</string>
+
+    <string name="upcoming_title">Next 30 days</string>
+    <string name="pick_folder">Choose a calendar folder</string>
+    <string name="change_folder">Change folder</string>
+    <string name="no_folder_hint">Pick the folder of a calendar (a folder of .ics files). It can live anywhere your sync tool carries it.</string>
+    <string name="empty_upcoming">Nothing in the next 30 days.</string>
+    <string name="loading">Reading the calendar…</string>
+    <string name="all_day">All day</string>
+    <string name="error_open">Could not open the folder: %1$s</string>
+    <string name="warnings_count">%1$d file(s) could not be read</string>
+    <string name="conflicts_count">%1$d item(s) have conflicting copies</string>
+</resources>
