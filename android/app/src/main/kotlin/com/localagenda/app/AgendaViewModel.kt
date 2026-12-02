@@ -60,6 +60,9 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     private val store = CalendarStore(app.getSharedPreferences("agenda", Context.MODE_PRIVATE))
     private val mutex = Mutex()
 
+    /** The in-app updater (off by default); its own state, apart from the calendars. */
+    val updater = com.localagenda.app.update.UpdateController(app, app.getSharedPreferences("agenda", Context.MODE_PRIVATE), viewModelScope)
+
     private val zone: ZoneId = deviceZone()
     private val weekStart: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 

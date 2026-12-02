@@ -241,4 +241,25 @@
     <string name="keep_editing">Continuar editando</string>
     <string name="drawer_tagline">Seus calendários, nas suas pastas</string>
     <string name="msg_task_done">\"%1$s\" concluída</string>
+
+    <!-- Atualizador no app -->
+    <string name="updates_title">Atualizações</string>
+    <string name="updates_switch">Procurar atualizações</string>
+    <string name="updates_switch_hint">Desligado por padrão. Ligado, o app consulta o GitHub (Styx-Studios/Local-Agenda) pela última versão, no máximo uma vez por dia. Nada mais sai do celular.</string>
+    <string name="updates_idle">Ainda não verificado.</string>
+    <string name="updates_checking">Verificando…</string>
+    <string name="updates_up_to_date">Você está na versão mais recente.</string>
+    <string name="updates_available">A versão %1$s está disponível.</string>
+    <string name="updates_downloading">Baixando e conferindo…</string>
+    <string name="updates_installing">Entregando ao instalador do sistema…</string>
+    <string name="updates_needs_permission">Permita que este app instale atualizações na tela do sistema que abriu e toque em Instalar de novo.</string>
+    <string name="updates_install">Baixar e instalar</string>
+    <string name="updates_check_now">Procurar agora</string>
+    <string name="update_error_network">Não foi possível falar com o GitHub.</string>
+    <string name="update_error_http">O GitHub respondeu com erro.</string>
+    <string name="update_error_too_large">A atualização é maior do que o esperado.</string>
+    <string name="update_error_digest">O download não bateu com o checksum publicado e foi descartado.</string>
+    <string name="update_error_storage">Sem espaço para baixar a atualização.</string>
+    <string name="update_error_install">O sistema não conseguiu instalar a atualização.</string>
+    <string name="update_failed_notice">Falha na atualização: %1$s</string>
 </resources>

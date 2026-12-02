@@ -101,8 +101,9 @@ android {
         applicationId = "com.localagenda.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
         versionName = "0.2.0"
+        // Grows with every release (X*10000 + Y*100 + Z): the installer only accepts an update with a higher code.
+        versionCode = (versionName ?: "0.0.0").split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it[2] }
 
         vectorDrawables { useSupportLibrary = true }
         // Emulator smoke test (CI): open the real app and see the UI come up.

@@ -242,4 +242,25 @@
     <string name="keep_editing">Keep editing</string>
     <string name="drawer_tagline">Your calendars, in your folders</string>
     <string name="msg_task_done">\"%1$s\" completed</string>
+
+    <!-- In-app updater -->
+    <string name="updates_title">Updates</string>
+    <string name="updates_switch">Check for updates</string>
+    <string name="updates_switch_hint">Off by default. When on, the app asks GitHub (Styx-Studios/Local-Agenda) for the latest release, at most once a day. Nothing else leaves the phone.</string>
+    <string name="updates_idle">Not checked yet.</string>
+    <string name="updates_checking">Checking…</string>
+    <string name="updates_up_to_date">You have the latest version.</string>
+    <string name="updates_available">Version %1$s is available.</string>
+    <string name="updates_downloading">Downloading and verifying…</string>
+    <string name="updates_installing">Handing it to the system installer…</string>
+    <string name="updates_needs_permission">Allow this app to install updates in the system screen that opened, then tap Install again.</string>
+    <string name="updates_install">Download and install</string>
+    <string name="updates_check_now">Check now</string>
+    <string name="update_error_network">Could not reach GitHub.</string>
+    <string name="update_error_http">GitHub answered with an error.</string>
+    <string name="update_error_too_large">The update is larger than expected.</string>
+    <string name="update_error_digest">The download did not match its published checksum; it was discarded.</string>
+    <string name="update_error_storage">Not enough space to download the update.</string>
+    <string name="update_error_install">The system could not install the update.</string>
+    <string name="update_failed_notice">Update failed: %1$s</string>
 </resources>

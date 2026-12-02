@@ -41,6 +41,7 @@ fun AgendaApp(vm: AgendaViewModel, pickers: Pickers, onShare: (calendar: String,
     }
 
     BackHandler(enabled = screen != Screen.Main) { vm.back() }
+    LaunchedEffect(Unit) { vm.updater.checkIfDue() }
 
     // Follow the system 12h/24h setting (read here so a change is picked up when the app is composed again).
     ClockStyle.is24 = android.text.format.DateFormat.is24HourFormat(context)

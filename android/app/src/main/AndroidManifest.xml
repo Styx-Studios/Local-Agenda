@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only the in-app updater uses the network, and only when the user turned it on. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only to ask whether the user let the alarm channel bypass Do Not Disturb; the app never changes the policy. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
@@ -81,6 +84,9 @@
             android:excludeFromRecents="true"
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
+
+        <!-- The result of an update install session (only our PendingIntent reaches it). -->
+        <receiver android:name=".update.UpdateInstallReceiver" android:exported="false" />
 
         <!-- Hands one exported .ics (cache/share) to the share sheet. -->
         <provider
