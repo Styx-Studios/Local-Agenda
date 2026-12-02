@@ -68,6 +68,8 @@ why agent changes are marked and nothing is ever deleted for real.
 
 - No account, analytics or crash reporting. The CLI and the MCP server use no network.
 - The desktop window asks GitHub for a newer version when it starts, like the other Local apps.
+- The Android app uses the network only for its updater, which is off by default (Settings): it asks
+  GitHub for the latest release and checks the APK against the release's `SHA256SUMS.txt`.
 
 ## Build from source
 

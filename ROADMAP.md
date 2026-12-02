@@ -12,7 +12,7 @@ release; release notes list what changed.
 - Signed CLI binaries for Windows, Linux x86_64 and static Linux ARM64.
 - The desktop window is only a placeholder.
 
-## Phase 2: Android (released in 0.2.0)
+## Phase 2: Android (released in 0.2.0; home-screen widget, task reminders and the in-app updater in 0.3.0)
 
 Compose interface on the same Rust core (through UniFFI), calendar folders picked with the system
 file picker, one calendar at a time in a side panel, month/week/day/list/tasks views, alarms that
@@ -37,8 +37,7 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 ## Known gaps today
 
 - No desktop calendar window yet.
-- Android: no in-app updater yet (install new versions from the release page); tasks have no reminders;
-  a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
+- Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's
   Reminder health screen, or reminders may not arrive.
