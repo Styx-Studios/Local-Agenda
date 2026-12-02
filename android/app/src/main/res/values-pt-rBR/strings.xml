@@ -235,4 +235,8 @@
     <string name="tasks_overdue">Atrasadas</string>
     <string name="tasks_upcoming">Próximas</string>
     <string name="tasks_no_date">Sem data</string>
+    <string name="discard_title">Descartar alterações?</string>
+    <string name="discard_text">As edições não foram salvas e serão perdidas.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Continuar editando</string>
 </resources>

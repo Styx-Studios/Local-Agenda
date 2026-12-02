@@ -45,11 +45,12 @@ import java.time.LocalTime
 fun TaskEditorScreen(vm: AgendaViewModel, screen: Screen.EditTask, snackbar: SnackbarHostState) {
     var draft by remember(screen) { mutableStateOf(screen.draft) }
     val existing = draft.original?.file
+    val leave = discardGuard(draft != screen.draft, vm::back)
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (screen.draft.original == null) R.string.new_task else R.string.edit_task)) },
-                navigationIcon = { IconButton(onClick = vm::back) { Icon(Icons.Filled.Close, stringResource(R.string.close)) } },
+                navigationIcon = { IconButton(onClick = leave) { Icon(Icons.Filled.Close, stringResource(R.string.close)) } },
                 actions = {
                     if (existing != null && screen.sourceCalendar != null) {
                         IconButton(onClick = { vm.delete(screen.sourceCalendar, existing, draft.title) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
@@ -61,8 +62,9 @@ fun TaskEditorScreen(vm: AgendaViewModel, screen: Screen.EditTask, snackbar: Sna
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(draft.title, { draft = draft.copy(title = it) }, label = { Text(stringResource(R.string.title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            CalendarField(vm, draft.calendar) { draft = draft.copy(calendar = it) }
+            OutlinedTextField(draft.title, { draft = draft.copy(title = it) }, label = { Text(stringResource(R.string.title)) }, textStyle = MaterialTheme.typography.titleLarge, singleLine = true, modifier = Modifier.fillMaxWidth())
+            EditorRow(AppIcons.Event) { CalendarChips(vm, draft.calendar) { draft = draft.copy(calendar = it) } }
+            EditorRow(AppIcons.Schedule) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(draft.done, { draft = draft.copy(done = it) })
                 Text(stringResource(R.string.task_done))
@@ -81,8 +83,9 @@ fun TaskEditorScreen(vm: AgendaViewModel, screen: Screen.EditTask, snackbar: Sna
                     TextButton(onClick = { draft = draft.copy(due = null, dueTime = null) }) { Text(stringResource(R.string.remove_due_date)) }
                 }
             }
-            OutlinedTextField(draft.notes.orEmpty(), { draft = draft.copy(notes = it) }, label = { Text(stringResource(R.string.notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            draft.original?.origin?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.created_by, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary) }
+            } }
+            EditorRow(AppIcons.Notes) { OutlinedTextField(draft.notes.orEmpty(), { draft = draft.copy(notes = it) }, label = { Text(stringResource(R.string.notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
+            draft.original?.origin?.takeIf { it.isNotBlank() }?.let { Badge(stringResource(R.string.created_by, it)) }
         }
     }
 }

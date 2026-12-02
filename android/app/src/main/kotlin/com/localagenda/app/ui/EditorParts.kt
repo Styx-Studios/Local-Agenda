@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,8 +67,8 @@ fun DateTimeRow(label: String, date: LocalDate, time: LocalTime?, onDate: (Local
     var pickTime by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, Modifier.padding(end = 4.dp).weight(0.6f), style = MaterialTheme.typography.bodyMedium)
-        OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1.6f)) { Text(formatDateLong(date, locale), maxLines = 1) }
-        if (time != null) OutlinedButton(onClick = { pickTime = true }, modifier = Modifier.weight(1f)) { Text(formatTime(time, locale), maxLines = 1) }
+        FilledTonalButton(onClick = { pickDate = true }, modifier = Modifier.weight(1.6f)) { Text(formatDateLong(date, locale), maxLines = 1) }
+        if (time != null) FilledTonalButton(onClick = { pickTime = true }, modifier = Modifier.weight(1f)) { Text(formatTime(time, locale), maxLines = 1) }
     }
     if (pickDate) DatePickerSheet(date, onDate) { pickDate = false }
     if (pickTime && time != null) TimePickerSheet(time, onTime) { pickTime = false }

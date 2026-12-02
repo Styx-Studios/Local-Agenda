@@ -236,4 +236,8 @@
     <string name="tasks_overdue">Overdue</string>
     <string name="tasks_upcoming">Upcoming</string>
     <string name="tasks_no_date">No date</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_text">Your edits have not been saved and will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
 </resources>
