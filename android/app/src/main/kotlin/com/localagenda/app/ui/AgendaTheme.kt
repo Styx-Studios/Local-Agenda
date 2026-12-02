@@ -60,4 +60,4 @@ fun parseColor(hex: String?, fallback: Color = Color(0xFF6366F1)): Color =
     runCatching { Color(AndroidColor.parseColor(hex ?: return fallback)) }.getOrDefault(fallback)
 
 /** The colors offered for a calendar. */
-val CalendarColors = listOf("#4F46E5", "#0B8F6B", "#D97706", "#DC2626", "#9333EA", "#0891B2", "#DB2777", "#65A30D")
+val CalendarColors = com.localagenda.app.logic.CALENDAR_COLORS

@@ -58,6 +58,8 @@ val generateUniffi = tasks.register<Exec>("generateUniffi") {
 
 // cargo-ndk finds the NDK in $ANDROID_NDK_HOME or $ANDROID_HOME/ndk/<version>.
 val sdkDir = androidComponents.sdkComponents.sdkDirectory
+// `-PagendaAbis=x86_64` (comma separated) limits the ABIs for day-to-day work; CI and release build all four.
+val abis = (providers.gradleProperty("agendaAbis").orNull ?: "arm64-v8a,armeabi-v7a,x86_64,x86").split(",").map { it.trim() }.filter { it.isNotEmpty() }
 val cargoNdk = tasks.register<Exec>("cargoNdk") {
     group = "native"
     workingDir = ffiDir.asFile
@@ -65,7 +67,7 @@ val cargoNdk = tasks.register<Exec>("cargoNdk") {
     if (System.getenv("ANDROID_NDK_HOME") == null) environment("ANDROID_HOME", sdkDir.get().asFile.absolutePath)
     commandLine(
         "cargo", "ndk",
-        "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64", "-t", "x86",
+        *abis.flatMap { listOf("-t", it) }.toTypedArray(),
         "-o", jniLibsDir.asFile.absolutePath,
         "build", "--release", "--locked",
     )
@@ -171,6 +173,8 @@ dependencies {
     // The bridge tests load the host build of the Rust library; the plain JNA jar (not the @aar) is
     // what a JVM can load.
     testImplementation("junit:junit:4.13.2")
+    // android.jar's org.json is a stub on the JVM; the schedule codec needs the real one in tests.
+    testImplementation("org.json:json:20240303")
     testImplementation("net.java.dev.jna:jna:5.17.0")
 
     // ── Instrumented tests (emulator smoke in CI) ────────────────────────

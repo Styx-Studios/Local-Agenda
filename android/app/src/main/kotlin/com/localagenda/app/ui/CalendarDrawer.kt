@@ -90,7 +90,7 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
     val dim = if (c.available) Color.Unspecified else MaterialTheme.colorScheme.error
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         NavigationDrawerItem(
-            icon = { ColorDot(parseColor(c.color), 14.dp) },
+            icon = { ColorDot(parseColor(c.shownColor), 14.dp) },
             label = {
                 Column {
                     Text(c.name.ifBlank { "—" }, color = dim, maxLines = 1)

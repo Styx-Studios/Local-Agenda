@@ -152,7 +152,7 @@ fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostStat
             title = stringResource(R.string.rename_recolor),
             confirm = stringResource(R.string.save),
             initialName = d.entry.name,
-            initialColor = d.entry.color ?: CalendarColors.first(),
+            initialColor = d.entry.shownColor,
             onConfirm = { name, color -> dialog = null; vm.updateCalendar(d.entry.key, name, color) },
             onDismiss = { dialog = null },
         )

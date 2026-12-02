@@ -7,6 +7,7 @@ import com.localagenda.app.ffi.ConflictRec
 import com.localagenda.app.ffi.TaskRec
 import com.localagenda.app.ffi.TrashedRec
 import com.localagenda.app.logic.EventDraft
+import com.localagenda.app.logic.fallbackColor
 import com.localagenda.app.logic.Occ
 import com.localagenda.app.logic.TaskDraft
 import com.localagenda.app.logic.ViewMode
@@ -24,6 +25,9 @@ data class CalendarEntry(
     val conflicts: Int,
 ) {
     val key: String get() = ref.key
+
+    /** The calendar's color, or a stable one from the palette when it has none (so two calendars never look alike). */
+    val shownColor: String get() = color ?: fallbackColor(ref.key)
     val available: Boolean get() = error == null
 }
 
@@ -47,7 +51,7 @@ data class MainState(
     val loadedOnce: Boolean = false,
     val theme: String = "system",
 ) {
-    fun colorOf(calendar: String): String? = calendars.firstOrNull { it.key == calendar }?.color
+    fun colorOf(calendar: String): String? = calendars.firstOrNull { it.key == calendar }?.shownColor
     fun nameOf(calendar: String): String = calendars.firstOrNull { it.key == calendar }?.name.orEmpty()
 }
 
