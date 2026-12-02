@@ -1,0 +1,31 @@
+[package]
+name = "localagenda-ffi"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "UniFFI bridge of localagenda-core for Local Agenda Android (Kotlin): calendars over a folder callback"
+
+# Own workspace on purpose: UniFFI is MPL-2.0 (file-level copyleft) and only ends up in the Android
+# .so. Outside the desktop workspace, the desktop Cargo.lock and cargo-deny do not change.
+# Build: android/app/build.gradle.kts (cargoBuildHost, generateUniffi, cargoNdk).
+[workspace]
+
+[lib]
+name = "localagenda_ffi"
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+localagenda-core = { path = "../core" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+uniffi = { version = "0.32", features = ["cli"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
+panic = "abort"
