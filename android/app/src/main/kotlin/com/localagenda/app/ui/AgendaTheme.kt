@@ -94,3 +94,7 @@ val CalendarColors = com.localagenda.app.logic.CALENDAR_COLORS
 
 /** Text color that reads on a calendar-colored fill (white on dark colors, near-black on light ones). */
 fun onCalendarColor(fill: Color): Color = if (fill.luminance() > 0.55f) Color(0xFF1B1B21) else Color.White
+
+/** Alpha for a calendar color used as a soft chip background: stronger on dark surfaces so it keeps its contrast. */
+@Composable
+fun chipTintAlpha(): Float = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.40f else 0.20f
