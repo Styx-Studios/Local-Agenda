@@ -1,7 +1,9 @@
 //! The pages of the central area, and the small drawing helpers they share.
 
 mod agenda;
+mod column;
 mod conflicts;
+pub mod drag;
 mod grid;
 mod month;
 mod tasks;
@@ -16,6 +18,7 @@ use crate::range::View;
 use crate::tl;
 
 pub use conflicts::show as conflicts;
+pub use drag::{Drag, Geo, Kind as DragKind};
 pub use tasks::show as tasks;
 pub use trash::show as trash;
 
@@ -51,8 +54,8 @@ fn welcome(app: &mut LocalApp, ui: &mut egui::Ui) {
 
 /// A filled, rounded block of a calendar's color with a line of text, clipped to its rectangle.
 /// Returns the click response.
-pub fn chip(ui: &mut egui::Ui, id: egui::Id, rect: Rect, color: Color32, text: &str) -> egui::Response {
-    let response = ui.interact(rect, id, Sense::click());
+pub fn chip(ui: &mut egui::Ui, id: egui::Id, rect: Rect, color: Color32, text: &str, sense: Sense) -> egui::Response {
+    let response = ui.interact(rect, id, sense);
     let fill = if response.hovered() { color.gamma_multiply(0.85) } else { color };
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, CornerRadius::same(3), fill);

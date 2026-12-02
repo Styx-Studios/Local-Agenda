@@ -23,9 +23,10 @@ notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start s
 
 The egui window: the calendar side panel (folders you add or create, one calendar or all at a time,
 rename and recolor), agenda, day, week and month views with keyboard shortcuts, event and task editors
-(double-click a day or a time slot to create), tasks grouped by due date, trash with undo, conflicts
+(double-click a day or a time slot, or drag over a slot, to create; drag an event to move it, drag its
+bottom edge to resize it), tasks grouped by due date, trash with undo, conflicts
 side by side, English, Spanish and Brazilian Portuguese. Folders are read off the UI thread and re-read when the
-window gets focus or a sync tool changes them. Still to come: drag to move and resize, editing one
+window gets focus or a sync tool changes them. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
 
 ## Phase 4: desktop reminders
@@ -40,7 +41,7 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 
 ## Known gaps today
 
-- Desktop: no drag to move or resize, no reminders while the window is closed (phase 4), and editing a repeating
+- Desktop: no reminders while the window is closed (phase 4), and editing a repeating
   event changes the whole series.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.

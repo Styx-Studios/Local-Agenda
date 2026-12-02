@@ -8,6 +8,8 @@ use crate::app::LocalApp;
 use crate::clock;
 use crate::draft::{EventForm, TaskForm};
 use crate::entries::Entry;
+use crate::views::{Drag, DragKind as Kind, Geo, drag};
+use crate::worker::Cmd;
 
 /// A new event on the day the view is on, at the next full hour when that is today, else 09:00.
 pub fn new_event(app: &mut LocalApp) {
@@ -48,4 +50,38 @@ pub fn edit_entry(app: &mut LocalApp, entry: &Entry) {
 
 pub fn edit_task(app: &mut LocalApp, cal: usize, task: &Task) {
     app.dialog = Dialog::Task(Box::new(TaskForm::from_task(cal, task, app.zone)));
+}
+
+/// The event (the whole series) an occurrence belongs to, as it is in its calendar now.
+pub fn event_of(app: &LocalApp, entry: &Entry) -> Option<localagenda_core::Event> {
+    app.store.items(entry.cal).iter().find_map(|item| match item {
+        Item::Event(e) if e.uid == entry.occ.uid && e.file == entry.occ.file => Some(e.clone()),
+        _ => None,
+    })
+}
+
+/// A new event from `start` to `end` (what a drag on an empty slot makes).
+pub fn new_event_range(app: &mut LocalApp, start: NaiveDateTime, end: NaiveDateTime) {
+    new_event_at(app, start, false);
+    if let Dialog::Event(form) = &mut app.dialog {
+        form.end_date = end.format("%Y-%m-%d").to_string();
+        form.end_time = end.format("%H:%M").to_string();
+    }
+}
+
+/// Applies a drag in the time grid that ended with the pointer at `to`.
+pub fn finish_drag(app: &mut LocalApp, drag: &Drag, geo: &Geo, to: egui::Pos2) {
+    let target = geo.target(drag, to);
+    let midnight = |minutes: i64| geo.days[target.day.min(geo.days.len() - 1)].and_hms_opt(0, 0, 0).unwrap_or_default() + Duration::minutes(minutes);
+    let changed = match &drag.kind {
+        Kind::Create => return new_event_range(app, midnight(target.start), midnight(target.end)),
+        Kind::Move(entry) => event_of(app, entry).map(|e| drag::shifted(&e, geo.shift_of(drag, to))).map(|e| (entry.cal, e)),
+        Kind::Resize(entry) => {
+            let (_, end) = entry.minutes_on(entry.start.date());
+            event_of(app, entry).map(|e| (entry.cal, drag::resized(&e, target.end - i64::from(end), app.zone)))
+        }
+    };
+    let Some((cal, event)) = changed else { return };
+    let Some(path) = app.store.slots.get(cal).map(|s| s.path.clone()) else { return };
+    app.send(Cmd::Save { path, item: Box::new(Item::Event(event)) });
 }

@@ -86,3 +86,71 @@ fn the_window_follows_the_chosen_language() {
     harness.run_steps(2);
     harness.get_by_label("Today");
 }
+
+fn drag(harness: &mut Harness<'_, LocalApp>, from: egui::Pos2, to: egui::Pos2) {
+    let button = egui::PointerButton::Primary;
+    let push = |harness: &mut Harness<'_, LocalApp>, event: egui::Event| harness.input_mut().events.push(event);
+    push(harness, egui::Event::PointerMoved(from));
+    harness.run_steps(1);
+    push(harness, egui::Event::PointerButton { pos: from, button, pressed: true, modifiers: egui::Modifiers::NONE });
+    harness.run_steps(1);
+    for step in 1..=6 {
+        let pos = from + (to - from) * (step as f32 / 6.0);
+        push(harness, egui::Event::PointerMoved(pos));
+        harness.run_steps(1);
+    }
+    push(harness, egui::Event::PointerButton { pos: to, button, pressed: false, modifiers: egui::Modifiers::NONE });
+    harness.run_steps(3);
+}
+
+/// The day view on a day that is not today (so the grid starts at 07:00).
+fn day_view(name: &str) -> Harness<'static, LocalApp> {
+    let dir = fixture(name);
+    let mut app = app_with(name, &[&dir]);
+    app.today = NaiveDate::from_ymd_opt(2026, 12, 20).unwrap();
+    app.date = NaiveDate::from_ymd_opt(2026, 12, 4).unwrap();
+    app.set_view(View::Day);
+    let mut harness = harness(app, 1100.0, 700.0);
+    harness.run_steps(3);
+    harness
+}
+
+#[test]
+fn dragging_an_event_moves_it_and_its_bottom_edge_resizes_it() {
+    let mut harness = day_view("interact-drag");
+    // "Planning" is 10:00-11:00 on the 4th. Drag it one hour down.
+    let (x, y10) = (700.0, y_at(&harness, 10.5));
+    drag(&mut harness, egui::pos2(x, y10), egui::pos2(x, y10 + 48.0));
+    harness.state_mut().store.settle();
+    let times = |h: &Harness<'_, LocalApp>| {
+        h.state().store.items(0).iter().find_map(|i| match i {
+            localagenda_core::Item::Event(e) if e.title == "Planning" => {
+                Some((e.start.in_zone(localagenda_core::Zone::UTC).time(), e.end.as_ref().map(|t| t.in_zone(localagenda_core::Zone::UTC).time())))
+            }
+            _ => None,
+        })
+    };
+    let at = |h, m| chrono::NaiveTime::from_hms_opt(h, m, 0);
+    assert_eq!(times(&harness), Some((at(11, 0).unwrap(), at(12, 0))), "moved one hour later");
+    // Now it is 11:00-12:00: grab the bottom edge (3 px above 12:00) and pull it half an hour down.
+    let edge = y_at(&harness, 12.0) - 4.0;
+    drag(&mut harness, egui::pos2(x, edge), egui::pos2(x, edge + 24.0));
+    harness.state_mut().store.settle();
+    assert_eq!(times(&harness), Some((at(11, 0).unwrap(), at(12, 30))), "resized by half an hour");
+}
+
+#[test]
+fn dragging_on_an_empty_slot_opens_a_new_event_of_that_length() {
+    let mut harness = day_view("interact-create");
+    let (from, to) = (y_at(&harness, 14.0) + 2.0, y_at(&harness, 16.0));
+    drag(&mut harness, egui::pos2(700.0, from), egui::pos2(700.0, to));
+    let Dialog::Event(form) = &harness.state().dialog else { panic!("no event dialog opened") };
+    assert_eq!((form.start_time.as_str(), form.end_time.as_str()), ("14:00", "16:00"));
+    assert_eq!(form.start_date, "2026-12-04");
+}
+
+/// The screen y of `hour` (a fraction) in the time grid of the last frame.
+fn y_at(harness: &Harness<'_, LocalApp>, hour: f32) -> f32 {
+    let geo = harness.state().last_geo.as_ref().map_or((0.0, 48.0), |g| (g.top, g.hour_h));
+    geo.0 + hour * geo.1
+}

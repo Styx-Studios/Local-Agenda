@@ -74,6 +74,11 @@ pub struct LocalApp {
     pub pick_for: Option<PickFor>,
     /// The time grid scrolls to the working hours (or now) on the next frame.
     pub scroll_grid: bool,
+    /// A drag in the time grid that has started and not ended.
+    pub drag: Option<crate::views::Drag>,
+    /// Where the time grid was drawn in the last frame (tests aim the mouse with it).
+    #[cfg(test)]
+    pub last_geo: Option<crate::views::Geo>,
     pub had_focus: bool,
     cache: EntryCache,
     saved: Prefs,
@@ -114,6 +119,9 @@ impl LocalApp {
             toast: None,
             pick_for: None,
             scroll_grid: true,
+            drag: None,
+            #[cfg(test)]
+            last_geo: None,
             had_focus: true,
             cache: EntryCache::default(),
         }

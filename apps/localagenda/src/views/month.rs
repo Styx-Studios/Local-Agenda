@@ -86,7 +86,7 @@ fn cell_ui(app: &LocalApp, ui: &mut egui::Ui, day: chrono::NaiveDate, cell: Rect
         let color = app.color_of(entry.cal);
         let label = if entry.all_day() { entry.occ.title.clone() } else { format!("{} {}", clock::time_text(entry.start), entry.occ.title) };
         let id = uid(ui, ("month-chip", day, n, &entry.occ.uid));
-        if chip(ui, id, rect, if muted { color.gamma_multiply(0.6) } else { color }, &label).clicked() {
+        if chip(ui, id, rect, if muted { color.gamma_multiply(0.6) } else { color }, &label, Sense::click()).clicked() {
             *action = Some(Action::Open(Box::new((*entry).clone())));
         }
     }

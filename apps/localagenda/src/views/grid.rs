@@ -2,15 +2,15 @@
 //! side by side, and a line at the current time. Double-click an empty slot to make an event.
 
 use chrono::{Datelike, Duration, NaiveDate, Timelike};
-use egui::{Color32, Pos2, Rect, Sense, Stroke, Vec2};
+use egui::{Pos2, Rect, Sense, Stroke, Vec2};
 
+use super::drag::{Drag, Geo};
 use super::{chip, day_color, open, outline, uid};
 use crate::app::LocalApp;
 use crate::entries::Entry;
-use crate::layout::cascade;
 use crate::{clock, dialogs};
 
-const HOUR_H: f32 = 48.0;
+pub const HOUR_H: f32 = 48.0;
 const GUTTER: f32 = 52.0;
 const HEADER_H: f32 = 40.0;
 const CHIP_H: f32 = 20.0;
@@ -30,17 +30,35 @@ pub fn show(app: &mut LocalApp, ui: &mut egui::Ui) {
     if let Some(y) = offset {
         area = area.vertical_scroll_offset(y);
     }
-    area.show(ui, |ui| body(app, ui, &days, &entries, col_w, &mut action));
+    let mut geo = None;
+    area.show(ui, |ui| geo = Some(body(app, ui, &days, &entries, col_w, &mut action)));
+    #[cfg(test)]
+    {
+        app.last_geo = geo.clone();
+    }
     match action {
         Some(Action::Open(entry)) => open(app, &entry),
         Some(Action::New(at, all_day)) => dialogs::new_event_at(app, at, all_day),
+        Some(Action::Begin(drag)) => app.drag = Some(*drag),
+        Some(Action::Drop) => {
+            if let (Some(drag), Some(geo), Some(to)) = (app.drag.take(), geo, ui.input(|i| i.pointer.latest_pos())) {
+                dialogs::finish_drag(app, &drag, &geo, to);
+            }
+        }
         None => {}
+    }
+    if !ui.input(|i| i.pointer.any_down()) {
+        app.drag = None;
     }
 }
 
-enum Action {
+pub enum Action {
     Open(Box<Entry>),
     New(chrono::NaiveDateTime, bool),
+    /// A drag started.
+    Begin(Box<Drag>),
+    /// The pointer was released: finish the drag where it is now.
+    Drop,
 }
 
 /// Where the grid starts scrolled: a little above now when today shows, else 07:00.
@@ -80,7 +98,7 @@ fn all_day_strip(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries:
         for (n, entry) in entries.iter().filter(|e| e.all_day() && e.on_day(*day)).enumerate() {
             let chip_rect = Rect::from_min_size(Pos2::new(left + 1.0, rect.top() + 2.0 + n as f32 * (CHIP_H + 2.0)), Vec2::new(col_w - 2.0, CHIP_H));
             let id = uid(ui, ("all-day", i, n, &entry.occ.uid));
-            if chip(ui, id, chip_rect, app.color_of(entry.cal), &entry.occ.title).clicked() {
+            if chip(ui, id, chip_rect, app.color_of(entry.cal), &entry.occ.title, Sense::click()).clicked() {
                 *action = Some(Action::Open(Box::new(entry.clone())));
             }
         }
@@ -88,7 +106,7 @@ fn all_day_strip(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries:
     ui.separator();
 }
 
-fn body(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries: &[Entry], col_w: f32, action: &mut Option<Action>) {
+fn body(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries: &[Entry], col_w: f32, action: &mut Option<Action>) -> Geo {
     let size = Vec2::new(ui.available_width(), 24.0 * HOUR_H);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     let weak = ui.visuals().widgets.noninteractive.bg_stroke.color;
@@ -108,43 +126,21 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries: &[Entry]
     }
     for (i, day) in days.iter().enumerate() {
         let col = Rect::from_min_size(Pos2::new(rect.left() + GUTTER + i as f32 * col_w, rect.top()), Vec2::new(col_w, rect.height()));
-        column(app, ui, *day, col, entries, action);
+        super::column::show(app, ui, *day, col, entries, action);
         outline(ui, col);
     }
+    let geo = Geo { left: rect.left() + GUTTER, top: rect.top(), col_w, hour_h: HOUR_H, days: days.to_vec() };
+    ghost(app, ui, &geo);
+    geo
 }
 
-fn column(app: &LocalApp, ui: &mut egui::Ui, day: NaiveDate, col: Rect, entries: &[Entry], action: &mut Option<Action>) {
-    if matches!(day.weekday(), chrono::Weekday::Sat | chrono::Weekday::Sun) {
-        ui.painter().rect_filled(col, 0.0, ui.visuals().text_color().gamma_multiply(0.045));
-    }
-    let slot = ui.interact(col, uid(ui, ("slot", day)), Sense::click());
-    if slot.double_clicked()
-        && let Some(pos) = slot.interact_pointer_pos()
-    {
-        let minutes = (((pos.y - col.top()) / HOUR_H * 60.0) / 30.0).floor() as i64 * 30;
-        let at = day.and_hms_opt(0, 0, 0).unwrap_or_default() + Duration::minutes(minutes.clamp(0, 23 * 60 + 30));
-        *action = Some(Action::New(at, false));
-    }
-    let timed: Vec<&Entry> = entries.iter().filter(|e| !e.all_day() && e.on_day(day)).collect();
-    let spans: Vec<(i32, i32)> = timed.iter().map(|e| e.minutes_on(day)).collect();
-    for p in cascade(&spans) {
-        let (entry, (start, end)) = (timed[p.index], spans[p.index]);
-        let width = col.width() / p.cols as f32;
-        let top = col.top() + start as f32 / 60.0 * HOUR_H;
-        let height = ((end - start) as f32 / 60.0 * HOUR_H - 1.0).max(14.0);
-        let rect = Rect::from_min_size(Pos2::new(col.left() + p.col as f32 * width + 1.0, top), Vec2::new(width - 3.0, height));
-        // Side by side the columns are narrow: the title matters more than the time.
-        let label = if p.cols > 1 { entry.occ.title.clone() } else { format!("{} {}", clock::time_text(entry.start), entry.occ.title) };
-        let id = uid(ui, ("event", day, p.index, &entry.occ.uid));
-        if chip(ui, id, rect, app.color_of(entry.cal), &label).clicked() {
-            *action = Some(Action::Open(Box::new((*entry).clone())));
-        }
-    }
-    if day == app.today {
-        let now = clock::now(app.zone);
-        let y = col.top() + (now.hour() * 60 + now.minute()) as f32 / 60.0 * HOUR_H;
-        let red = Color32::from_rgb(220, 38, 38);
-        ui.painter().line_segment([Pos2::new(col.left(), y), Pos2::new(col.right(), y)], Stroke::new(2.0, red));
-        ui.painter().circle_filled(Pos2::new(col.left(), y), 4.0, red);
-    }
+/// The outline of where a drag in progress would land.
+fn ghost(app: &LocalApp, ui: &egui::Ui, geo: &Geo) {
+    let (Some(drag), Some(to)) = (&app.drag, ui.input(|i| i.pointer.latest_pos())) else { return };
+    let t = geo.target(drag, to);
+    let x = geo.left + t.day as f32 * geo.col_w;
+    let rect =
+        Rect::from_min_max(Pos2::new(x, geo.top + t.start as f32 / 60.0 * HOUR_H), Pos2::new(x + geo.col_w, geo.top + t.end as f32 / 60.0 * HOUR_H));
+    let accent = ui.visuals().hyperlink_color;
+    ui.painter().rect(rect, 3.0, accent.gamma_multiply(0.25), Stroke::new(1.5, accent), egui::StrokeKind::Inside);
 }

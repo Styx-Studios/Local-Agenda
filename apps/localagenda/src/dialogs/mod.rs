@@ -15,7 +15,7 @@ use crate::app::LocalApp;
 use crate::draft::{EventForm, TaskForm};
 
 pub use calendar::CalForm;
-pub use open::{edit_entry, edit_task, new_event, new_event_at, new_task};
+pub use open::{edit_entry, edit_task, finish_drag, new_event, new_event_at, new_task};
 
 pub enum Dialog {
     None,
