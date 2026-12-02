@@ -126,7 +126,7 @@
     <string name="edit_task">Edit task</string>
     <string name="tasks_for">Tasks · %1$s</string>
     <string name="show_completed">Show completed</string>
-    <string name="empty_tasks">No tasks.</string>
+    <string name="empty_tasks">Tap + to add one.</string>
     <string name="task_done">Done</string>
     <string name="due">Due</string>
     <string name="due_on">Due %1$s</string>
@@ -232,4 +232,8 @@
     <!-- UI polish -->
     <string name="view_switch">Change view</string>
     <string name="empty_title">Nothing scheduled</string>
+    <string name="empty_tasks_title">No tasks</string>
+    <string name="tasks_overdue">Overdue</string>
+    <string name="tasks_upcoming">Upcoming</string>
+    <string name="tasks_no_date">No date</string>
 </resources>

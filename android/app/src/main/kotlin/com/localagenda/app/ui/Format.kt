@@ -63,3 +63,6 @@ fun occurrenceTime(o: OccurrenceRec, zone: ZoneId, locale: Locale): String {
 fun ColorDot(color: Color, size: Dp = 12.dp, modifier: Modifier = Modifier) {
     Box(modifier.size(size).clip(CircleShape).background(color))
 }
+
+/** A due date in a chip: weekday, day and month ("Tue, 8 Dec"). */
+fun formatDueDate(d: LocalDate, locale: Locale): String = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(d)

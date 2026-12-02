@@ -125,7 +125,7 @@
     <string name="edit_task">Editar tarefa</string>
     <string name="tasks_for">Tarefas · %1$s</string>
     <string name="show_completed">Mostrar concluídas</string>
-    <string name="empty_tasks">Nenhuma tarefa.</string>
+    <string name="empty_tasks">Toque em + para criar uma.</string>
     <string name="task_done">Concluída</string>
     <string name="due">Prazo</string>
     <string name="due_on">Prazo %1$s</string>
@@ -231,4 +231,8 @@
     <!-- UI polish -->
     <string name="view_switch">Mudar a visualização</string>
     <string name="empty_title">Nada agendado</string>
+    <string name="empty_tasks_title">Sem tarefas</string>
+    <string name="tasks_overdue">Atrasadas</string>
+    <string name="tasks_upcoming">Próximas</string>
+    <string name="tasks_no_date">Sem data</string>
 </resources>
