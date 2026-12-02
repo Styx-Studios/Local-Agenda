@@ -51,7 +51,10 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) {
     }
     text_row(ui, tl!("Notes"), &mut form.notes, true);
     ui.add_space(4.0);
-    ui.checkbox(&mut form.has_due, tl!("Has a due date"));
+    // Ticking the box starts the date on today, the likeliest answer, instead of an empty field.
+    if ui.checkbox(&mut form.has_due, tl!("Has a due date")).changed() && form.has_due && form.due_date.trim().is_empty() {
+        form.due_date = app.today.format("%Y-%m-%d").to_string();
+    }
     if form.has_due {
         let bad = form.error == Some(FormError::BadDue);
         super::fields::when_row(ui, tl!("Due"), &mut form.due_date, &mut String::new(), true, bad);

@@ -34,7 +34,8 @@ impl CalForm {
 }
 
 pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut CalForm) -> Outcome {
-    let title = if form.editing.is_some() { tl!("Rename or recolor...") } else { tl!("New calendar...") };
+    // A window's title names what it is; the "..." belongs to the menu item that opens it.
+    let title = if form.editing.is_some() { tl!("Rename or recolor") } else { tl!("New calendar") };
     let creating = form.editing.is_none();
     let busy = app.pickers.busy();
     let valid = form.valid();

@@ -71,11 +71,15 @@ pub fn toolbar(app: &mut LocalApp, ui: &mut egui::Ui) {
     });
 }
 
-/// Keys: arrows move, `T` is today, `1` to `4` the views, `5` tasks, `N` a new event. They do not
-/// fire while a text field has the keyboard or a dialog is open.
+/// Keys: arrows move, `T` is today, `1` to `4` the views, `5` tasks, `N` a new event (a new task on
+/// the task list), Ctrl+Z (Cmd+Z) the bottom bar's Undo. They do not fire while a text field has the
+/// keyboard or a dialog is open.
 pub fn shortcuts(app: &mut LocalApp, ctx: &egui::Context) {
     if ctx.egui_wants_keyboard_input() || !matches!(app.dialog, dialogs::Dialog::None) || app.about_open {
         return;
+    }
+    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z)) {
+        crate::status::undo(app);
     }
     let pressed = |key: egui::Key| ctx.input(|i| i.key_pressed(key) && !i.modifiers.any());
     if app.page == Page::Calendar {
@@ -99,6 +103,6 @@ pub fn shortcuts(app: &mut LocalApp, ctx: &egui::Context) {
         app.page = Page::Tasks;
     }
     if pressed(egui::Key::N) {
-        dialogs::new_event(app);
+        if app.page == Page::Tasks { dialogs::new_task(app) } else { dialogs::new_event(app) }
     }
 }

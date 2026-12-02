@@ -110,3 +110,41 @@ fn deleting_moves_to_the_trash_and_undo_brings_it_back() {
     harness.state_mut().store.settle();
     assert_eq!(harness.state().store.items(0).len(), before);
 }
+
+#[test]
+fn ctrl_z_undoes_a_delete_like_the_button() {
+    let dir = fixture("dialogs-ctrl-z");
+    let mut app = app_with("dialogs-ctrl-z", &[&dir]);
+    let event = app.store.items(0).iter().find_map(|i| if let Item::Event(e) = i { Some(e.clone()) } else { None }).unwrap();
+    let before = app.store.items(0).len();
+    app.dialog = Dialog::Event(Box::new(EventForm::from_event(0, &event, Zone::UTC)));
+    let mut harness = harness(app, 900.0, 700.0);
+    harness.run_steps(3);
+    harness.get_by_label("Delete").click();
+    harness.run_steps(3);
+    harness.state_mut().store.settle();
+    harness.run_steps(3);
+    assert_eq!(harness.state().store.items(0).len(), before - 1);
+    for pressed in [true, false] {
+        let key = egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::COMMAND };
+        harness.input_mut().events.push(key);
+    }
+    harness.run_steps(3);
+    harness.state_mut().store.settle();
+    assert_eq!(harness.state().store.items(0).len(), before, "Ctrl+Z brought it back");
+    assert!(harness.state().toast.is_none(), "the offer is used up");
+}
+
+#[test]
+fn ticking_has_a_due_date_starts_on_today() {
+    let dir = fixture("dialogs-due");
+    let mut app = app_with("dialogs-due", &[&dir]);
+    let today = app.today;
+    app.dialog = Dialog::Task(Box::new(crate::draft::TaskForm::new(0, None)));
+    let mut harness = harness(app, 900.0, 700.0);
+    harness.run_steps(3);
+    harness.get_by_label("Has a due date").click();
+    harness.run_steps(3);
+    let Dialog::Task(form) = &harness.state().dialog else { panic!("the task dialog closed") };
+    assert_eq!(form.due_date, today.format("%Y-%m-%d").to_string());
+}

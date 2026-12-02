@@ -16,6 +16,15 @@ impl LocalApp {
     }
 }
 
+/// Brings back what the bar offers to undo (its button, or Ctrl+Z / Cmd+Z); nothing when it offers
+/// nothing.
+pub fn undo(app: &mut LocalApp) {
+    if let Some((path, file)) = app.toast.as_ref().and_then(|t| t.undo.clone()) {
+        app.toast = None;
+        app.send(Cmd::Restore { path, file });
+    }
+}
+
 /// Turns the trash notice the worker left into a toast with "Undo".
 pub fn take_notices(app: &mut LocalApp) {
     if let Some(t) = app.store.last_trashed.take() {
@@ -32,7 +41,7 @@ pub fn bar(app: &mut LocalApp, ui: &mut egui::Ui) {
     if app.toast.is_none() && app.store.failure.is_none() {
         return;
     }
-    let (mut dismiss_toast, mut dismiss_failure, mut undo) = (false, false, None);
+    let (mut dismiss_toast, mut dismiss_failure, mut undo_now) = (false, false, false);
     egui::Panel::bottom("status").show(ui, |ui| {
         ui.horizontal(|ui| {
             if let Some(reason) = &app.store.failure {
@@ -44,9 +53,8 @@ pub fn bar(app: &mut LocalApp, ui: &mut egui::Ui) {
             }
             if let Some(toast) = &app.toast {
                 ui.label(&toast.text);
-                if toast.undo.is_some() && ui.button(tl!("Undo")).clicked() {
-                    undo = toast.undo.clone();
-                    dismiss_toast = true;
+                if toast.undo.is_some() {
+                    undo_now = ui.button(tl!("Undo")).clicked();
                 }
                 dismiss_toast |= ui.small_button("x").on_hover_text(tl!("Dismiss")).clicked();
             }
@@ -59,7 +67,7 @@ pub fn bar(app: &mut LocalApp, ui: &mut egui::Ui) {
     if dismiss_toast {
         app.toast = None;
     }
-    if let Some((path, file)) = undo {
-        app.send(Cmd::Restore { path, file });
+    if undo_now {
+        undo(app);
     }
 }

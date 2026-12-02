@@ -40,6 +40,7 @@ impl LocalApp {
         self.store.check(focus_now && !self.had_focus);
         self.had_focus = focus_now;
         self.today = crate::clock::today(self.zone);
+        self.track_window(&ctx.input(|i| i.viewport().clone()));
         self.save_prefs();
         ctx.request_repaint_after(std::time::Duration::from_secs(5));
     }

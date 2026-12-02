@@ -52,10 +52,40 @@ fn the_keys_move_through_time_and_switch_views() {
     press(&mut harness, egui::Key::Num5);
     assert_eq!(harness.state().page, Page::Tasks);
     press(&mut harness, egui::Key::N);
-    assert!(matches!(harness.state().dialog, Dialog::Event(_)), "N opens a new event");
+    assert!(matches!(harness.state().dialog, Dialog::Task(_)), "N on the task list opens a new task");
     // With a dialog open the keys belong to it.
     press(&mut harness, egui::Key::Num1);
     assert_eq!(harness.state().page, Page::Tasks);
+    harness.state_mut().dialog = Dialog::None;
+    // The closed dialog's title field lets go of the keyboard on the next frame.
+    harness.run_steps(2);
+    press(&mut harness, egui::Key::Num1);
+    press(&mut harness, egui::Key::N);
+    assert!(matches!(harness.state().dialog, Dialog::Event(_)), "N on a calendar view opens a new event");
+}
+
+#[test]
+fn closing_the_window_remembers_its_restored_size_and_maximized_state() {
+    use crate::prefs::WindowSize;
+    let dir = fixture("interact-window");
+    let mut app = app_with("interact-window", &[&dir]);
+    let rect = |w, h| Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h)));
+    let info = |inner_rect, maximized, minimized| egui::ViewportInfo {
+        inner_rect,
+        maximized: Some(maximized),
+        minimized: Some(minimized),
+        ..Default::default()
+    };
+    app.track_window(&info(rect(1234.0, 777.0), false, false));
+    assert_eq!(app.prefs.window, None, "nothing is written while the window is open");
+    // Maximized: the screen-sized rect is not the size to come back to.
+    app.track_window(&info(rect(1920.0, 1040.0), true, false));
+    // Minimized: no size worth keeping either.
+    app.track_window(&info(rect(0.0, 0.0), false, true));
+    let mut closing = info(rect(1920.0, 1040.0), true, false);
+    closing.events.push(egui::ViewportEvent::Close);
+    app.track_window(&closing);
+    assert_eq!(app.prefs.window, Some(WindowSize { width: 1234, height: 777, maximized: true }));
 }
 
 #[test]

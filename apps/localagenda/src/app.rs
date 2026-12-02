@@ -14,7 +14,7 @@ use crate::colors::calendar_color;
 use crate::dialogs::Dialog;
 use crate::entries::{self, Entry};
 use crate::pickers::Pickers;
-use crate::prefs::{Prefs, prefs_path};
+use crate::prefs::{Prefs, WindowSize, prefs_path};
 use crate::range::{self, View};
 use crate::store::Store;
 use crate::suite_entry::APP;
@@ -80,6 +80,8 @@ pub struct LocalApp {
     #[cfg(test)]
     pub last_geo: Option<crate::views::Geo>,
     pub had_focus: bool,
+    /// The window as it is now; written to the preferences when the window closes.
+    pub window: WindowSize,
     cache: EntryCache,
     saved: Prefs,
 }
@@ -101,6 +103,7 @@ impl LocalApp {
             store.add(path.clone());
         }
         let today = clock::today(zone);
+        let window = prefs.window.unwrap_or(WindowSize::FIRST);
         Self {
             updater: Updater::new(&APP, env!("CARGO_PKG_VERSION")),
             pickers: Pickers::default(),
@@ -123,6 +126,7 @@ impl LocalApp {
             #[cfg(test)]
             last_geo: None,
             had_focus: true,
+            window,
             cache: EntryCache::default(),
         }
     }
@@ -190,6 +194,27 @@ impl LocalApp {
     pub fn go_today(&mut self) {
         self.date = self.today;
         self.scroll_grid = true;
+    }
+
+    /// Follows the window's size and maximized state; when the window is closing, they go to the
+    /// preferences (saved right after). A minimized window keeps the size it had before.
+    pub fn track_window(&mut self, viewport: &egui::ViewportInfo) {
+        let (rect, maximized, minimized, closing) = (viewport.inner_rect, viewport.maximized, viewport.minimized, viewport.close_requested());
+        if minimized != Some(true) {
+            if let Some(maximized) = maximized {
+                self.window.maximized = maximized;
+            }
+            // The restored size: a maximized window's rect is the screen's.
+            if maximized == Some(false)
+                && let Some(rect) = rect.filter(|r| r.width() >= 1.0 && r.height() >= 1.0)
+            {
+                self.window.width = rect.width().round() as u32;
+                self.window.height = rect.height().round() as u32;
+            }
+        }
+        if closing {
+            self.prefs.window = Some(self.window);
+        }
     }
 
     /// Saves the preferences when they changed.

@@ -103,8 +103,17 @@ fn main() -> eframe::Result {
     // and X11; on Wayland, the compositor when it offers server-side decorations, the app on GNOME's
     // Mutter). `LOCALAGENDA_TITLEBAR=app|system` overrides it.
     let choice = craft_window::Choice::probe(craft_window::Prefix::new("LOCALAGENDA"));
+    // The window comes back the size it was closed at (maximized or not); the first run opens one
+    // big enough for the week grid.
+    let window = prefs::Prefs::load_from(&prefs::prefs_path()).window.unwrap_or(prefs::WindowSize::FIRST);
     let viewport = craft_window::decorate(
-        egui::ViewportBuilder::default().with_title(APP.name).with_min_inner_size([720.0, 440.0]).with_icon(app_icon()).with_app_id(APP_ID),
+        egui::ViewportBuilder::default()
+            .with_title(APP.name)
+            .with_inner_size(window.inner_size())
+            .with_maximized(window.maximized)
+            .with_min_inner_size(prefs::WindowSize::MIN)
+            .with_icon(app_icon())
+            .with_app_id(APP_ID),
         choice.frame(),
     );
     let frame = choice.into_frame();

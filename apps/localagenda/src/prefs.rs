@@ -1,4 +1,5 @@
-//! What the app remembers between runs: the language, the calendar folders, the view. A small JSON
+//! What the app remembers between runs: the language, the calendar folders, the view, the window's
+//! size. A small JSON
 //! file in the config folder (`%APPDATA%\localagenda`, `$XDG_CONFIG_HOME/localagenda` or
 //! `~/.config/localagenda`; `LOCALAGENDA_CONFIG_DIR` overrides it). The calendars themselves live in
 //! their own folders; this file only lists where they are.
@@ -24,6 +25,32 @@ pub struct Prefs {
     pub view: String,
     pub week_starts_sunday: bool,
     pub sidebar: bool,
+    /// The window as it was closed last time (`None` before the first close).
+    pub window: Option<WindowSize>,
+}
+
+/// The window's size in points and whether it was maximized. The position is not kept: a monitor
+/// unplugged since would leave the window off screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowSize {
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+
+impl WindowSize {
+    /// The first run's window: room for the week grid and the side panel on a laptop screen.
+    pub const FIRST: WindowSize = WindowSize { width: 1280, height: 800, maximized: false };
+    /// The smallest window the layout is drawn for (the viewport's minimum too).
+    pub const MIN: [f32; 2] = [720.0, 440.0];
+    /// Larger than any screen: a bigger stored size is a broken file.
+    const MAX: u32 = 16_384;
+
+    /// The size to open with, kept between the minimum and a sane maximum.
+    pub fn inner_size(self) -> [f32; 2] {
+        let clamp = |v: u32, min: f32| (v.min(Self::MAX) as f32).max(min);
+        [clamp(self.width, Self::MIN[0]), clamp(self.height, Self::MIN[1])]
+    }
 }
 
 impl Default for Prefs {
@@ -35,6 +62,7 @@ impl Default for Prefs {
             view: "agenda".into(),
             week_starts_sunday: false,
             sidebar: true,
+            window: None,
         }
     }
 }
@@ -98,5 +126,18 @@ mod tests {
         std::fs::write(&file, r#"{"language":"klingon","view":"month"}"#).unwrap();
         let loaded = Prefs::load_from(&file);
         assert_eq!((loaded.language.as_str(), loaded.view.as_str()), (i18n::AUTO, "month"));
+    }
+
+    #[test]
+    fn the_window_size_round_trips_and_a_wild_one_is_kept_in_bounds() {
+        let dir = tempdir("prefs-window");
+        let file = dir.join("p.json");
+        let window = WindowSize { width: 1500, height: 900, maximized: true };
+        Prefs { window: Some(window), ..Prefs::default() }.save_to(&file).unwrap();
+        assert_eq!(Prefs::load_from(&file).window, Some(window));
+        assert_eq!(WindowSize { width: 10, height: 99_999_999, maximized: false }.inner_size(), [WindowSize::MIN[0], 16_384.0]);
+        // A file from before the window was remembered still loads.
+        std::fs::write(&file, r#"{"view":"week"}"#).unwrap();
+        assert_eq!(Prefs::load_from(&file).window, None);
     }
 }

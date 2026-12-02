@@ -24,9 +24,9 @@ notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start s
 The egui window: the calendar side panel (folders you add or create, one calendar or all at a time,
 rename and recolor), agenda, day, week and month views with keyboard shortcuts, event and task editors
 (double-click a day or a time slot, or drag over a slot, to create; drag an event to move it, drag its
-bottom edge to resize it), tasks grouped by due date, trash with undo, conflicts
+bottom edge to resize it), tasks grouped by due date, trash with undo (the button or Ctrl+Z), conflicts
 side by side, English, Spanish and Brazilian Portuguese. Folders are read off the UI thread and re-read when the
-window gets focus or a sync tool changes them. Still to come: editing one
+window gets focus or a sync tool changes them; the window comes back at the size it was closed at. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
 
 ## Phase 4: desktop reminders

@@ -31,7 +31,7 @@ lixeira e conflitos. Nascido de `local-app-template`.
   `dialogs/` (editores, calendário, confirmações; `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
   `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
-  `prefs.rs` (JSON da lista de pastas e do idioma, em `%APPDATA%\localagenda`), `i18n.rs`, `i18n_guard.rs`,
+  `prefs.rs` (JSON da lista de pastas, do idioma, da vista e do tamanho da janela, em `%APPDATA%\localagenda`), `i18n.rs`, `i18n_guard.rs`,
   `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo), `ui_tests/` (kittest; com
   `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` grava PNGs em `target/qa/`),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
