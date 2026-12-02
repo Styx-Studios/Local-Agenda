@@ -1,6 +1,7 @@
 package com.localagenda.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -33,6 +34,7 @@ import com.localagenda.app.MainState
 import com.localagenda.app.R
 import com.localagenda.app.logic.Occ
 import com.localagenda.app.logic.Seg
+import com.localagenda.app.logic.frameOf
 import com.localagenda.app.logic.layoutColumns
 import com.localagenda.app.logic.segmentOn
 import java.time.LocalDate
@@ -89,10 +91,14 @@ fun DayColumn(vm: AgendaViewModel, s: MainState, day: LocalDate, items: List<Occ
             }
         },
     ) {
-        for (p in placed) {
+        val bg = MaterialTheme.colorScheme.background
+        // Column order = draw order, so a later block of a cascade sits on top of the earlier ones.
+        for (p in placed.sortedBy { it.col }) {
             val o = items[p.index]
-            val width: Dp = maxWidth / p.cols
-            EventBlock(vm, s, o, segs[p.index], zone, width, Modifier.offset(x = width * p.col, y = HOUR_HEIGHT * (segs[p.index].startMin / 60f)).width(width))
+            val fr = frameOf(p)
+            val width: Dp = maxWidth * fr.width
+            val edge = if (p.cols > 2) Modifier.border(1.5.dp, bg, RoundedCornerShape(6.dp)) else Modifier
+            EventBlock(vm, s, o, segs[p.index], zone, width, Modifier.offset(x = maxWidth * fr.offset, y = HOUR_HEIGHT * (segs[p.index].startMin / 60f)).width(width).then(edge))
         }
     }
 }
@@ -111,7 +117,7 @@ private fun EventBlock(vm: AgendaViewModel, s: MainState, o: Occ, seg: Seg, zone
             .semantics(mergeDescendants = true) { contentDescription = "$title, $time" }
             .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        if (showText) Text(title, color = text, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium, maxLines = if (tall) 2 else 1, overflow = TextOverflow.Ellipsis)
+        if (showText) Text(title, color = text, fontSize = if (width < 60.dp) 10.sp else 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = if (tall) 2 else 1, overflow = TextOverflow.Ellipsis)
         if (tall) Text(time, color = text.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
