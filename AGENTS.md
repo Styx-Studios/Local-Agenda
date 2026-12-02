@@ -43,7 +43,7 @@ App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincr
 - Camadas registradas em `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps
 - `libs/` — forks vendored: `craft-libs` (com `crates/update` espelhado do `local-libs`),
   `egui` 6d518fc, `winit` a517b38, `winprint.rs`, `rustls-rustcrypto`
-- `assets/` — `app-icon/` (placeholder!), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
+- `assets/` — `app-icon/` (the calendar icon; the Android adaptive icon redraws it as vectors), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`
 - `i18n/locales/` — catálogos TSV `context⇥fonte EN⇥tradução`, embutidos pelo `build.rs`
 - `packaging/` — Windows (WiX/MSI), Linux (AppImage/deb/rpm/tar), Arch (PKGBUILD), minisign

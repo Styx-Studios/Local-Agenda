@@ -1,14 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!--
-  PLACEHOLDER icon of the template. It is deliberately not a brand: a neutral grey tile with a
-  question mark, so nobody mistakes a born app's icon for finished work. See README.md beside this
-  file and `packaging/icons.sh`.
-
-  Full-bleed 512 tile (rx = 100), the frame Windows and Linux use as is.
--->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="100" fill="#6B7280"/>
-  <path d="M 180 196 C 180 120, 332 120, 332 200 C 332 258, 260 268, 260 318"
-        fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="260" cy="376" r="26" fill="#FFFFFF"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262934"/><stop offset="1" stop-color="#101116"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(194 95% 82%)"/><stop offset=".5" stop-color="hsl(194 82% 62%)" stop-opacity=".55"/><stop offset="1" stop-color="hsl(194 70% 46%)" stop-opacity=".35"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#g)"/><rect x="1.5" y="1.5" width="97" height="97" rx="20.8" fill="none" stroke="url(#r)" stroke-width="3"/><rect x="20" y="26" width="60" height="54" rx="8" fill="hsl(194 82% 62%)"/><path d="M20 34A8 8 0 0 1 28 26H72A8 8 0 0 1 80 34V40H20Z" fill="hsl(194 95% 82%)"/><rect x="33" y="18" width="6" height="14" rx="3" fill="#ffffff"/><rect x="61" y="18" width="6" height="14" rx="3" fill="#ffffff"/><g fill="#15171d"><rect x="28" y="46" width="8" height="8" rx="2"/><rect x="40" y="46" width="8" height="8" rx="2"/><rect x="52" y="46" width="8" height="8" rx="2"/><rect x="64" y="46" width="8" height="8" rx="2"/><rect x="28" y="58" width="8" height="8" rx="2"/><rect x="40" y="58" width="8" height="8" rx="2"/><rect x="64" y="58" width="8" height="8" rx="2"/><rect x="28" y="70" width="8" height="6" rx="2"/><rect x="40" y="70" width="8" height="6" rx="2"/><rect x="52" y="70" width="8" height="6" rx="2"/><rect x="64" y="70" width="8" height="6" rx="2"/></g><rect x="52" y="58" width="8" height="8" rx="2" fill="#ffffff"/></svg>

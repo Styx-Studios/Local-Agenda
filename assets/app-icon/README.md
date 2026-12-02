@@ -1,7 +1,7 @@
 # App icon
 
-**This is a placeholder.** A grey tile with a question mark, so a app born from this template is
-never mistaken for a finished one. Replace it before the first release.
+The icon is a calendar glyph (sky-blue body, light header band, white binder rings and "today" cell) on the suite night tile, hue 194.
+The Android adaptive icon (`android/app/src/main/res/drawable/ic_launcher_*.xml`) redraws the same glyph as vectors.
 
 ## Files
 
@@ -15,14 +15,3 @@ never mistaken for a finished one. Replace it before the first release.
 
 Every one of them is generated from the SVG by `packaging/icons.sh`; the outputs are committed, so
 building and packaging never need `resvg`.
-
-## Replacing it (a born app)
-
-1. Draw the app's icon as a 512 px square SVG, full bleed, corner radius 100 - the suite's frame.
-   Windows and Linux show it as is, so the artwork must read at 16-48 px.
-2. Point `packaging/icons.sh` at the new SVG and rename the files it writes (the script names the
-   app icon after the app id: `com.<yourapp>.app`).
-3. Run `packaging/icons.sh` (needs `resvg`), then `cargo xtask assets` and commit the outputs with
-   this README, `assets/ATTRIBUTION.md` and `packaging/icons.sh` in the same commit.
-4. QA it the way the suite does: screenshot of the window and the taskbar at 100 % and 200 %
-   scaling, the Start menu, the file manager. (The placeholder is exempt: no QA round wasted on it.)

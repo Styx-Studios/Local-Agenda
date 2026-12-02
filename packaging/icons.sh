@@ -6,8 +6,8 @@
 #
 #   packaging/icons.sh
 #
-# The icon is a PLACEHOLDER (grey tile, question mark): a born app replaces the SVG and the
-# generated files, see assets/app-icon/README.md.
+# The icon is the calendar glyph on the suite night tile; edit the SVG (and the Android vectors in
+# android/app/src/main/res/drawable/ic_launcher_*.xml to match), then run this script.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"

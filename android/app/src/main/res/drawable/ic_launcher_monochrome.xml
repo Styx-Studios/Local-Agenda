@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) launcher icon: the calendar body with the day cells cut out, plus the binder rings. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="14"
+        android:translateY="15.6"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M28,26 H72 A8,8 0 0 1 80,34 V72 A8,8 0 0 1 72,80 H28 A8,8 0 0 1 20,72 V34 A8,8 0 0 1 28,26 Z M30,46 H34 A2,2 0 0 1 36,48 V52 A2,2 0 0 1 34,54 H30 A2,2 0 0 1 28,52 V48 A2,2 0 0 1 30,46 Z M42,46 H46 A2,2 0 0 1 48,48 V52 A2,2 0 0 1 46,54 H42 A2,2 0 0 1 40,52 V48 A2,2 0 0 1 42,46 Z M54,46 H58 A2,2 0 0 1 60,48 V52 A2,2 0 0 1 58,54 H54 A2,2 0 0 1 52,52 V48 A2,2 0 0 1 54,46 Z M66,46 H70 A2,2 0 0 1 72,48 V52 A2,2 0 0 1 70,54 H66 A2,2 0 0 1 64,52 V48 A2,2 0 0 1 66,46 Z M30,58 H34 A2,2 0 0 1 36,60 V64 A2,2 0 0 1 34,66 H30 A2,2 0 0 1 28,64 V60 A2,2 0 0 1 30,58 Z M42,58 H46 A2,2 0 0 1 48,60 V64 A2,2 0 0 1 46,66 H42 A2,2 0 0 1 40,64 V60 A2,2 0 0 1 42,58 Z M66,58 H70 A2,2 0 0 1 72,60 V64 A2,2 0 0 1 70,66 H66 A2,2 0 0 1 64,64 V60 A2,2 0 0 1 66,58 Z M30,70 H34 A2,2 0 0 1 36,72 V74 A2,2 0 0 1 34,76 H30 A2,2 0 0 1 28,74 V72 A2,2 0 0 1 30,70 Z M42,70 H46 A2,2 0 0 1 48,72 V74 A2,2 0 0 1 46,76 H42 A2,2 0 0 1 40,74 V72 A2,2 0 0 1 42,70 Z M54,70 H58 A2,2 0 0 1 60,72 V74 A2,2 0 0 1 58,76 H54 A2,2 0 0 1 52,74 V72 A2,2 0 0 1 54,70 Z M66,70 H70 A2,2 0 0 1 72,72 V74 A2,2 0 0 1 70,76 H66 A2,2 0 0 1 64,74 V72 A2,2 0 0 1 66,70 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M33,21 A3,3 0 0 1 39,21 V29 A3,3 0 0 1 33,29 Z M61,21 A3,3 0 0 1 67,21 V29 A3,3 0 0 1 61,29 Z M54,58 H58 A2,2 0 0 1 60,60 V64 A2,2 0 0 1 58,66 H54 A2,2 0 0 1 52,64 V60 A2,2 0 0 1 54,58 Z" />
+    </group>
+</vector>

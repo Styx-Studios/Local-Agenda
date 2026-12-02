@@ -24,8 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.localagenda.app.R
 
-/** The brand gradient of the app icon (indigo, as in the other suite apps). */
-val BrandGradient = Brush.verticalGradient(listOf(Color(0xFF6366F1), Color(0xFF4338CA)))
+/** The night gradient behind the app icon glyph (the suite icon tile). */
+val BrandGradient = Brush.verticalGradient(listOf(Color(0xFF262934), Color(0xFF101116)))
 
 /** The top of the side panel: the app icon on its tile and the name. */
 @Composable
