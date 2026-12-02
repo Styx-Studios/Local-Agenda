@@ -117,7 +117,7 @@ private fun EventBlock(vm: AgendaViewModel, s: MainState, o: Occ, seg: Seg, zone
             .semantics(mergeDescendants = true) { contentDescription = "$title, $time" }
             .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        if (showText) Text(title, color = text, fontSize = if (width < 60.dp) 10.sp else 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = if (tall) 2 else 1, overflow = TextOverflow.Ellipsis)
+        if (showText) Text(title, color = text, fontSize = if (width < 60.dp) 10.sp else 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = if (tall && width >= 80.dp) 2 else 1, softWrap = width >= 80.dp, overflow = TextOverflow.Ellipsis)
         if (tall) Text(time, color = text.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
