@@ -16,9 +16,12 @@
 //! - **Deleting moves to `.lixeira/`**; emptying it is its own call.
 //! - **Agents are marked** with `X-LOCALAGENDA-ORIGEM`.
 //! - **Recurrence** is expanded by the `rrule` crate, always with a limit ([`recur`]).
+//! - **Folders sit behind [`Dir`]** (std: [`FsDir`]; memory: [`MemDir`]), so a platform without paths can plug in.
 //! - **The index** ([`Index`]) caches parsed files outside the synced folders and can be rebuilt.
 
 mod conflicts;
+mod dir;
+mod dir_mem;
 pub mod convert;
 mod error;
 mod folder;
@@ -35,6 +38,8 @@ mod when;
 mod zone;
 
 pub use conflicts::{Conflict, Version};
+pub use dir::{Dir, DirEntry, FsDir, check_name};
+pub use dir_mem::MemDir;
 pub use convert::ORIGIN_PROP;
 pub use error::{Error, Result};
 pub use folder::{Calendar, Loaded, Warning};
