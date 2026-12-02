@@ -2,10 +2,12 @@ package com.localagenda.app.logic
 
 import com.localagenda.app.ffi.EventRec
 import com.localagenda.app.ffi.TaskRec
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 enum class DraftProblem { TITLE_EMPTY, END_BEFORE_START }
 
@@ -34,6 +36,17 @@ data class EventDraft(
         if (endDate < startDate) return DraftProblem.END_BEFORE_START
         if (!allDay && endDate == startDate && endTime < startTime) return DraftProblem.END_BEFORE_START
         return null
+    }
+
+    /** Move the start and keep the length: the end follows (all-day: the same number of days). */
+    fun withStart(date: LocalDate, time: LocalTime): EventDraft {
+        if (allDay) {
+            val span = ChronoUnit.DAYS.between(startDate, endDate).coerceAtLeast(0)
+            return copy(startDate = date, endDate = date.plusDays(span))
+        }
+        val length = Duration.between(LocalDateTime.of(startDate, startTime), LocalDateTime.of(endDate, endTime)).let { if (it.isNegative) Duration.ZERO else it }
+        val end = LocalDateTime.of(date, time).plus(length)
+        return copy(startDate = date, startTime = time, endDate = end.toLocalDate(), endTime = end.toLocalTime())
     }
 
     fun toRec(device: ZoneId): EventRec {

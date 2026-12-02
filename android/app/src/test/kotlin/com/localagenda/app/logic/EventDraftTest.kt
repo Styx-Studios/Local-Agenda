@@ -124,6 +124,16 @@ class EventDraftTest {
     }
 
     @Test
+    fun movingTheStartKeepsTheLength() {
+        val d = EventDraft.new(LocalDate.of(2026, 12, 1), LocalDateTime.of(2026, 12, 1, 8, 0), "cal", zone) // 09:00-10:00
+        val moved = d.withStart(LocalDate.of(2026, 12, 3), LocalTime.of(23, 30))
+        assertEquals(LocalDate.of(2026, 12, 4), moved.endDate)
+        assertEquals(LocalTime.of(0, 30), moved.endTime)
+        val trip = EventDraft.from(rec("2026-12-01", "2026-12-04"), "cal", zone) // 3 days
+        assertEquals(LocalDate.of(2026, 12, 12), trip.withStart(LocalDate.of(2026, 12, 10), LocalTime.MIDNIGHT).endDate)
+    }
+
+    @Test
     fun taskDraftDueDateOrDateTime() {
         val base = TaskDraft.new("cal")
         assertNull(base.toRec(zone).due)
