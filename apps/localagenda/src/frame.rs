@@ -1,0 +1,91 @@
+//! The window: [`eframe::App`] for [`LocalApp`], composing the panels each frame.
+
+use craft_update::updater::Action;
+
+use crate::app::{LocalApp, Page, PickFor};
+use crate::dialogs::{self, Dialog};
+use crate::pickers::Picked;
+use crate::{nav, sidebar, status, views};
+
+impl LocalApp {
+    /// What the folder picker answered: a folder to list, or the folder of a new calendar.
+    fn picked(&mut self, path: std::path::PathBuf) {
+        match self.pick_for.take() {
+            Some(PickFor::Add) => {
+                if !self.prefs.calendars.contains(&path) {
+                    self.prefs.calendars.push(path.clone());
+                }
+                self.store.add(path);
+            }
+            Some(PickFor::NewCalendar) => {
+                if let Dialog::Calendar(form) = &mut self.dialog {
+                    form.folder = Some(path);
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// Everything that is not drawing: replies from the calendar thread, the folder watch, the
+    /// clock, the preferences.
+    pub fn logic_step(&mut self, ctx: &egui::Context) {
+        self.updater.check_at_start(ctx);
+        self.updater.tick(ctx);
+        self.store.poll();
+        for picked in self.pickers.take() {
+            let Picked::Folder(path) = picked;
+            self.picked(path);
+        }
+        let focus_now = ctx.input(|i| i.viewport().focused).unwrap_or(true);
+        self.store.check(focus_now && !self.had_focus);
+        self.had_focus = focus_now;
+        self.today = crate::clock::today(self.zone);
+        self.save_prefs();
+        ctx.request_repaint_after(std::time::Duration::from_secs(5));
+    }
+
+    pub fn draw(&mut self, ui: &mut egui::Ui) {
+        match self.frame.clone() {
+            craft_window::Frame::App(layout) => self.header_bar(ui, &layout),
+            // The desktop draws the frame; the menus still need a strip inside the window.
+            craft_window::Frame::Desktop => {
+                egui::Panel::top("menu_bar").show(ui, |ui| self.menus(ui));
+            }
+        }
+        nav::toolbar(self, ui);
+        status::bar(self, ui);
+        if self.prefs.sidebar {
+            sidebar::show(self, ui);
+        }
+        egui::CentralPanel::default_margins().show(ui, |ui| match self.page {
+            Page::Calendar => views::calendar(self, ui),
+            Page::Tasks => views::tasks(self, ui),
+            Page::Trash => views::trash(self, ui),
+            Page::Conflicts => views::conflicts(self, ui),
+        });
+        nav::shortcuts(self, ui.ctx());
+        dialogs::show(self, ui.ctx());
+        if self.about_open {
+            self.about(ui);
+        }
+        // The update prompt and its progress, drawn last so it sits above the window's content.
+        match self.updater.show(ui.ctx()) {
+            Action::None => {}
+            Action::OpenUrl(url) => {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+            // The update is installed: close through the normal path, and the helper restarts us.
+            Action::Close => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+        }
+    }
+}
+
+impl eframe::App for LocalApp {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.logic_step(ctx);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.draw(ui);
+    }
+}

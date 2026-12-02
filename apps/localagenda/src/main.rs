@@ -12,10 +12,30 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod app;
+mod clock;
+mod colors;
+mod dialogs;
+mod entries;
 mod fonts;
+mod frame;
 mod i18n;
+mod layout;
+mod nav;
 mod pickers;
+mod prefs;
+mod range;
+mod shell;
+mod sidebar;
+mod status;
+mod store;
 mod suite_entry;
+mod taskgroups;
+#[cfg(test)]
+mod testutil;
+#[cfg(test)]
+mod ui_tests;
+mod views;
+mod worker;
 
 use app::LocalApp;
 use suite_entry::APP;

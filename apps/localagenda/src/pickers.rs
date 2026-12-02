@@ -14,8 +14,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 /// A choice, ready to be consumed on a later frame.
 pub enum Picked {
-    /// A file chosen in [`Pickers::ask_file`].
-    File(PathBuf),
     /// A folder chosen in [`Pickers::ask_folder`].
     Folder(PathBuf),
 }
@@ -31,17 +29,6 @@ impl Pickers {
     /// Whether a picker is open (or its answer still waits for the next frame).
     pub fn busy(&self) -> bool {
         self.showing.load(Ordering::SeqCst)
-    }
-
-    /// Asks for one file. `title` is the dialog's title (already translated), `filter` the
-    /// extensions it offers and the label of that filter. The answer arrives in [`Self::take`] on a
-    /// later frame; `false` = a picker is already open (or the worker thread could not start).
-    pub fn ask_file(&self, ctx: &egui::Context, title: &str, filter: Option<(&str, &[&str])>) -> bool {
-        let mut dialog = rfd::AsyncFileDialog::new().set_title(title);
-        if let Some((label, extensions)) = filter {
-            dialog = dialog.add_filter(label, extensions);
-        }
-        self.run(ctx, move || pollster::block_on(dialog.pick_file()).map(|handle| Picked::File(handle.path().to_path_buf())))
     }
 
     /// Asks for one folder. `start` is the directory the dialog opens in.

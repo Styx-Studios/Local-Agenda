@@ -1,0 +1,96 @@
+//! Dialogs. Every one goes through [`frame`], which keeps the suite's two guards: the window fits
+//! inside the app window (the body scrolls when it is taller than the screen), and the buttons sit
+//! outside the scroll area so they are always visible.
+
+mod calendar;
+mod confirm;
+
+use std::path::PathBuf;
+
+use crate::app::LocalApp;
+
+pub use calendar::CalForm;
+
+pub enum Dialog {
+    None,
+    Calendar(CalForm),
+    /// Remove a folder from the list (the files stay).
+    Remove(PathBuf),
+    /// Empty the trash of a calendar for good.
+    #[allow(dead_code)] // opened by the Trash view (next steps)
+    EmptyTrash(PathBuf),
+}
+
+/// What a dialog's footer decided.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Open,
+    Accept,
+    Cancel,
+}
+
+/// Width of a dialog on a roomy window.
+const WIDTH: f32 = 380.0;
+/// Space kept around a dialog and taken by its title bar and footer.
+const MARGIN: f32 = 24.0;
+const CHROME: f32 = 110.0;
+
+/// A centered dialog: `body` scrolls when it does not fit, `footer` (the buttons) never does.
+pub fn frame(ctx: &egui::Context, title: &str, body: impl FnOnce(&mut egui::Ui), footer: impl FnOnce(&mut egui::Ui) -> Outcome) -> Outcome {
+    let screen = ctx.content_rect();
+    let width = WIDTH.min((screen.width() - 2.0 * MARGIN).max(200.0));
+    let body_height = (screen.height() - CHROME - 2.0 * MARGIN).max(60.0);
+    let mut outcome = Outcome::Open;
+    let response = egui::Window::new(title)
+        .collapsible(false)
+        .resizable(false)
+        .constrain(true)
+        .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+        .fixed_size(egui::vec2(width, 0.0))
+        .show(ctx, |ui| {
+            egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, body);
+            ui.add_space(6.0);
+            ui.separator();
+            outcome = footer(ui);
+        });
+    let _ = response;
+    if outcome == Outcome::Open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        outcome = Outcome::Cancel;
+    }
+    outcome
+}
+
+/// "Cancel" and the main button, right-aligned; the main one can be disabled.
+pub fn buttons(ui: &mut egui::Ui, accept: &str, enabled: bool) -> Outcome {
+    let mut outcome = Outcome::Open;
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if ui.add_enabled(enabled, egui::Button::new(accept)).clicked() {
+            outcome = Outcome::Accept;
+        }
+        if ui.button(crate::tl!("Cancel")).clicked() {
+            outcome = Outcome::Cancel;
+        }
+    });
+    outcome
+}
+
+/// Draws the open dialog (if any) and applies its outcome.
+pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
+    let mut dialog = std::mem::replace(&mut app.dialog, Dialog::None);
+    let outcome = match &mut dialog {
+        Dialog::None => Outcome::Open,
+        Dialog::Calendar(form) => calendar::show(app, ctx, form),
+        Dialog::Remove(path) => confirm::remove(app, ctx, path),
+        Dialog::EmptyTrash(path) => confirm::empty_trash(app, ctx, path),
+    };
+    // A dialog that was replaced while it was drawn (a menu opened another) wins over the old one.
+    if matches!(app.dialog, Dialog::None) && outcome == Outcome::Open {
+        app.dialog = dialog;
+    }
+}
+
+// Placeholders until the editors land.
+pub fn new_event(_app: &mut LocalApp) {}
+pub fn new_task(_app: &mut LocalApp) {}
+pub fn new_event_at(_app: &mut LocalApp, _at: chrono::NaiveDateTime, _all_day: bool) {}
+pub fn edit_entry(_app: &mut LocalApp, _entry: &crate::entries::Entry) {}
