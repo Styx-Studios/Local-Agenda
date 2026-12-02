@@ -20,9 +20,9 @@
 //! - **The index** ([`Index`]) caches parsed files outside the synced folders and can be rebuilt.
 
 mod conflicts;
+pub mod convert;
 mod dir;
 mod dir_mem;
-pub mod convert;
 mod error;
 mod folder;
 pub mod ics;
@@ -38,9 +38,9 @@ mod when;
 mod zone;
 
 pub use conflicts::{Conflict, Version};
+pub use convert::ORIGIN_PROP;
 pub use dir::{Dir, DirEntry, FsDir, check_name};
 pub use dir_mem::MemDir;
-pub use convert::ORIGIN_PROP;
 pub use error::{Error, Result};
 pub use folder::{Calendar, Loaded, Warning};
 pub use ids::new_id;

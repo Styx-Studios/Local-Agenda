@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::convert::ORIGIN_PROP;
 use crate::ics::{self, Component, Prop, escape_text};
-use crate::{Calendar, Error, Result, ids};
+use crate::{Calendar, Result, ids};
 
 /// What an import did.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,8 +59,7 @@ impl Calendar {
                     continue;
                 }
                 let file = self.free_name(&uid)?;
-                let path = self.path_of(&file)?;
-                craft_atomic::atomic_write(&path, ics::to_string(&root).as_bytes()).map_err(|e| Error::io(&path, e))?;
+                self.put(None, crate::folder::item_name(&file)?, ics::to_string(&root).as_bytes())?;
                 report.created.push(file);
             }
         }

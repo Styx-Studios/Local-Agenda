@@ -1,11 +1,14 @@
 //! A calendar is a folder (vdir): one `.ics` per item and a `calendar.json`.
 
 use std::collections::HashSet;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::conflicts::{Conflict, group};
+use crate::dir::{Dir, FsDir};
 use crate::index::{Index, Parsed, Stamp};
 use crate::names::{Kind, META_FILE, classify};
 use crate::{CalendarInfo, Error, Item, Result, convert, ics, ids};
@@ -27,36 +30,45 @@ pub struct Loaded {
 
 #[derive(Debug, Clone)]
 pub struct Calendar {
-    pub(crate) dir: PathBuf,
+    pub(crate) dir: Arc<dyn Dir>,
+    /// What the folder is called in messages: the path for a disk folder, any name otherwise.
+    pub(crate) label: String,
     pub(crate) info: CalendarInfo,
 }
 
 impl Calendar {
-    /// Open an existing folder. A missing or broken `calendar.json` is not an error: the folder
-    /// name stands in (nothing is written until the calendar itself is changed).
+    /// Open an existing folder on disk. A missing or broken `calendar.json` is not an error: the
+    /// folder name stands in (nothing is written until the calendar itself is changed).
     pub fn open(dir: &Path) -> Result<Calendar> {
-        if !dir.is_dir() {
-            return Err(Error::NotFound(format!("{} is not a folder", dir.display())));
-        }
-        let from_json = std::fs::read(dir.join(META_FILE)).ok().and_then(|b| serde_json::from_slice::<CalendarInfo>(&b).ok());
-        let info = from_json.unwrap_or_else(|| {
-            let name = dir.file_name().map_or_else(|| "Calendar".to_string(), |n| n.to_string_lossy().into_owned());
-            CalendarInfo { id: format!("folder-{}", slug(&name)), name, color: None }
-        });
-        Ok(Calendar { dir: dir.to_path_buf(), info })
+        Calendar::open_in(Arc::new(FsDir::open(dir)?), &dir.display().to_string())
     }
 
-    /// Make `dir` a calendar: create the folder if needed and write `calendar.json`.
+    /// Open a calendar folder reached through any [`Dir`]; `label` names it in messages.
+    pub fn open_in(dir: Arc<dyn Dir>, label: &str) -> Result<Calendar> {
+        let from_json = dir.read(None, META_FILE).ok().and_then(|b| serde_json::from_slice::<CalendarInfo>(&b).ok());
+        let info = from_json.unwrap_or_else(|| {
+            let name = Path::new(label).file_name().map_or_else(|| "Calendar".to_string(), |n| n.to_string_lossy().into_owned());
+            CalendarInfo { id: format!("folder-{}", slug(&name)), name, color: None }
+        });
+        Ok(Calendar { dir, label: label.to_string(), info })
+    }
+
+    /// Make a disk folder a calendar: create it if needed and write `calendar.json`.
     pub fn create(dir: &Path, name: &str, color: Option<&str>) -> Result<Calendar> {
-        std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
+        Calendar::create_in(Arc::new(FsDir::create(dir)?), &dir.display().to_string(), name, color)
+    }
+
+    /// Make the folder behind `dir` a calendar by writing `calendar.json`.
+    pub fn create_in(dir: Arc<dyn Dir>, label: &str, name: &str, color: Option<&str>) -> Result<Calendar> {
         let info = CalendarInfo { id: ids::new_id(), name: name.trim().to_string(), color: color.map(str::to_string) };
-        let cal = Calendar { dir: dir.to_path_buf(), info };
+        let cal = Calendar { dir, label: label.to_string(), info };
         cal.save_info()?;
         Ok(cal)
     }
 
+    /// The folder's label as a path: the real path for a disk folder, only a display name otherwise.
     pub fn dir(&self) -> &Path {
-        &self.dir
+        Path::new(&self.label)
     }
 
     pub fn info(&self) -> &CalendarInfo {
@@ -71,21 +83,41 @@ impl Calendar {
     }
 
     fn save_info(&self) -> Result<()> {
-        let path = self.dir.join(META_FILE);
         let bytes = serde_json::to_vec_pretty(&self.info).map_err(|e| Error::Invalid(e.to_string()))?;
-        craft_atomic::atomic_write(&path, &bytes).map_err(|e| Error::io(&path, e))
+        self.put(None, META_FILE, &bytes)
     }
 
-    /// The path of an item file; refuses names that could leave the folder.
+    /// The path of an item file (for messages; a disk folder's real path); refuses names that
+    /// could leave the folder.
     pub fn path_of(&self, file: &str) -> Result<PathBuf> {
-        let plain = !file.is_empty() && !file.contains(['/', '\\']) && file != "." && file != ".." && classify(file) == Kind::Item;
-        if plain { Ok(self.dir.join(file)) } else { Err(Error::Invalid(format!("`{file}` is not an item file name"))) }
+        Ok(self.dir().join(item_name(file)?))
+    }
+
+    /// An I/O error naming the file the way the CLI always did: `folder/[sub/]name`.
+    pub(crate) fn err(&self, sub: Option<&str>, name: &str, source: io::Error) -> Error {
+        let mut path = PathBuf::from(&self.label);
+        path.extend(sub);
+        if !name.is_empty() {
+            path.push(name);
+        }
+        Error::io(&path, source)
+    }
+
+    pub(crate) fn get(&self, sub: Option<&str>, name: &str) -> Result<Vec<u8>> {
+        self.dir.read(sub, name).map_err(|e| self.err(sub, name, e))
+    }
+
+    pub(crate) fn put(&self, sub: Option<&str>, name: &str, bytes: &[u8]) -> Result<()> {
+        self.dir.write(sub, name, bytes).map_err(|e| self.err(sub, name, e))
+    }
+
+    pub(crate) fn exists(&self, sub: Option<&str>, name: &str) -> Result<bool> {
+        self.dir.exists(sub, name).map_err(|e| self.err(sub, name, e))
     }
 
     /// Read and parse one item file (with its whole tree, for patching).
     pub(crate) fn read_doc(&self, file: &str) -> Result<(ics::Component, Item)> {
-        let path = self.path_of(file)?;
-        let bytes = std::fs::read(&path).map_err(|e| Error::io(&path, e))?;
+        let bytes = self.get(None, item_name(file)?)?;
         let (mut top, _) = ics::parse(&String::from_utf8_lossy(&bytes));
         let root = top.drain(..).find(|c| c.name == "VCALENDAR");
         let item = root.as_ref().and_then(convert::read_item).map(|mut i| {
@@ -101,13 +133,11 @@ impl Calendar {
     /// Read the whole folder. Broken files become warnings, foreign files are skipped, conflict
     /// copies are reported next to their original. `index` (a cache) makes a second read cheap.
     pub fn load(&self, mut index: Option<&mut Index>) -> Result<Loaded> {
-        let rd = std::fs::read_dir(&self.dir).map_err(|e| Error::io(&self.dir, e))?;
+        let listing = self.dir.list(None).map_err(|e| self.err(None, "", e))?;
         let mut files: Vec<(String, Stamp)> = Vec::new();
-        for entry in rd.flatten() {
-            let Ok(meta) = entry.metadata() else { continue };
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if meta.is_file() && classify(&name) == Kind::Item {
-                files.push((name, Stamp::of(&meta)));
+        for entry in &listing {
+            if !entry.is_dir && classify(&entry.name) == Kind::Item {
+                files.push((entry.name.clone(), Stamp::of(entry)));
             }
         }
         files.sort_by(|a, b| a.0.cmp(&b.0));
@@ -136,8 +166,7 @@ impl Calendar {
     }
 
     fn parse_file(&self, name: &str) -> Parsed {
-        let path = self.dir.join(name);
-        let bytes = match std::fs::read(&path) {
+        let bytes = match self.dir.read(None, name) {
             Ok(b) => b,
             Err(e) => return Parsed { item: None, warnings: vec![format!("cannot read: {e}")] },
         };
@@ -151,6 +180,12 @@ impl Calendar {
         }
         Parsed { item, warnings }
     }
+}
+
+/// An item file name: a plain `.ics` name that cannot leave the folder.
+pub(crate) fn item_name(file: &str) -> Result<&str> {
+    let plain = !file.is_empty() && !file.contains(['/', '\\']) && file != "." && file != ".." && classify(file) == Kind::Item;
+    if plain { Ok(file) } else { Err(Error::Invalid(format!("`{file}` is not an item file name"))) }
 }
 
 /// A folder name as an id fragment.

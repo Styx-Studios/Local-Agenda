@@ -3,13 +3,11 @@
 //! let a bad one be ignored, and the calendar is read from the files and the index rebuilt.
 
 use std::collections::{HashMap, HashSet};
-use std::fs::Metadata;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Item, Result};
+use crate::{DirEntry, Error, Item, Result};
 
 /// Version of the index layout; an index with another version is discarded.
 const VERSION: u32 = 1;
@@ -23,9 +21,9 @@ pub struct Stamp {
 }
 
 impl Stamp {
-    pub fn of(meta: &Metadata) -> Stamp {
-        let since = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok());
-        Stamp { len: meta.len(), secs: since.map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0)), nanos: since.map_or(0, |d| d.subsec_nanos()) }
+    /// The stamp of a listing entry (size and modified time as the listing reports them).
+    pub fn of(entry: &DirEntry) -> Stamp {
+        Stamp { len: entry.size, secs: entry.modified_secs, nanos: entry.modified_nanos }
     }
 }
 
