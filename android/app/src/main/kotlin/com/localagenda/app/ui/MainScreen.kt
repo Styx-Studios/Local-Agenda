@@ -190,6 +190,8 @@ fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostStat
 private fun NoCalendars(onPick: () -> Unit, onCreate: () -> Unit, snackbar: SnackbarHostState) {
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            AppTile(72.dp)
+            Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.no_folder_hint), style = MaterialTheme.typography.bodyLarge)

@@ -31,10 +31,7 @@ val BrandGradient = Brush.verticalGradient(listOf(Color(0xFF262934), Color(0xFF1
 @Composable
 fun DrawerHeader() {
     Row(Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(BrandGradient), contentAlignment = Alignment.Center) {
-            // The launcher foreground is drawn for a 108dp canvas with a 66dp safe zone; crop it to the glyph.
-            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(78.dp))
-        }
+        AppTile(48.dp)
         Spacer(Modifier.width(14.dp))
         Column {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
@@ -59,4 +56,13 @@ fun CountBadge(count: Int) {
 @Composable
 fun DrawerSection(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 12.dp, bottom = 6.dp))
+}
+
+/** The app icon on its night tile, at any [size]. */
+@Composable
+fun AppTile(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.29f)).background(BrandGradient), contentAlignment = Alignment.Center) {
+        // The launcher foreground is drawn for a 108dp canvas with a 66dp safe zone; scale it so the glyph fills the tile.
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(size * 1.625f))
+    }
 }
