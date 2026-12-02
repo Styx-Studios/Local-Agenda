@@ -91,7 +91,7 @@ private fun VersionCard(v: VersionRec, suggested: Boolean, modifier: Modifier, o
             Text(title.ifBlank { stringResource(R.string.no_title) }, style = MaterialTheme.typography.titleSmall, maxLines = 3)
             if (time.isNotBlank()) Text(time, style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.modified_at, modified.ifBlank { "—" }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.source_file, v.file), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text(stringResource(R.string.source_file, v.file), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5)
             if (suggested) Text(stringResource(R.string.suggested), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             Button(onClick = onKeep, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.keep_this), maxLines = 1) }
         }

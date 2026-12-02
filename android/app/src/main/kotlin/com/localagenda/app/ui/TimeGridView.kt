@@ -47,7 +47,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 private val HOUR_HEIGHT = 52.dp
-private val GUTTER = 44.dp
+private val GUTTER = 60.dp
 private const val FIRST_VISIBLE_HOUR = 7
 
 /** Day, 3-day and week: one column per day, an all-day strip on top and the hours below. */
@@ -78,7 +78,9 @@ fun TimeGridView(vm: AgendaViewModel, s: MainState, range: DateRange) {
         AllDayStrip(vm, s, days, grouped)
         HorizontalDivider()
         val hourPx = with(LocalDensity.current) { HOUR_HEIGHT.roundToPx() }
-        val scroll = rememberScrollState(initial = hourPx * FIRST_VISIBLE_HOUR)
+        // Start at 7:00, or an hour before the first event when that is earlier.
+        val firstHour = days.flatMap { d -> grouped[d].orEmpty().mapNotNull { segmentOn(it, d, zone)?.startMin } }.minOrNull()?.div(60) ?: FIRST_VISIBLE_HOUR
+        val scroll = rememberScrollState(initial = hourPx * maxOf(0, minOf(FIRST_VISIBLE_HOUR, firstHour - 1)))
         Row(Modifier.weight(1f).verticalScroll(scroll)) {
             HourGutter(vm.zoneId, locale)
             for (d in days) DayColumn(vm, s, d, grouped[d].orEmpty().filter { !it.rec.allDay }, zone, d == today, Modifier.weight(1f))
