@@ -66,6 +66,8 @@ import kotlinx.coroutines.launch
 
 /** The things only the activity can start: the folder picker (and the share sheet). */
 class Pickers(
+    /** Ask for the notification permission (Android 13+). */
+    val askNotifications: () -> Unit,
     val addFolder: () -> Unit,
     /** Create a calendar named so, colored so, inside a folder the user picks next. */
     val newCalendar: (name: String, color: String) -> Unit,
@@ -188,6 +190,7 @@ private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHo
         CalendarStore.ALL -> stringResource(R.string.all_calendars)
         else -> s.nameOf(s.selected).ifBlank { stringResource(R.string.app_name) }
     }
+    val health by vm.health.collectAsState()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -220,7 +223,9 @@ private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHo
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        if (s.calendars.isNotEmpty()) HealthBanner(health.problems) { vm.show(Screen.Health) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             val unavailable = s.calendars.firstOrNull { it.key == s.selected && !it.available }
             when {
                 unavailable != null -> Unavailable(unavailable, onPick = { pickers.repick(unavailable.key) })
@@ -228,6 +233,7 @@ private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHo
                 s.tab == Tab.TASKS -> TasksView(vm, s)
                 else -> CalendarViews(vm, s)
             }
+        }
         }
     }
 }

@@ -6,6 +6,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.localagenda.app.alarm.Health
+import com.localagenda.app.alarm.HealthState
+import com.localagenda.app.alarm.ReminderStore
+import com.localagenda.app.alarm.Scheduler
+import com.localagenda.app.alarm.collectSources
 import com.localagenda.app.data.CalendarRef
 import com.localagenda.app.data.CalendarStore
 import com.localagenda.app.ffi.AgendaCalendar
@@ -14,6 +19,8 @@ import com.localagenda.app.ffi.LoadedRec
 import com.localagenda.app.ffi.isKnownZone
 import com.localagenda.app.logic.EventDraft
 import com.localagenda.app.logic.Occ
+import com.localagenda.app.logic.ReminderSource
+import com.localagenda.app.logic.planReminders
 import com.localagenda.app.logic.TaskDraft
 import com.localagenda.app.logic.ViewMode
 import com.localagenda.app.logic.rangeFor
@@ -185,6 +192,64 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         // Keep the names and colors for the next start, even of calendars that failed this time.
         store.saveCalendars(entries.map { it.ref })
         _state.value = _state.value.copy(calendars = entries)
+        reschedule(entries, results)
+    }
+
+    /** Plan the reminders of the next days from what was just read and hand them to the alarm chain. */
+    private fun reschedule(entries: List<CalendarEntry>, results: Map<String, LoadedRec>) {
+        try {
+            val ring = ReminderStore(context).ringCalendars()
+            val now = System.currentTimeMillis()
+            val sources = ArrayList<ReminderSource>()
+            for (e in entries) {
+                val cal = sessions[e.key] ?: continue
+                val rec = results[e.key] ?: continue
+                sources += collectSources(cal, rec.items, e.key, e.name, e.key in ring, zone.id, now)
+            }
+            Scheduler.update(context, planReminders(sources, now))
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The views still work; the health screen shows reminders that did not arrive.
+            Log.e(TAG, "cannot plan the reminders", e)
+        }
+    }
+
+    /** The user switched "ring as alarm" for a calendar: plan again with the new setting. */
+    fun setRing(key: String, ring: Boolean) = op {
+        ReminderStore(context).setRing(key, ring)
+        reschedule(_state.value.calendars, loaded)
+    }
+
+    // ── Reminder health ──────────────────────────────────────────────────────────────────────────
+
+    private val _health = MutableStateFlow(Health.read(app))
+    val health: StateFlow<HealthState> = _health.asStateFlow()
+
+    fun refreshHealth() {
+        viewModelScope.launch(Dispatchers.IO) { _health.value = Health.read(context) }
+    }
+
+    fun clearLate() {
+        viewModelScope.launch(Dispatchers.IO) {
+            ReminderStore(context).clearLate()
+            _health.value = Health.read(context)
+        }
+    }
+
+    /** A reminder or an alarm in one minute, to check that it reaches the user. */
+    fun scheduleTest(ring: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            Scheduler.scheduleTest(context, ring)
+            _messages.trySend(Msg(R.string.health_test_scheduled))
+        }
+    }
+
+    /** A notification was tapped: show the event. The folders are read first so it is the current one. */
+    fun openEvent(calendar: String, uid: String) = op {
+        loadAll()
+        recompute()
+        val event = loaded[calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Event)?.event?.takeIf { e -> e.uid == uid } } ?: return@op
+        _screen.value = Screen.EditEvent(EventDraft.from(event, calendar, zone), calendar, event.recurrence != null)
     }
 
     private fun recompute() {

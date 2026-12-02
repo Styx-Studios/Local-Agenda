@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions: the calendar folder is reached only through the Storage Access Framework
-         (the user picks it; the grant is persisted), and nothing here uses the network. -->
+    <!-- The calendar folder is reached only through the Storage Access Framework (the user picks it;
+         the grant is persisted) and nothing here uses the network. The rest is for reminders. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Exact alarms: calendar apps are allowed USE_EXACT_ALARM (Android 13+); on 12 the user grants SCHEDULE_EXACT_ALARM. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only to ask whether the user let the alarm channel bypass Do Not Disturb; the app never changes the policy. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <application
         android:allowBackup="false"
@@ -48,6 +59,28 @@
                 <data android:mimeType="text/calendar" />
             </intent-filter>
         </activity>
+
+        <!-- Reminders: the system alarm, the notification buttons, and the re-arm after boot, time, zone and update.
+             Direct-boot aware: they read only device-protected storage, so they work before the first unlock. -->
+        <receiver android:name=".alarm.AlarmReceiver" android:exported="false" android:directBootAware="true" />
+        <receiver android:name=".alarm.RearmReceiver" android:exported="true" android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".alarm.AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" android:directBootAware="true" />
+        <activity
+            android:name=".alarm.AlarmActivity"
+            android:exported="false"
+            android:directBootAware="true"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
 
         <!-- Hands one exported .ics (cache/share) to the share sheet. -->
         <provider

@@ -96,6 +96,12 @@ fun SettingsScreen(vm: AgendaViewModel) {
             Choice(stringResource(R.string.follow_system), state.theme == "system") { vm.setTheme("system") }
             Choice(stringResource(R.string.theme_light), state.theme == "light") { vm.setTheme("light") }
             Choice(stringResource(R.string.theme_dark), state.theme == "dark") { vm.setTheme("dark") }
+            SectionTitle(stringResource(R.string.health_title))
+            ListItem(
+                modifier = Modifier.clickable { vm.show(Screen.Health) },
+                headlineContent = { Text(stringResource(R.string.health_open)) },
+                supportingContent = { Text(stringResource(R.string.health_open_hint)) },
+            )
             SectionTitle(stringResource(R.string.about))
             ListItem(headlineContent = { Text(stringResource(R.string.app_name)) }, supportingContent = { Text(stringResource(R.string.version, BuildConfig.VERSION_NAME)) })
         }

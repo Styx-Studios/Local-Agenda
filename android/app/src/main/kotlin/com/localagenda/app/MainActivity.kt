@@ -1,8 +1,11 @@
 package com.localagenda.app
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -11,12 +14,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import com.localagenda.app.alarm.Health
+import com.localagenda.app.alarm.Notifier
 import com.localagenda.app.ui.AgendaApp
 import com.localagenda.app.ui.Pickers
 import com.localagenda.app.work.RefreshWorker
@@ -50,7 +56,18 @@ class MainActivity : AppCompatActivity() {
                 pendingRepick = null
                 if (uri != null && key != null && persist(uri)) model.repick(key, uri)
             }
+            val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refreshHealth() }
+            // Denied twice, Android no longer shows the dialog: the health screen's button then opens the settings.
+            val askFromHealth = {
+                if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) && getSharedPreferences("agenda", MODE_PRIVATE).getBoolean(ASKED_NOTIFICATIONS, false)) {
+                    Health.open(this, Health.Target.NOTIFICATIONS)
+                } else {
+                    notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            LaunchedEffect(Unit) { askNotificationsOnce { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) } }
             val pickers = Pickers(
+                askNotifications = askFromHealth,
                 addFolder = { addFolder.launch(null) },
                 newCalendar = { name, color -> pendingNew = name to color; newParent.launch(null) },
                 repick = { key -> pendingRepick = key; repick.launch(null) },
@@ -70,6 +87,17 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // The folder may have changed under us (a sync tool): read it again on coming back.
         model.reload()
+        model.refreshHealth()
+    }
+
+    /** Ask for the notification permission (Android 13+) the first time only; later it is on the health screen. */
+    private fun askNotificationsOnce(ask: () -> Unit) {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("agenda", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return
+        prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
+        ask()
     }
 
     /** Keep the grant across restarts; false (and a message) when the provider refuses. */
@@ -116,6 +144,14 @@ class MainActivity : AppCompatActivity() {
     // ── Receive an .ics from another app ─────────────────────────────────────────────────────────
 
     private fun handleIncoming(intent: Intent?) {
+        // A reminder notification was tapped: show that event (handled once, like an incoming file).
+        val uid = intent?.getStringExtra(Notifier.EXTRA_UID)
+        val calendar = intent?.getStringExtra(Notifier.EXTRA_CALENDAR)
+        if (!uid.isNullOrEmpty() && !calendar.isNullOrEmpty()) {
+            setIntent(Intent(this, MainActivity::class.java))
+            model.openEvent(calendar, uid)
+            return
+        }
         val uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
@@ -149,6 +185,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val TAG = "MainActivity"
+        const val ASKED_NOTIFICATIONS = "asked_notifications"
         const val MAX_ICS_BYTES = 8 * 1024 * 1024
     }
 }

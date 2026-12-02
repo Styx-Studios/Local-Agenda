@@ -63,6 +63,7 @@ sealed interface Screen {
     data class Trash(val calendar: String) : Screen
     data class Conflicts(val calendar: String) : Screen
     data object Settings : Screen
+    data object Health : Screen
     /** An `.ics` came from another app: choose the calendar it goes into. */
     data class ImportInto(val text: String) : Screen
 }

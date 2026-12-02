@@ -46,6 +46,7 @@ fun AgendaApp(vm: AgendaViewModel, pickers: Pickers, onShare: (calendar: String,
             is Screen.Trash -> TrashScreen(vm, s, snackbar)
             is Screen.Conflicts -> ConflictsScreen(vm, s, snackbar)
             Screen.Settings -> SettingsScreen(vm)
+            Screen.Health -> HealthScreen(vm, pickers, snackbar)
             is Screen.ImportInto -> ImportScreen(vm, s)
         }
     }
