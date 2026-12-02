@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -272,11 +273,13 @@ private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHo
 
 @Composable
 private fun Unavailable(c: CalendarEntry, onPick: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(Icons.Filled.Warning, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(12.dp))
         Text(c.name, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.calendar_unavailable, c.error.orEmpty()), color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.calendar_unavailable, c.error.orEmpty()), color = MaterialTheme.colorScheme.error, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
         Button(onClick = onPick) { Text(stringResource(R.string.pick_again)) }
     }
 }
