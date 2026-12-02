@@ -133,7 +133,8 @@ fn column(app: &LocalApp, ui: &mut egui::Ui, day: NaiveDate, col: Rect, entries:
         let top = col.top() + start as f32 / 60.0 * HOUR_H;
         let height = ((end - start) as f32 / 60.0 * HOUR_H - 1.0).max(14.0);
         let rect = Rect::from_min_size(Pos2::new(col.left() + p.col as f32 * width + 1.0, top), Vec2::new(width - 3.0, height));
-        let label = format!("{} {}", clock::time_text(entry.start), entry.occ.title);
+        // Side by side the columns are narrow: the title matters more than the time.
+        let label = if p.cols > 1 { entry.occ.title.clone() } else { format!("{} {}", clock::time_text(entry.start), entry.occ.title) };
         let id = uid(ui, ("event", day, p.index, &entry.occ.uid));
         if chip(ui, id, rect, app.color_of(entry.cal), &label).clicked() {
             *action = Some(Action::Open(Box::new((*entry).clone())));

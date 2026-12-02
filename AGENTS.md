@@ -2,8 +2,8 @@
 
 App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
 (um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
-`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP) e 2 (Android) lançadas; a janela desktop ainda é a casca do molde,
-"em construção". Nascido de `local-app-template`.
+`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP) e 2 (Android) lançadas; a janela desktop (fase 3, em curso na branch `claude/desktop`) mostra agenda, dia, semana, mês, tarefas,
+lixeira e conflitos. Nascido de `local-app-template`.
 
 ## Regras
 - **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
@@ -25,8 +25,15 @@ App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincr
   está frio ou feito, mantém durante iteração ativa); fora dele, `cargo clean` ao terminar. Builds pesados são do CI.
 
 ## Estrutura
-- `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (barra de menus, About com
-  update, página), `i18n.rs`, `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo),
+- `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (estado), `frame.rs` (o quadro: painéis,
+  `logic`), `shell.rs` (menus, About com update), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
+  `status.rs` (aviso com Desfazer), `views/` (agenda, grade dia/semana, mês, tarefas, lixeira, conflitos),
+  `dialogs/` (editores, calendário, confirmações; `frame` garante caber na janela com botões sempre visíveis),
+  `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
+  `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
+  `prefs.rs` (JSON da lista de pastas e do idioma, em `%APPDATA%ocalagenda`), `i18n.rs`, `i18n_guard.rs`,
+  `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo), `ui_tests/` (kittest; com
+  `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` grava PNGs em `target/qa/`),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
 - `crates/core` (`localagenda-core`) — o núcleo, sem UI nem i18n, tipos simples (pronto para UniFFI): modelo,
   vdir, `.ics` tolerante (`ics/`), conversão modelo↔árvore com escrita que só toca o que mudou (`convert/`),

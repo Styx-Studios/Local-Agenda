@@ -3,6 +3,8 @@
 //! PNG of what it drew under `target/qa/` (look at them after a visual change).
 
 mod dialogs;
+mod interact;
+mod rich;
 mod smoke;
 
 use std::path::{Path, PathBuf};

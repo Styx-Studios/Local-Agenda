@@ -1,5 +1,6 @@
 //! Local Agenda - calendar, tasks and reminders that work offline (Rust + egui, no account, no
-//! telemetry, no third-party servers). The window is a placeholder until phase 3; the core and the
+//! telemetry, no third-party servers). The window shows the calendar folders the user lists (agenda,
+//! day, week, month, tasks, trash, conflicts); the core and the
 //! command-line tool (`localagenda-cli`) live in `crates/`.
 //!
 //! Usage: `localagenda [--version] [--help]`.
@@ -63,8 +64,9 @@ OPTIONS:
   -h, --help       print this help and exit
       --version    print the version and exit
 
-The interface language follows the system's; the About window (Help menu) lets you pick another
-one and checks for updates. Updates install from the GitHub releases of Styx-Studios/Local-Agenda.
+The calendar folders you add are remembered in the preferences file (LOCALAGENDA_CONFIG_DIR moves it).
+The interface language follows the system's; View > Language picks another one, and the About window
+(Help menu) checks for updates. Updates install from the GitHub releases of Styx-Studios/Local-Agenda.
 ";
 
 fn main() -> eframe::Result {

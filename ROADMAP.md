@@ -10,7 +10,7 @@ release; release notes list what changed.
   Drive, trash, agent origin, recurrence, local index, `.ics` import and export.
 - `localagenda-cli` with `list`, `add`, `import`, `export`, `conflicts` and an MCP server over stdio.
 - Signed CLI binaries for Windows, Linux x86_64 and static Linux ARM64.
-- The desktop window is only a placeholder.
+- The desktop window was only a placeholder (phase 3 fills it).
 
 ## Phase 2: Android (released in 0.2.0; home-screen widget, task reminders and the in-app updater in 0.3.0)
 
@@ -21,8 +21,12 @@ notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start s
 
 ## Phase 3: desktop (Windows, Linux)
 
-Month, week, day, list and tasks views in egui; drag to create, move and resize; the same calendar
-side panel as Android.
+The egui window: the calendar side panel (folders you add or create, one calendar or all at a time,
+rename and recolor), agenda, day, week and month views with keyboard shortcuts, event and task editors
+(double-click a day or a time slot to create), tasks grouped by due date, trash with undo, conflicts
+side by side, English and Brazilian Portuguese. Folders are read off the UI thread and re-read when the
+window gets focus or a sync tool changes them. Still to come: drag to move and resize, editing one
+occurrence of a repeating event, import and export from the window, Spanish.
 
 ## Phase 4: desktop reminders
 
@@ -36,7 +40,8 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 
 ## Known gaps today
 
-- No desktop calendar window yet.
+- Desktop: no drag to move or resize, no reminders while the window is closed (phase 4), and editing a repeating
+  event changes the whole series.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's

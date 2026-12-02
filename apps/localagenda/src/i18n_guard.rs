@@ -45,7 +45,12 @@ fn used_strings() -> BTreeSet<String> {
 fn catalog_sources(code: &str) -> BTreeSet<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../i18n/locales/{code}/localagenda.tsv"));
     let text = std::fs::read_to_string(path).unwrap_or_default();
-    text.lines().filter(|l| !l.starts_with('#') && !l.starts_with('@')).filter_map(|l| l.split('\t').nth(1)).map(str::to_string).filter(|s| !s.is_empty()).collect()
+    text.lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with('@'))
+        .filter_map(|l| l.split('\t').nth(1))
+        .map(str::to_string)
+        .filter(|s| !s.is_empty())
+        .collect()
 }
 
 #[test]
