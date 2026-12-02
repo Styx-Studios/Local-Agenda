@@ -105,7 +105,7 @@ pub fn tr_fmt(source: &str, args: &[(&str, &str)]) -> String {
     craft_i18n::fmt(tr(source), args)
 }
 
-/// A string in the current language: `tl!("About")`.
+/// A string in the current language: `tl!` with the English text as its argument.
 #[macro_export]
 macro_rules! tl {
     ($s:expr) => {

@@ -13,22 +13,17 @@
 
 @id	language.name	日本語
 	File	ファイル
-	Open a file.	ファイルを開く。
 	Choose a folder.	フォルダを選択。
 	Quit Local Agenda	Local Agenda を終了
 	Help	ヘルプ
 	Check for Updates.	アップデートを確認。
 	About Local Agenda	Local Agenda について
 	Local Agenda	Local Agenda
-	Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders.	準備中です。カレンダーの画面は今後追加されます。現在は、コマンドラインツールと MCP サーバー（localagenda-cli）がカレンダーのフォルダーを読み書きできます。
-	picked: {path}	選択: {path}
-	nothing picked yet	まだ何も選択されていません
 	Language	言語
 	(following the system)	(システムに従う)
 	version {version}	バージョン {version}
 	You are on the newest version.	最新バージョンです。
 	checking for updates failed: {reason}	アップデートの確認に失敗しました: {reason}
-	Text files	テキストファイル
 	Minimize	最小化
 	Maximize	最大化
 	Close	閉じる

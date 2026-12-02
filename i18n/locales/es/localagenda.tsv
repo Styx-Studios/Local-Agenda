@@ -13,22 +13,17 @@
 
 @id	language.name	Español
 	File	Archivo
-	Open a file.	Abrir un archivo.
 	Choose a folder.	Elegir una carpeta.
 	Quit Local Agenda	Salir de Local Agenda
 	Help	Ayuda
 	Check for Updates.	Buscar actualizaciones.
 	About Local Agenda	Acerca de Local Agenda
 	Local Agenda	Local Agenda
-	Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders.	En construcción. La ventana del calendario llegará pronto; por ahora la herramienta de línea de comandos y el servidor MCP (localagenda-cli) ya leen y escriben tus carpetas de calendario.
-	picked: {path}	elegido: {path}
-	nothing picked yet	nada elegido todavía
 	Language	Idioma
 	(following the system)	(según el sistema)
 	version {version}	versión {version}
 	You are on the newest version.	Estás en la versión más reciente.
 	checking for updates failed: {reason}	no se pudieron buscar actualizaciones: {reason}
-	Text files	Archivos de texto
 	Minimize	Minimizar
 	Maximize	Maximizar
 	Close	Cerrar

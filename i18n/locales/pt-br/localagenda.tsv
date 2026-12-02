@@ -13,22 +13,145 @@
 
 @id	language.name	Português (Brasil)
 	File	Arquivo
-	Open a file.	Abrir um arquivo.
-	Choose a folder.	Escolher uma pasta.
-	Quit Local Agenda	Sair do Local Agenda
 	Help	Ajuda
+	View	Exibir
+	Language	Idioma
+	Quit Local Agenda	Sair do Local Agenda
 	Check for Updates.	Verificar atualizações.
 	About Local Agenda	Sobre o Local Agenda
 	Local Agenda	Local Agenda
-	Under construction. The calendar window is coming; for now the command-line tool and the MCP server (localagenda-cli) already read and write your calendar folders.	Em construção. A janela do calendário está a caminho; por enquanto a ferramenta de linha de comando e o servidor MCP (localagenda-cli) já leem e gravam as suas pastas de calendário.
-	picked: {path}	escolhido: {path}
-	nothing picked yet	nada escolhido ainda
-	Language	Idioma
-	(following the system)	(seguindo o sistema)
 	version {version}	versão {version}
 	You are on the newest version.	Você está na versão mais recente.
 	checking for updates failed: {reason}	falha ao verificar atualizações: {reason}
-	Text files	Arquivos de texto
+	(following the system)	(seguindo o sistema)
 	Minimize	Minimizar
 	Maximize	Maximizar
 	Close	Fechar
+	New event	Novo evento
+	New task	Nova tarefa
+	New calendar...	Novo calendário...
+	Add a calendar folder...	Adicionar uma pasta de calendário...
+	Choose a folder.	Escolher uma pasta.
+	Show the calendar list	Mostrar a lista de calendários
+	Week starts on Sunday	A semana começa no domingo
+	Agenda	Agenda
+	Day	Dia
+	Week	Semana
+	Month	Mês
+	Tasks	Tarefas
+	Trash	Lixeira
+	Conflicts	Conflitos
+	Conflicts ({count})	Conflitos ({count})
+	Today	Hoje
+	Previous	Anterior
+	Next	Próximo
+	Calendars	Calendários
+	All calendars	Todos os calendários
+	Calendar	Calendário
+	Rename or recolor...	Renomear ou trocar a cor...
+	Remove from the list	Remover da lista
+	Remove	Remover
+	Remove {name} from the list? The folder and its files stay where they are.	Remover {name} da lista? A pasta e os arquivos dela continuam onde estão.
+	This folder could not be read: {reason}	Não foi possível ler esta pasta: {reason}
+	A calendar is a folder of .ics files. Make a new one, or add a folder you already have.	Um calendário é uma pasta de arquivos .ics. Crie um novo ou adicione uma pasta que você já tem.
+	Name	Nome
+	Color	Cor
+	Folder	Pasta
+	No folder chosen yet	Nenhuma pasta escolhida ainda
+	Create	Criar
+	Save	Salvar
+	Cancel	Cancelar
+	Delete	Excluir
+	Dismiss	Dispensar
+	Undo	Desfazer
+	Moved to the trash: {title}	Movido para a lixeira: {title}
+	Could not complete the change: {reason}	Não foi possível concluir a alteração: {reason}
+	Edit event	Editar evento
+	Edit task	Editar tarefa
+	Title	Título
+	All day	Dia inteiro
+	Starts	Início
+	Ends	Fim
+	Location	Local
+	Notes	Notas
+	Reminders	Lembretes
+	Add a reminder	Adicionar um lembrete
+	Repeat	Repetir
+	YYYY-MM-DD	AAAA-MM-DD
+	HH:MM	HH:MM
+	Give it a title.	Dê um título.
+	The start is not a valid date and time (2026-12-31, 09:30).	O início não é uma data e hora válidas (2026-12-31, 09:30).
+	The end is not a valid date and time (2026-12-31, 09:30).	O fim não é uma data e hora válidas (2026-12-31, 09:30).
+	The end is before the start.	O fim é antes do início.
+	The due date is not valid (2026-12-31).	A data de vencimento não é válida (2026-12-31).
+	At the time of the event	Na hora do evento
+	5 minutes before	5 minutos antes
+	10 minutes before	10 minutos antes
+	15 minutes before	15 minutos antes
+	30 minutes before	30 minutos antes
+	1 hour before	1 hora antes
+	1 day before	1 dia antes
+	2 days before	2 dias antes
+	{minutes} minutes before	{minutes} minutos antes
+	Does not repeat	Não se repete
+	Every day	Todos os dias
+	Every week	Toda semana
+	Every month	Todo mês
+	Every year	Todo ano
+	Custom repeat (kept as it is)	Repetição personalizada (mantida como está)
+	Has a due date	Tem data de vencimento
+	Due	Vencimento
+	Done	Concluída
+	Overdue	Atrasadas
+	Upcoming	Próximas
+	No date	Sem data
+	{group} ({count})	{group} ({count})
+	{title} - due {date}	{title} - vence {date}
+	Add or create a calendar to keep tasks in it.	Adicione ou crie um calendário para guardar tarefas nele.
+	No tasks yet.	Nenhuma tarefa ainda.
+	Nothing scheduled.	Nada agendado.
+	Nothing scheduled in the next {days} days.	Nada agendado nos próximos {days} dias.
+	Created by {origin}	Criado por {origin}
+	+{count} more	+{count} mais
+	The trash is empty.	A lixeira está vazia.
+	Empty the trash	Esvaziar a lixeira
+	Delete everything in this trash for good? This cannot be undone.	Excluir tudo desta lixeira de vez? Isso não pode ser desfeito.
+	Restore	Restaurar
+	No conflicts.	Nenhum conflito.
+	Keep this one	Manter esta
+	suggested	sugerida
+	{file}, revision {n}	{file}, revisão {n}
+	Syncthing conflict copy	Cópia de conflito do Syncthing
+	OneDrive conflict copy	Cópia de conflito do OneDrive
+	Conflict copy	Cópia de conflito
+	Two files with the same id	Dois arquivos com o mesmo id
+	{from} - {to}	{from} - {to}
+	{month} {year}	{month} de {year}
+	{weekday} {day} {month}	{weekday} {day} {month}
+	{weekday}, {day} {month} {year}	{weekday}, {day} de {month} de {year}
+	Monday	segunda-feira
+	Tuesday	terça-feira
+	Wednesday	quarta-feira
+	Thursday	quinta-feira
+	Friday	sexta-feira
+	Saturday	sábado
+	Sunday	domingo
+	Mon	seg
+	Tue	ter
+	Wed	qua
+	Thu	qui
+	Fri	sex
+	Sat	sáb
+	Sun	dom
+	January	janeiro
+	February	fevereiro
+	March	março
+	April	abril
+	May	maio
+	June	junho
+	July	julho
+	August	agosto
+	September	setembro
+	October	outubro
+	November	novembro
+	December	dezembro

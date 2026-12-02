@@ -20,6 +20,8 @@ mod entries;
 mod fonts;
 mod frame;
 mod i18n;
+#[cfg(test)]
+mod i18n_guard;
 mod layout;
 mod nav;
 mod pickers;
