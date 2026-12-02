@@ -1,6 +1,8 @@
 package com.localagenda.app
 
+import android.Manifest
 import android.content.Context
+import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,6 +31,11 @@ class SmokeTest {
     fun appOpensOnTheFolderPicker() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.getSharedPreferences("agenda", Context.MODE_PRIVATE).edit().clear().commit()
+        // The app asks for notifications on first open (API 33+); the system dialog would cover the screen.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
         ActivityScenario.launch(MainActivity::class.java).use {
             // The first Compose hierarchy can take a while to appear on a CI emulator.
             rule.waitUntil(timeoutMillis = 120_000) {
