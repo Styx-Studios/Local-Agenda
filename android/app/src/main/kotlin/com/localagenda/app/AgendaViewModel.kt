@@ -20,6 +20,7 @@ import com.localagenda.app.ffi.isKnownZone
 import com.localagenda.app.logic.EventDraft
 import com.localagenda.app.logic.Occ
 import com.localagenda.app.logic.ReminderSource
+import com.localagenda.app.logic.taskSources
 import com.localagenda.app.logic.planReminders
 import com.localagenda.app.logic.TaskDraft
 import com.localagenda.app.logic.ViewMode
@@ -209,6 +210,8 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
                 val cal = sessions[e.key] ?: continue
                 val rec = results[e.key] ?: continue
                 sources += collectSources(cal, rec.items, e.key, e.name, e.key in ring, zone.id, now)
+                // A task falls due like an event starts: same planner, same notification.
+                sources += taskSources(rec.items.mapNotNull { (it as? ItemRec.Task)?.task }, e.key, e.name, e.key in ring, zone)
             }
             Scheduler.update(context, planReminders(sources, now))
         } catch (e: Exception) {
@@ -252,7 +255,13 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     fun openEvent(calendar: String, uid: String) = op {
         loadAll()
         recompute()
-        val event = loaded[calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Event)?.event?.takeIf { e -> e.uid == uid } } ?: return@op
+        val event = loaded[calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Event)?.event?.takeIf { e -> e.uid == uid } }
+        if (event == null) {
+            // A task reminder opens its task.
+            val task = loaded[calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Task)?.task?.takeIf { t -> t.uid == uid } } ?: return@op
+            _screen.value = Screen.EditTask(TaskDraft.from(task, calendar, zone), calendar)
+            return@op
+        }
         _screen.value = Screen.EditEvent(EventDraft.from(event, calendar, zone), calendar, event.recurrence != null)
     }
 
@@ -400,6 +409,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     fun setTaskDone(t: TaskItem, done: Boolean) = op {
         val completed = if (done) wireInstant(Instant.now()) else null
         cal(t.calendar).saveTask(t.rec.copy(done = done, completedAt = completed))
+        loadAll()
         recompute()
         if (done) _messages.trySend(Msg(R.string.msg_task_done, listOf(t.rec.title.ifBlank { "—" }), reopen = t))
     }
@@ -407,6 +417,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     /** Put a task back as it was before it was completed (the Undo of the completion message). */
     fun reopenTask(t: TaskItem) = op {
         cal(t.calendar).saveTask(t.rec)
+        loadAll()
         recompute()
     }
 
