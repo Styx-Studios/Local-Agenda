@@ -92,6 +92,15 @@ data class EventDraft(
             )
         }
 
+        /** A new one-hour event starting at [time] on [day], snapped to the nearest quarter hour (for a long press on the grid). */
+        fun at(day: LocalDate, time: LocalTime, calendar: String, device: ZoneId): EventDraft {
+            val start = LocalDateTime.of(day, snapToQuarter(time))
+            val end = start.plusHours(1)
+            return new(day, start, calendar, device).copy(
+                startDate = start.toLocalDate(), startTime = start.toLocalTime(), endDate = end.toLocalDate(), endTime = end.toLocalTime(),
+            )
+        }
+
         fun from(rec: EventRec, calendar: String, device: ZoneId): EventDraft {
             val start = parseWire(rec.start)
             val startLocal = start?.let { localView(it, device) }
@@ -165,4 +174,10 @@ data class TaskDraft(
             )
         }
     }
+}
+
+/** [time] moved to the nearest quarter hour; 23:53 and later stay at 23:45 so the day does not roll over. */
+fun snapToQuarter(time: LocalTime): LocalTime {
+    val minutes = ((time.hour * 60 + time.minute + 7) / 15 * 15).coerceAtMost(23 * 60 + 45)
+    return LocalTime.of(minutes / 60, minutes % 60)
 }

@@ -30,6 +30,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -342,6 +343,12 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         val s = _state.value
         val base = day ?: if (s.mode == ViewMode.MONTH) LocalDate.now(zone) else s.anchor
         _screen.value = Screen.EditEvent(EventDraft.new(base, LocalDateTime.now(zone), target, zone), null, false)
+    }
+
+    /** A new event started by a long press on the time grid: at [time] on [day]. */
+    fun newEventAt(day: LocalDate, time: LocalTime) {
+        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        _screen.value = Screen.EditEvent(EventDraft.at(day, time, target, zone), null, false)
     }
 
     fun newTask() {

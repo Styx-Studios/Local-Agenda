@@ -1,7 +1,10 @@
 package com.localagenda.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -65,15 +68,17 @@ fun MonthView(vm: AgendaViewModel, s: MainState, range: DateRange) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayCell(vm: AgendaViewModel, s: MainState, day: LocalDate, items: List<Occ>, isToday: Boolean, modifier: Modifier) {
     val inMonth = day.month == s.anchor.month
     val weekend = day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY
     val tint = weekendTint()
+    val haptic = LocalHapticFeedback.current
     BoxWithConstraints(
         modifier.fillMaxSize()
             .background(if (weekend) tint else Color.Transparent)
-            .clickable { vm.openDay(day) }
+            .combinedClickable(onClick = { vm.openDay(day) }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.newEvent(day) })
             .semantics { contentDescription = "${formatDateLong(day, java.util.Locale.getDefault())}, ${items.size}" },
     ) {
         val capacity = ((maxHeight - DAY_NUMBER_HEIGHT - 2.dp) / (CHIP_HEIGHT + CHIP_GAP)).toInt().coerceIn(0, 4)

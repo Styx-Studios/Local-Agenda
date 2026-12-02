@@ -2,6 +2,8 @@ package com.localagenda.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -66,8 +68,16 @@ fun DayColumn(vm: AgendaViewModel, s: MainState, day: LocalDate, items: List<Occ
     val segs = remember(items, day) { items.map { segmentOn(it, day, zone) ?: Seg(0, 0) } }
     val placed = remember(segs) { layoutColumns(segs) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     BoxWithConstraints(
-        modifier.height(HOUR_HEIGHT * 24).background(if (weekend) tint else androidx.compose.ui.graphics.Color.Transparent).drawBehind {
+        modifier.height(HOUR_HEIGHT * 24).background(if (weekend) tint else androidx.compose.ui.graphics.Color.Transparent)
+            .pointerInput(day) {
+                detectTapGestures(onLongPress = { at ->
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    val minutes = (at.y / HOUR_HEIGHT.toPx() * 60).toInt().coerceIn(0, 24 * 60 - 1)
+                    vm.newEventAt(day, LocalTime.of(minutes / 60, minutes % 60))
+                })
+            }.drawBehind {
             val hourPx = HOUR_HEIGHT.toPx()
             for (h in 0 until 24) drawLine(line, Offset(0f, h * hourPx), Offset(size.width, h * hourPx), strokeWidth = 1f)
             drawLine(line, Offset(0f, 0f), Offset(0f, size.height), strokeWidth = 1f)

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.localagenda.app.R
+import com.localagenda.app.logic.formatClock
 import com.localagenda.app.ffi.OccurrenceRec
 import com.localagenda.app.logic.DateRange
 import com.localagenda.app.logic.ViewMode
@@ -28,7 +29,7 @@ import java.util.Locale
 @Composable
 fun currentLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
 
-fun formatTime(t: LocalTime, locale: Locale): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(t)
+fun formatTime(t: LocalTime, locale: Locale): String = formatClock(t, locale, ClockStyle.is24)
 
 fun formatDateLong(d: LocalDate, locale: Locale): String = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", locale).format(d)
 
@@ -66,3 +67,9 @@ fun ColorDot(color: Color, size: Dp = 12.dp, modifier: Modifier = Modifier) {
 
 /** A due date in a chip: weekday, day and month ("Tue, 8 Dec"). */
 fun formatDueDate(d: LocalDate, locale: Locale): String = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(d)
+
+/** The system 12h\/24h choice, set once per composition at the root so every [formatTime] follows it. */
+object ClockStyle {
+    @Volatile
+    var is24: Boolean? = null
+}
