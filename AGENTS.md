@@ -2,8 +2,8 @@
 
 App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
 (um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
-`docs/planos/local-agenda.md` no dev-notes; fase em curso: pedido `convivencia/023` (núcleo + CLI/MCP;
-a janela é só a casca do molde, "em construção"). Nascido de `local-app-template`.
+`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP) e 2 (Android) lançadas; a janela desktop ainda é a casca do molde,
+"em construção". Nascido de `local-app-template`.
 
 ## Regras
 - **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
@@ -31,6 +31,13 @@ a janela é só a casca do molde, "em construção"). Nascido de `local-app-temp
 - `crates/core` (`localagenda-core`) — o núcleo, sem UI nem i18n, tipos simples (pronto para UniFFI): modelo,
   vdir, `.ics` tolerante (`ics/`), conversão modelo↔árvore com escrita que só toca o que mudou (`convert/`),
   conflitos, lixeira, origem, recorrência (`rrule`), índice local, importar/exportar `.ics`
+- `crates/ffi` (`localagenda-ffi`) — ponte UniFFI do núcleo para o Android, workspace próprio (o UniFFI é MPL e só
+  entra no `.so`): callback `DirCallback` (a pasta do SAF), objeto `AgendaCalendar`, horários em texto (doc no `lib.rs`)
+- `android/` — app Android (Kotlin + Compose): `saf/SafDir` (pasta pelo `DocumentsContract`, escrita por temporário +
+  rename), `alarm/` (agenda dos próximos lembretes no armazenamento protegido, receivers de boot/hora/fuso, serviço
+  que toca), tela "Saúde dos lembretes". Build: `cd android && ./gradlew testDebugUnitTest assembleDebug`
+  (`-PagendaAbis=x86_64` limita as ABIs no dia a dia). CI próprio: `android-ci.yml`; o APK assinado sai no job
+  `android` do `release.yml` (secrets `KEYSTORE_*`; sem eles a release sai sem APK). `versionName` = versão da tag.
 - `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` e `mcp` (stdio, `craft-mcp`);
   as ferramentas e os subcomandos chamam as mesmas funções de `ops/`
 - Camadas registradas em `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps

@@ -10,10 +10,14 @@
 
 ## Status
 
-**Early: phase 1 of 5.** What exists today is the core library and a command-line tool with an MCP
-server, so an AI assistant can read and write your calendar folders. There is no calendar window yet
-(the desktop app opens an "under construction" page), and no Android app yet. The plan is Android
-first, then Windows and Linux; see the [roadmap](ROADMAP.md).
+**Early: phase 2 of 5.** There is an Android app (calendars as folders, agenda/day/3-day/week/month
+views, events and tasks, trash, conflicts, alarms and reminders that survive Doze and reboots) and a
+command-line tool with an MCP server, so an AI assistant can read and write your calendar folders.
+There is no desktop calendar window yet (the desktop app opens an "under construction" page); Windows
+and Linux come next. See the [roadmap](ROADMAP.md).
+
+The Android APK is attached to each release (`localagenda-android-<version>.apk`); install it from
+the file. Android asks you to allow installs from your browser or file manager the first time.
 
 Why another calendar: Outlook and Google Calendar need an account and a cloud; the calendars on
 Linux and Android depend on a provider or a CalDAV server. Local Agenda keeps your data in plain

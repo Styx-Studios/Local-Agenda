@@ -3,7 +3,7 @@
 The honest state of the app: what exists, what is missing and what is planned. Each phase ends in a
 release; release notes list what changed.
 
-## Phase 1: core and CLI/MCP (in progress)
+## Phase 1: core and CLI/MCP (released in 0.1.0)
 
 - Core library: events, tasks and calendars as folders of `.ics` files (one item per file, plus
   `calendar.json`), tolerant reading, careful writes, conflict copies from Syncthing, OneDrive and
@@ -12,7 +12,7 @@ release; release notes list what changed.
 - Signed CLI binaries for Windows, Linux x86_64 and static Linux ARM64.
 - The desktop window is only a placeholder.
 
-## Phase 2: Android
+## Phase 2: Android (released in 0.2.0)
 
 Compose interface on the same Rust core (through UniFFI), calendar folders picked with the system
 file picker, one calendar at a time in a side panel, month/week/day/list/tasks views, alarms that
@@ -36,7 +36,12 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 
 ## Known gaps today
 
-- No calendar window and no Android app yet.
+- No desktop calendar window yet.
+- Android: no in-app updater yet (install new versions from the release page); tasks have no reminders;
+  a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
+  occurrence of a recurring event changes the whole series.
+- Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's
+  Reminder health screen, or reminders may not arrive.
 - Edited single occurrences of a recurring event (`RECURRENCE-ID` overrides) are kept in the file but not
   applied when listing: the list shows the series as the main event says (a moved or cancelled occurrence
   still shows at its old time, and free slots trust that).

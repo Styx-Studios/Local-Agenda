@@ -228,8 +228,67 @@ jobs:
           chmod +x smoke/smoke-aarch64/localagenda-cli
           RUN=qemu-aarch64 scripts/smoke-cli.sh smoke/smoke-aarch64/localagenda-cli
 
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Rust + cargo-ndk: Gradle builds the core (crates/ffi) for each ABI before the APK.
+      - uses: ./.github/actions/android-native
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: versionName bate com a tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          want="${GITHUB_REF_NAME#v}"
+          got=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          [ "$got" = "$want" ] || { echo "::error::versionName ($got) diferente da tag ($want)"; exit 1; }
+      # Transitional policy, like minisign: without the KEYSTORE_* secrets the release goes out without the APK.
+      - name: Keystore de assinatura
+        id: ks
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PROPERTIES_B64: ${{ secrets.KEYSTORE_PROPERTIES_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ] || [ -z "${KEYSTORE_PROPERTIES_B64:-}" ]; then
+            echo "::warning::KEYSTORE_B64/KEYSTORE_PROPERTIES_B64 ausentes — release SEM APK"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > release.jks
+          printf '%s' "$KEYSTORE_PROPERTIES_B64" | base64 -d | grep -v '^storeFile=' > keystore.properties
+          echo "storeFile=release.jks" >> keystore.properties
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: APK de release (assinado)
+        if: steps.ks.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain
+          rm -f release.jks keystore.properties
+          ver="${GITHUB_REF_NAME#v}"; ver="${ver//\//-}"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/localagenda-android-${ver}.apk"
+          # The APK must carry our certificate, never the debug one.
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs out/*.apk | grep -v "CN=Android Debug"
+      - uses: actions/upload-artifact@v6
+        if: steps.ks.outputs.ok == 'true'
+        with:
+          name: android
+          path: android/out/*.apk
+          if-no-files-found: error
+
   publish:
-    needs: [windows, linux, arch, cli-windows, cli-linux, cli-smoke]
+    needs: [windows, linux, arch, cli-windows, cli-linux, cli-smoke, android]
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -243,10 +302,13 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          find . -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          find . -type f ! -name 'SHA256SUMS.txt' -execdir sha256sum {} + | sed 's#^\([0-9a-f]*\) [ *]\./#\1  #' | sort -k 2 > SHA256SUMS.txt
       - name: Assina os assets (minisign)
         run: |
           set -euo pipefail
+          key="$RUNNER_TEMP/minisign-suite.key"
+          # A chave sai do runner em qualquer saída, inclusive as antecipadas abaixo.
+          trap 'rm -f "$key"' EXIT
           # Política transitória: falha de assinatura NUNCA trava a release —
           # pula com aviso e a release sai sem .minisig (auditável na release).
           if [ -z "${MINISIGN_KEY:-}" ] || [ -z "${MINISIGN_PASSPHRASE:-}" ]; then
@@ -257,24 +319,22 @@ jobs:
             echo "::warning::apt não instalou minisign — release publicada SEM assinatura"
             exit 0
           fi
-          key="$RUNNER_TEMP/minisign-suite.key"
           printf '%s' "$MINISIGN_KEY" > "$key"
           chmod 600 "$key"
           cd dist
-          files=$(find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -type f ! -name '*.minisig' | sort)
+          files=$(find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 $(ls -d android 2>/dev/null) -type f ! -name '*.minisig' | sort)
           while IFS= read -r f; do
             printf '%s\n' "$MINISIGN_PASSPHRASE" |
               minisign -HSm "$f" -s "$key" -x "$f.minisig" -t "Anon5T4R suite ${GITHUB_REF_NAME}" ||
-              { echo "::warning::falha ao assinar $f — release SEM assinatura"; find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -name '*.minisig' -delete; exit 0; }
+              { echo "::warning::falha ao assinar $f — release SEM assinatura"; find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 $(ls -d android 2>/dev/null) -name '*.minisig' -delete; exit 0; }
             # Auto-verificação contra a pubkey commitada: garante que a chave dos
             # secrets bate com o molde que o updater embute (nunca publica sig inútil).
             if ! minisign -Vm "$f" -p "$GITHUB_WORKSPACE/packaging/minisign.pub" -x "$f.minisig" >/dev/null 2>&1; then
               echo "::warning::chave dos secrets NÃO bate com packaging/minisign.pub — release SEM assinatura"
-              find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 -name '*.minisig' -delete
+              find windows linux arch cli-windows cli-linux-x86_64 cli-linux-aarch64 $(ls -d android 2>/dev/null) -name '*.minisig' -delete
               exit 0
             fi
           done <<< "$files"
-          rm -f "$key"
         env:
           MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
           MINISIGN_PASSPHRASE: ${{ secrets.MINISIGN_PASSPHRASE }}
@@ -283,6 +343,7 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           files=(dist/windows/* dist/linux/* dist/arch/* dist/cli-windows/* dist/cli-linux-x86_64/* dist/cli-linux-aarch64/* dist/SHA256SUMS.txt)
+          [ -d dist/android ] && files+=(dist/android/*)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
           else

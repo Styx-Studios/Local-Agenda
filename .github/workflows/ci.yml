@@ -4,7 +4,7 @@ name: CI
 # Autossuficiente: não depende de workflows de outra organização.
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "claude/**", "opencode/**"]
     # The Android app (android/) has its own CI, android-ci.yml.
     paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
   pull_request:
