@@ -228,4 +228,8 @@
     <string name="health_late_clear">Clear the list</string>
     <string name="health_problem_exact">exact alarms are off</string>
     <string name="health_problem_notifications">notifications are off</string>
+
+    <!-- UI polish -->
+    <string name="view_switch">Change view</string>
+    <string name="empty_title">Nothing scheduled</string>
 </resources>

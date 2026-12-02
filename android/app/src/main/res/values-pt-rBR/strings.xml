@@ -227,4 +227,8 @@
     <string name="health_late_clear">Limpar a lista</string>
     <string name="health_problem_exact">alarmes exatos desligados</string>
     <string name="health_problem_notifications">notificações desligadas</string>
+
+    <!-- UI polish -->
+    <string name="view_switch">Mudar a visualização</string>
+    <string name="empty_title">Nada agendado</string>
 </resources>

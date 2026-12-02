@@ -1,6 +1,20 @@
 package com.localagenda.app.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -193,15 +207,27 @@ private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHo
     val health by vm.health.collectAsState()
     Scaffold(
         topBar = {
+            val locale = currentLocale()
+            val range = rangeFor(s.mode, s.anchor, vm.firstDayOfWeek)
             TopAppBar(
-                title = { Text(if (s.tab == Tab.TASKS) stringResource(R.string.tasks_for, title) else title, maxLines = 1) },
+                title = {
+                    Column {
+                        Text(if (s.tab == Tab.TASKS) stringResource(R.string.tasks_for, title) else title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (s.tab == Tab.CALENDAR) {
+                            Text(rangeTitle(s.mode, s.anchor, range, locale), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
+                },
                 navigationIcon = { if (showMenu) IconButton(onClick = onMenu) { Icon(Icons.Filled.Menu, stringResource(R.string.calendars)) } },
                 actions = {
                     if (s.tab == Tab.CALENDAR) {
-                        TextButton(onClick = vm::goToday) { Text(stringResource(R.string.today)) }
+                        BarButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.previous) { vm.step(-1) }
+                        BarButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.next) { vm.step(1) }
+                        BarButton(AppIcons.Today, R.string.today, vm::goToday)
                         ViewSwitcher(s.mode, vm::setMode)
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
             )
         },
         bottomBar = {
@@ -250,16 +276,35 @@ private fun Unavailable(c: CalendarEntry, onPick: () -> Unit) {
 }
 
 @Composable
+private fun BarButton(icon: ImageVector, @StringRes label: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) { Icon(icon, stringResource(label)) }
+}
+
+/** The view picker: an icon button showing the current view, opening a menu with an icon per view. */
+@Composable
 private fun ViewSwitcher(mode: ViewMode, onPick: (ViewMode) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) { Text(viewLabel(mode)) }
+        IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) { Icon(viewIcon(mode), stringResource(R.string.view_switch)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (m in ViewMode.entries) {
-                DropdownMenuItem(text = { Text(viewLabel(m)) }, onClick = { open = false; onPick(m) })
+                val on = m == mode
+                DropdownMenuItem(
+                    text = { Text(viewLabel(m), color = if (on) MaterialTheme.colorScheme.primary else Color.Unspecified) },
+                    leadingIcon = { Icon(viewIcon(m), null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = { open = false; onPick(m) },
+                )
             }
         }
     }
+}
+
+private fun viewIcon(m: ViewMode): ImageVector = when (m) {
+    ViewMode.AGENDA -> AppIcons.ViewAgenda
+    ViewMode.DAY -> AppIcons.ViewDay
+    ViewMode.THREE_DAY -> AppIcons.ViewColumn
+    ViewMode.WEEK -> AppIcons.ViewWeek
+    ViewMode.MONTH -> AppIcons.ViewModule
 }
 
 @Composable
@@ -273,30 +318,30 @@ private fun viewLabel(m: ViewMode): String = stringResource(
     },
 )
 
-/** The navigator row (previous, title, next) above the chosen view, and the view itself. */
+/** The chosen view; a horizontal swipe steps to the previous or next range. */
 @Composable
 private fun CalendarViews(vm: AgendaViewModel, s: MainState) {
-    val locale = currentLocale()
     val range = rangeFor(s.mode, s.anchor, vm.firstDayOfWeek)
+    var drag by remember { mutableFloatStateOf(0f) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.step(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
-            Text(
-                rangeTitle(s.mode, s.anchor, range, locale),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1,
-            )
-            IconButton(onClick = { vm.step(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
-        }
         s.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (s.mode) {
-                ViewMode.AGENDA -> AgendaListView(vm, s, range)
-                ViewMode.DAY, ViewMode.THREE_DAY, ViewMode.WEEK -> TimeGridView(vm, s, range)
-                ViewMode.MONTH -> MonthView(vm, s, range)
+        Box(
+            Modifier.weight(1f).fillMaxWidth().pointerInput(s.mode) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = { if (drag > SWIPE_PX) vm.step(-1) else if (drag < -SWIPE_PX) vm.step(1) },
+                ) { _, delta -> drag += delta }
+            },
+        ) {
+            AnimatedContent(targetState = s.mode, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) }, label = "view") { mode ->
+                when (mode) {
+                    ViewMode.AGENDA -> AgendaListView(vm, s, range)
+                    ViewMode.DAY, ViewMode.THREE_DAY, ViewMode.WEEK -> TimeGridView(vm, s, range)
+                    ViewMode.MONTH -> MonthView(vm, s, range)
+                }
             }
         }
     }
 }
+
+private const val SWIPE_PX = 160f
