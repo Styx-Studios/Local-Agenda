@@ -4,7 +4,6 @@ use chrono::NaiveDate;
 use localagenda_core::{Task, Zone};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // used by the Tasks view (next step)
 pub enum Group {
     Overdue,
     Today,
@@ -13,7 +12,6 @@ pub enum Group {
     Done,
 }
 
-#[allow(dead_code)]
 impl Group {
     /// The order the view lists them in.
     pub const ORDER: [Group; 5] = [Group::Overdue, Group::Today, Group::Upcoming, Group::NoDate, Group::Done];
@@ -21,7 +19,6 @@ impl Group {
 
 /// The group a task belongs to on `today`. A due time earlier today is still "Today": a task is
 /// overdue from the next day on.
-#[allow(dead_code)]
 pub fn group_of(task: &Task, today: NaiveDate, zone: Zone) -> Group {
     if task.done {
         return Group::Done;

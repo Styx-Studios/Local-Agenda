@@ -19,7 +19,6 @@ pub struct Snapshot {
 }
 
 #[derive(Debug)]
-#[allow(dead_code)] // Save, Trash and Resolve are used by the editors and views (next steps)
 pub enum Cmd {
     /// Read the calendar now.
     Load(PathBuf),

@@ -15,6 +15,7 @@ mod app;
 mod clock;
 mod colors;
 mod dialogs;
+mod draft;
 mod entries;
 mod fonts;
 mod frame;

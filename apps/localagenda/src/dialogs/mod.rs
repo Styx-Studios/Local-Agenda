@@ -4,20 +4,27 @@
 
 mod calendar;
 mod confirm;
+mod event;
+mod fields;
+mod open;
+mod task;
 
 use std::path::PathBuf;
 
 use crate::app::LocalApp;
+use crate::draft::{EventForm, TaskForm};
 
 pub use calendar::CalForm;
+pub use open::{edit_entry, edit_task, new_event, new_event_at, new_task};
 
 pub enum Dialog {
     None,
     Calendar(CalForm),
+    Event(Box<EventForm>),
+    Task(Box<TaskForm>),
     /// Remove a folder from the list (the files stay).
     Remove(PathBuf),
     /// Empty the trash of a calendar for good.
-    #[allow(dead_code)] // opened by the Trash view (next steps)
     EmptyTrash(PathBuf),
 }
 
@@ -27,6 +34,8 @@ pub enum Outcome {
     Open,
     Accept,
     Cancel,
+    /// The item being edited goes to the trash.
+    Delete,
 }
 
 /// Width of a dialog on a roomy window.
@@ -46,7 +55,8 @@ pub fn frame(ctx: &egui::Context, title: &str, body: impl FnOnce(&mut egui::Ui),
         .resizable(false)
         .constrain(true)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .fixed_size(egui::vec2(width, 0.0))
+        .min_width(width)
+        .max_width(width)
         .show(ctx, |ui| {
             egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, body);
             ui.add_space(6.0);
@@ -80,6 +90,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
     let outcome = match &mut dialog {
         Dialog::None => Outcome::Open,
         Dialog::Calendar(form) => calendar::show(app, ctx, form),
+        Dialog::Event(form) => event::show(app, ctx, form),
+        Dialog::Task(form) => task::show(app, ctx, form),
         Dialog::Remove(path) => confirm::remove(app, ctx, path),
         Dialog::EmptyTrash(path) => confirm::empty_trash(app, ctx, path),
     };
@@ -89,8 +101,19 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
     }
 }
 
-// Placeholders until the editors land.
-pub fn new_event(_app: &mut LocalApp) {}
-pub fn new_task(_app: &mut LocalApp) {}
-pub fn new_event_at(_app: &mut LocalApp, _at: chrono::NaiveDateTime, _all_day: bool) {}
-pub fn edit_entry(_app: &mut LocalApp, _entry: &crate::entries::Entry) {}
+/// Like [`buttons`], with a "Delete" on the left when `can_delete` (an item that exists).
+pub fn buttons_with_delete(ui: &mut egui::Ui, accept: &str, enabled: bool, can_delete: bool) -> Outcome {
+    let mut outcome = Outcome::Open;
+    ui.horizontal(|ui| {
+        if can_delete && ui.button(crate::tl!("Delete")).clicked() {
+            outcome = Outcome::Delete;
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let main = buttons(ui, accept, enabled);
+            if main != Outcome::Open {
+                outcome = main;
+            }
+        });
+    });
+    outcome
+}

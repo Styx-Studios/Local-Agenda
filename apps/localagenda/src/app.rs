@@ -133,7 +133,6 @@ impl LocalApp {
     }
 
     /// The calendar new items go to: the selected one, else the first.
-    #[allow(dead_code)] // used by the editors (next step)
     pub fn target_calendar(&self) -> Option<usize> {
         self.selected().or(if self.store.slots.is_empty() { None } else { Some(0) })
     }

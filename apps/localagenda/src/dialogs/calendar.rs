@@ -43,8 +43,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut CalForm) -> Outc
         ctx,
         title,
         |ui| {
-            ui.label(tl!("Name"));
-            ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(f32::INFINITY));
+            let name = ui.label(tl!("Name"));
+            ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(f32::INFINITY)).labelled_by(name.id);
             ui.add_space(6.0);
             ui.label(tl!("Color"));
             ui.horizontal_wrapped(|ui| {
