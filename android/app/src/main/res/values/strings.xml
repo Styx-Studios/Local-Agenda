@@ -241,4 +241,5 @@
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
     <string name="drawer_tagline">Your calendars, in your folders</string>
+    <string name="msg_task_done">\"%1$s\" completed</string>
 </resources>

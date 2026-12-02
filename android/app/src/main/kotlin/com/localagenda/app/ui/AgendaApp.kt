@@ -27,12 +27,16 @@ fun AgendaApp(vm: AgendaViewModel, pickers: Pickers, onShare: (calendar: String,
             snackbar.currentSnackbarData?.dismiss()
             val text = context.getString(msg.res, *msg.args.toTypedArray())
             val undo = msg.undo
+            val canUndo = undo != null || msg.reopen != null
             val result = snackbar.showSnackbar(
                 message = text,
-                actionLabel = if (undo != null) context.getString(com.localagenda.app.R.string.undo) else null,
-                duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                actionLabel = if (canUndo) context.getString(com.localagenda.app.R.string.undo) else null,
+                duration = if (canUndo) SnackbarDuration.Long else SnackbarDuration.Short,
             )
-            if (undo != null && result == SnackbarResult.ActionPerformed) vm.undo(undo)
+            if (result == SnackbarResult.ActionPerformed) {
+                if (undo != null) vm.undo(undo)
+                msg.reopen?.let(vm::reopenTask)
+            }
         }
     }
 

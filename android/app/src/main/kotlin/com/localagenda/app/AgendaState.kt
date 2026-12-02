@@ -75,7 +75,7 @@ data class TrashState(val items: List<TrashedRec> = emptyList(), val loading: Bo
 data class ConflictsState(val conflicts: List<ConflictRec> = emptyList())
 
 /** Something the UI says once (a snackbar). [undo] makes it carry an Undo action. */
-data class Msg(@StringRes val res: Int, val args: List<Any> = emptyList(), val undo: Undo? = null)
+data class Msg(@StringRes val res: Int, val args: List<Any> = emptyList(), val undo: Undo? = null, val reopen: TaskItem? = null)
 
 /** Bring [trashed] back into [calendar]. */
 data class Undo(val calendar: String, val trashed: String)

@@ -398,6 +398,13 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         val completed = if (done) wireInstant(Instant.now()) else null
         cal(t.calendar).saveTask(t.rec.copy(done = done, completedAt = completed))
         recompute()
+        if (done) _messages.trySend(Msg(R.string.msg_task_done, listOf(t.rec.title.ifBlank { "—" }), reopen = t))
+    }
+
+    /** Put a task back as it was before it was completed (the Undo of the completion message). */
+    fun reopenTask(t: TaskItem) = op {
+        cal(t.calendar).saveTask(t.rec)
+        recompute()
     }
 
     /** Move an event's or task's file to the trash; the message carries the Undo. */

@@ -240,4 +240,5 @@
     <string name="discard">Descartar</string>
     <string name="keep_editing">Continuar editando</string>
     <string name="drawer_tagline">Seus calendários, nas suas pastas</string>
+    <string name="msg_task_done">\"%1$s\" concluída</string>
 </resources>
