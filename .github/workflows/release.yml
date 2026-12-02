@@ -279,7 +279,10 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/localagenda-android-${ver}.apk"
           # The APK must carry our certificate, never the debug one.
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs out/*.apk | grep -v "CN=Android Debug"
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$signer" verify --print-certs out/*.apk)
+          echo "$certs" | grep "certificate DN"
+          if echo "$certs" | grep -q "CN=Android Debug"; then echo "::error::APK assinado com a chave de debug"; exit 1; fi
       - uses: actions/upload-artifact@v6
         if: steps.ks.outputs.ok == 'true'
         with:
