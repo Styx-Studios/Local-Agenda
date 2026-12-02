@@ -1,2 +1,2 @@
-[bindings.kotlin]
+[crates.localagenda_ffi.bindings.kotlin]
 package_name = "com.localagenda.app.ffi"

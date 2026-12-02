@@ -13,11 +13,11 @@ use localagenda_ffi::{
 struct MemCb(Arc<MemDir>);
 
 fn err(e: io::Error) -> DirError {
-    let message = e.to_string();
+    let reason = e.to_string();
     match e.kind() {
-        io::ErrorKind::NotFound => DirError::NotFound { message },
-        io::ErrorKind::InvalidInput => DirError::InvalidInput { message },
-        _ => DirError::Other { message },
+        io::ErrorKind::NotFound => DirError::NotFound { reason },
+        io::ErrorKind::InvalidInput => DirError::InvalidInput { reason },
+        _ => DirError::Other { reason },
     }
 }
 
@@ -306,12 +306,12 @@ fn bad_input_is_an_error_not_a_panic() {
 #[test]
 fn foreign_errors_keep_their_kind() {
     let not_found =
-        AgendaCalendar::open(Arc::new(Broken(DirError::NotFound { message: "gone".into() })), "x/Cal".into(), None).expect("open reads leniently");
+        AgendaCalendar::open(Arc::new(Broken(DirError::NotFound { reason: "gone".into() })), "x/Cal".into(), None).expect("open reads leniently");
     assert!(matches!(not_found.load(), Err(AgendaError::NotFound { .. })));
-    let other = AgendaCalendar::open(Arc::new(Broken(DirError::Other { message: "disk on fire".into() })), "x/Cal".into(), None).expect("open");
-    assert!(matches!(other.load(), Err(AgendaError::Io { message }) if message.contains("disk on fire")));
+    let other = AgendaCalendar::open(Arc::new(Broken(DirError::Other { reason: "disk on fire".into() })), "x/Cal".into(), None).expect("open");
+    assert!(matches!(other.load(), Err(AgendaError::Io { reason }) if reason.contains("disk on fire")));
     assert!(matches!(other.save_event(event("x", "2026-12-01")), Err(AgendaError::Io { .. })));
-    let invalid = AgendaCalendar::create(Arc::new(Broken(DirError::InvalidInput { message: "bad name".into() })), "x".into(), "n".into(), None, None);
+    let invalid = AgendaCalendar::create(Arc::new(Broken(DirError::InvalidInput { reason: "bad name".into() })), "x".into(), "n".into(), None, None);
     assert!(matches!(invalid, Err(AgendaError::Invalid { .. })));
 }
 

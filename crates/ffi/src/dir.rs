@@ -24,15 +24,15 @@ pub struct DirEntryRec {
 /// What a folder callback can fail with.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Error)]
 pub enum DirError {
-    NotFound { message: String },
-    InvalidInput { message: String },
-    Other { message: String },
+    NotFound { reason: String },
+    InvalidInput { reason: String },
+    Other { reason: String },
 }
 
 impl fmt::Display for DirError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DirError::NotFound { message } | DirError::InvalidInput { message } | DirError::Other { message } => f.write_str(message),
+            DirError::NotFound { reason } | DirError::InvalidInput { reason } | DirError::Other { reason } => f.write_str(reason),
         }
     }
 }
@@ -42,7 +42,7 @@ impl std::error::Error for DirError {}
 /// An exception that the foreign side did not map to a [`DirError`].
 impl From<uniffi::UnexpectedUniFFICallbackError> for DirError {
     fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
-        DirError::Other { message: e.reason }
+        DirError::Other { reason: e.reason }
     }
 }
 

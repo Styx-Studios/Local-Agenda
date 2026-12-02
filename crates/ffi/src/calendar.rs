@@ -35,7 +35,7 @@ impl State {
         if self.loaded.is_none() {
             self.refresh()?;
         }
-        self.loaded.as_ref().ok_or_else(|| AgendaError::Io { message: "the calendar could not be loaded".to_string() })
+        self.loaded.as_ref().ok_or_else(|| AgendaError::Io { reason: "the calendar could not be loaded".to_string() })
     }
 
     fn changed(&mut self) {
@@ -163,7 +163,7 @@ impl AgendaCalendar {
     pub fn resolve_conflict(&self, uid: String, keep: String) -> Result<(), AgendaError> {
         let mut st = self.lock();
         let found = st.refresh()?.conflicts.iter().find(|c| c.uid == uid && c.versions.iter().any(|v| v.file == keep)).cloned();
-        let conflict = found.ok_or_else(|| AgendaError::NotFound { message: format!("no conflict of {uid} has a version in {keep}") })?;
+        let conflict = found.ok_or_else(|| AgendaError::NotFound { reason: format!("no conflict of {uid} has a version in {keep}") })?;
         st.changed();
         Ok(st.cal.resolve_conflict(&conflict, &keep)?)
     }
@@ -207,5 +207,5 @@ impl AgendaCalendar {
 }
 
 fn wrong_kind() -> AgendaError {
-    AgendaError::Io { message: "the core returned another kind of item than the one saved".to_string() }
+    AgendaError::Io { reason: "the core returned another kind of item than the one saved".to_string() }
 }
