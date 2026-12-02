@@ -1,0 +1,296 @@
+package com.localagenda.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PermanentDrawerSheet
+import androidx.compose.material3.PermanentNavigationDrawer
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.localagenda.app.AgendaViewModel
+import com.localagenda.app.CalendarEntry
+import com.localagenda.app.MainState
+import com.localagenda.app.R
+import com.localagenda.app.Screen
+import com.localagenda.app.Tab
+import com.localagenda.app.data.CalendarStore
+import com.localagenda.app.logic.ViewMode
+import com.localagenda.app.logic.rangeFor
+import kotlinx.coroutines.launch
+
+/** The things only the activity can start: the folder picker (and the share sheet). */
+class Pickers(
+    val addFolder: () -> Unit,
+    /** Create a calendar named so, colored so, inside a folder the user picks next. */
+    val newCalendar: (name: String, color: String) -> Unit,
+    val repick: (calendarKey: String) -> Unit,
+)
+
+private sealed interface MainDialog {
+    data object AddChoice : MainDialog
+    data object NewCalendar : MainDialog
+    data class Edit(val entry: CalendarEntry) : MainDialog
+    data class Remove(val entry: CalendarEntry) : MainDialog
+}
+
+private const val PERMANENT_DRAWER_DP = 840
+
+/** The main screen: the side panel with the calendars, the views and the Calendar/Tasks tabs. */
+@Composable
+fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostState) {
+    val s by vm.state.collectAsState()
+    var dialog by remember { mutableStateOf<MainDialog?>(null) }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val permanent = LocalConfiguration.current.screenWidthDp >= PERMANENT_DRAWER_DP
+
+    val actions = DrawerActions(
+        onSelect = { key ->
+            vm.select(key)
+            scope.launch { drawer.close() }
+        },
+        onAdd = {
+            scope.launch { drawer.close() }
+            dialog = MainDialog.AddChoice
+        },
+        onSettings = {
+            scope.launch { drawer.close() }
+            vm.show(Screen.Settings)
+        },
+        onEdit = { dialog = MainDialog.Edit(it) },
+        onRemove = { dialog = MainDialog.Remove(it) },
+        onRepick = { pickers.repick(it.key) },
+        onTrash = {
+            scope.launch { drawer.close() }
+            vm.show(Screen.Trash(it.key))
+        },
+        onConflicts = {
+            scope.launch { drawer.close() }
+            vm.show(Screen.Conflicts(it.key))
+        },
+    )
+
+    if (s.calendars.isEmpty() && s.loadedOnce) {
+        NoCalendars(onPick = pickers.addFolder, onCreate = { dialog = MainDialog.NewCalendar }, snackbar = snackbar)
+    } else if (permanent) {
+        PermanentNavigationDrawer(drawerContent = {
+            PermanentDrawerSheet(Modifier.width(320.dp)) { CalendarDrawerContent(s.calendars, s.selected, actions) }
+        }) {
+            MainScaffold(vm, s, snackbar, showMenu = false, onMenu = {}, pickers)
+        }
+    } else {
+        ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+            ModalDrawerSheet { CalendarDrawerContent(s.calendars, s.selected, actions) }
+        }) {
+            MainScaffold(vm, s, snackbar, showMenu = true, onMenu = { scope.launch { drawer.open() } }, pickers)
+        }
+    }
+
+    when (val d = dialog) {
+        null -> Unit
+        MainDialog.AddChoice -> AddCalendarDialog(
+            onPick = { dialog = null; pickers.addFolder() },
+            onCreate = { dialog = MainDialog.NewCalendar },
+            onDismiss = { dialog = null },
+        )
+        MainDialog.NewCalendar -> CalendarInfoDialog(
+            title = stringResource(R.string.new_calendar),
+            confirm = stringResource(R.string.choose_folder),
+            initialName = "",
+            initialColor = CalendarColors.first(),
+            onConfirm = { name, color -> dialog = null; pickers.newCalendar(name, color) },
+            onDismiss = { dialog = null },
+            hint = stringResource(R.string.new_calendar_hint),
+        )
+        is MainDialog.Edit -> CalendarInfoDialog(
+            title = stringResource(R.string.rename_recolor),
+            confirm = stringResource(R.string.save),
+            initialName = d.entry.name,
+            initialColor = d.entry.color ?: CalendarColors.first(),
+            onConfirm = { name, color -> dialog = null; vm.updateCalendar(d.entry.key, name, color) },
+            onDismiss = { dialog = null },
+        )
+        is MainDialog.Remove -> ConfirmDialog(
+            title = stringResource(R.string.remove_calendar),
+            text = stringResource(R.string.remove_calendar_text, d.entry.name),
+            confirm = stringResource(R.string.remove),
+            onConfirm = { dialog = null; vm.removeCalendar(d.entry.key) },
+            onDismiss = { dialog = null },
+        )
+    }
+}
+
+@Composable
+private fun NoCalendars(onPick: () -> Unit, onCreate: () -> Unit, snackbar: SnackbarHostState) {
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.no_folder_hint), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onPick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pick_folder)) }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_calendar)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainScaffold(vm: AgendaViewModel, s: MainState, snackbar: SnackbarHostState, showMenu: Boolean, onMenu: () -> Unit, pickers: Pickers) {
+    val title = when (s.selected) {
+        CalendarStore.ALL -> stringResource(R.string.all_calendars)
+        else -> s.nameOf(s.selected).ifBlank { stringResource(R.string.app_name) }
+    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (s.tab == Tab.TASKS) stringResource(R.string.tasks_for, title) else title, maxLines = 1) },
+                navigationIcon = { if (showMenu) IconButton(onClick = onMenu) { Icon(Icons.Filled.Menu, stringResource(R.string.calendars)) } },
+                actions = {
+                    if (s.tab == Tab.CALENDAR) {
+                        TextButton(onClick = vm::goToday) { Text(stringResource(R.string.today)) }
+                        ViewSwitcher(s.mode, vm::setMode)
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = s.tab == Tab.CALENDAR, onClick = { vm.setTab(Tab.CALENDAR) },
+                    icon = { Icon(Icons.Filled.DateRange, null) }, label = { Text(stringResource(R.string.tab_calendar)) },
+                )
+                NavigationBarItem(
+                    selected = s.tab == Tab.TASKS, onClick = { vm.setTab(Tab.TASKS) },
+                    icon = { Icon(Icons.Filled.Check, null) }, label = { Text(stringResource(R.string.tab_tasks)) },
+                )
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { if (s.tab == Tab.TASKS) vm.newTask() else vm.newEvent() }) {
+                Icon(Icons.Filled.Add, stringResource(if (s.tab == Tab.TASKS) R.string.new_task else R.string.new_event))
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val unavailable = s.calendars.firstOrNull { it.key == s.selected && !it.available }
+            when {
+                unavailable != null -> Unavailable(unavailable, onPick = { pickers.repick(unavailable.key) })
+                s.loading && !s.loadedOnce -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                s.tab == Tab.TASKS -> TasksView(vm, s)
+                else -> CalendarViews(vm, s)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Unavailable(c: CalendarEntry, onPick: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Text(c.name, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.calendar_unavailable, c.error.orEmpty()), color = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onPick) { Text(stringResource(R.string.pick_again)) }
+    }
+}
+
+@Composable
+private fun ViewSwitcher(mode: ViewMode, onPick: (ViewMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text(viewLabel(mode)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (m in ViewMode.entries) {
+                DropdownMenuItem(text = { Text(viewLabel(m)) }, onClick = { open = false; onPick(m) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun viewLabel(m: ViewMode): String = stringResource(
+    when (m) {
+        ViewMode.AGENDA -> R.string.view_agenda
+        ViewMode.DAY -> R.string.view_day
+        ViewMode.THREE_DAY -> R.string.view_three_day
+        ViewMode.WEEK -> R.string.view_week
+        ViewMode.MONTH -> R.string.view_month
+    },
+)
+
+/** The navigator row (previous, title, next) above the chosen view, and the view itself. */
+@Composable
+private fun CalendarViews(vm: AgendaViewModel, s: MainState) {
+    val locale = currentLocale()
+    val range = rangeFor(s.mode, s.anchor, vm.firstDayOfWeek)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { vm.step(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous)) }
+            Text(
+                rangeTitle(s.mode, s.anchor, range, locale),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+            )
+            IconButton(onClick = { vm.step(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next)) }
+        }
+        s.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (s.mode) {
+                ViewMode.AGENDA -> AgendaListView(vm, s, range)
+                ViewMode.DAY, ViewMode.THREE_DAY, ViewMode.WEEK -> TimeGridView(vm, s, range)
+                ViewMode.MONTH -> MonthView(vm, s, range)
+            }
+        }
+    }
+}

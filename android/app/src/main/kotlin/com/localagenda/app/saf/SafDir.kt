@@ -39,11 +39,15 @@ import java.util.UUID
  * bytes of a longer old file), which is NOT atomic. Document ids can change on rename (the local
  * storage provider derives them from the path), so ids are never kept across a mutation.
  */
-class SafDir(private val resolver: ContentResolver, private val treeUri: Uri) : DirCallback {
+class SafDir(
+    private val resolver: ContentResolver,
+    private val treeUri: Uri,
+    /** The document that is the calendar folder: the tree root, or a folder inside the tree (a calendar made in a picked folder). */
+    private val rootId: String = DocumentsContract.getTreeDocumentId(treeUri),
+) : DirCallback {
 
     private class Doc(val id: String, val entry: DirEntryRec, val flags: Int)
 
-    private val rootId: String = DocumentsContract.getTreeDocumentId(treeUri)
 
     /** `subfolder or ""` → name → document, from the last listing of that folder. */
     private val listings = HashMap<String, Map<String, Doc>>()

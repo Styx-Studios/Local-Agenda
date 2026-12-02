@@ -2,14 +2,179 @@
 <resources>
     <string name="app_name">Local Agenda</string>
 
-    <string name="upcoming_title">Próximos 30 dias</string>
-    <string name="pick_folder">Escolher a pasta de um calendário</string>
-    <string name="change_folder">Trocar de pasta</string>
-    <string name="no_folder_hint">Escolha a pasta de um calendário (uma pasta de arquivos .ics). Ela pode ficar onde a sua ferramenta de sincronização levar.</string>
-    <string name="empty_upcoming">Nada nos próximos 30 dias.</string>
-    <string name="loading">Lendo o calendário…</string>
+    <!-- Comum -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Salvar</string>
+    <string name="add">Adicionar</string>
+    <string name="remove">Remover</string>
+    <string name="delete">Apagar</string>
+    <string name="close">Fechar</string>
+    <string name="back">Voltar</string>
+    <string name="more">Mais</string>
+    <string name="undo">Desfazer</string>
+    <string name="restore">Restaurar</string>
+    <string name="share">Compartilhar</string>
+    <string name="name">Nome</string>
+    <string name="custom">Personalizado</string>
+    <string name="no_title">(sem título)</string>
     <string name="all_day">Dia inteiro</string>
-    <string name="error_open">Não foi possível abrir a pasta: %1$s</string>
+    <string name="today">Hoje</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Próximo</string>
+
+    <!-- Calendários e painel lateral -->
+    <string name="calendars">Calendários</string>
+    <string name="calendar">Calendário</string>
+    <string name="all_calendars">Todos os calendários</string>
+    <string name="add_calendar">Adicionar calendário</string>
+    <string name="add_calendar_text">Abra uma pasta que já tem um calendário (uma pasta de arquivos .ics) ou crie um calendário novo dentro de uma pasta que você escolher.</string>
+    <string name="pick_folder">Escolher a pasta de um calendário</string>
+    <string name="create_calendar">Criar um calendário novo</string>
+    <string name="new_calendar">Novo calendário</string>
+    <string name="new_calendar_hint">Uma pasta com este nome é criada dentro da pasta que você escolher em seguida.</string>
+    <string name="choose_folder">Escolher pasta</string>
+    <string name="no_folder_hint">Escolha a pasta de um calendário (uma pasta de arquivos .ics). Ela pode ficar em qualquer lugar que seu app de sincronização leve.</string>
+    <string name="rename_recolor">Renomear ou trocar a cor</string>
+    <string name="remove_calendar">Remover da lista</string>
+    <string name="remove_calendar_text">\"%1$s\" sai da lista. Os arquivos não são apagados.</string>
+    <string name="pick_again">Escolher a pasta de novo</string>
+    <string name="calendar_unavailable">Indisponível: %1$s</string>
+    <string name="error_no_permission">o acesso à pasta foi perdido</string>
+    <string name="conflicts">Conflitos</string>
+    <string name="conflicts_title">Resolver conflitos</string>
     <string name="warnings_count">%1$d arquivo(s) não puderam ser lidos</string>
     <string name="conflicts_count">%1$d item(ns) com cópias em conflito</string>
+
+    <!-- Visões -->
+    <string name="tab_calendar">Calendário</string>
+    <string name="tab_tasks">Tarefas</string>
+    <string name="view_agenda">Agenda</string>
+    <string name="view_day">Dia</string>
+    <string name="view_three_day">3 dias</string>
+    <string name="view_week">Semana</string>
+    <string name="view_month">Mês</string>
+    <string name="empty_agenda">Nada nos próximos 30 dias.</string>
+    <string name="note_truncated">Ocorrências demais: a lista foi cortada.</string>
+    <string name="created_by">Criado por %1$s</string>
+
+    <!-- Editor de evento -->
+    <string name="new_event">Novo evento</string>
+    <string name="edit_event">Editar evento</string>
+    <string name="title">Título</string>
+    <string name="starts">Início</string>
+    <string name="ends">Fim</string>
+    <string name="location">Local</string>
+    <string name="notes">Notas</string>
+    <string name="problem_end_before_start">O fim é antes do início.</string>
+    <string name="series_note">Este evento se repete: a edição muda a série inteira (alterar uma ocorrência isolada ainda não é suportado).</string>
+    <string name="reminders">Lembretes</string>
+    <string name="add_reminder">Adicionar lembrete</string>
+    <string name="reminder_at_start">No horário</string>
+    <string name="unit_min">min</string>
+    <string name="unit_hour">h</string>
+    <string name="unit_day">d</string>
+    <string name="unit_week">sem</string>
+    <plurals name="reminder_before_minutes">
+        <item quantity="one">%d minuto antes</item>
+        <item quantity="other">%d minutos antes</item>
+    </plurals>
+    <plurals name="reminder_before_hours">
+        <item quantity="one">%d hora antes</item>
+        <item quantity="other">%d horas antes</item>
+    </plurals>
+    <plurals name="reminder_before_days">
+        <item quantity="one">%d dia antes</item>
+        <item quantity="other">%d dias antes</item>
+    </plurals>
+    <plurals name="reminder_before_weeks">
+        <item quantity="one">%d semana antes</item>
+        <item quantity="other">%d semanas antes</item>
+    </plurals>
+    <plurals name="reminder_after_minutes">
+        <item quantity="one">%d minuto depois</item>
+        <item quantity="other">%d minutos depois</item>
+    </plurals>
+    <plurals name="reminder_after_hours">
+        <item quantity="one">%d hora depois</item>
+        <item quantity="other">%d horas depois</item>
+    </plurals>
+    <plurals name="reminder_after_days">
+        <item quantity="one">%d dia depois</item>
+        <item quantity="other">%d dias depois</item>
+    </plurals>
+    <plurals name="reminder_after_weeks">
+        <item quantity="one">%d semana depois</item>
+        <item quantity="other">%d semanas depois</item>
+    </plurals>
+    <string name="repeat">Repetir</string>
+    <string name="rec_none">Não se repete</string>
+    <string name="rec_daily">Todo dia</string>
+    <string name="rec_weekly">Toda semana</string>
+    <string name="rec_monthly">Todo mês</string>
+    <string name="rec_yearly">Todo ano</string>
+    <string name="rec_custom">Personalizada</string>
+    <string name="rec_custom_kept">Uma repetição personalizada é mantida como está. Escolha outra opção para trocá-la.</string>
+    <string name="rec_end_never">Nunca termina</string>
+    <string name="rec_end_until">Até</string>
+    <string name="rec_end_count">Vezes</string>
+    <string name="rec_times">Número de vezes</string>
+
+    <!-- Tarefas -->
+    <string name="new_task">Nova tarefa</string>
+    <string name="edit_task">Editar tarefa</string>
+    <string name="tasks_for">Tarefas · %1$s</string>
+    <string name="show_completed">Mostrar concluídas</string>
+    <string name="empty_tasks">Nenhuma tarefa.</string>
+    <string name="task_done">Concluída</string>
+    <string name="due">Prazo</string>
+    <string name="due_on">Prazo %1$s</string>
+    <string name="add_due_date">Adicionar prazo</string>
+    <string name="remove_due_date">Remover data</string>
+    <string name="add_time">Adicionar horário</string>
+    <string name="remove_time">Remover horário</string>
+
+    <!-- Lixeira -->
+    <string name="trash">Lixeira</string>
+    <string name="trash_of">Lixeira · %1$s</string>
+    <string name="trash_empty">A lixeira está vazia.</string>
+    <string name="empty_trash">Esvaziar a lixeira</string>
+    <string name="empty_trash_text">Tudo o que está na lixeira é apagado de vez. Não dá para desfazer.</string>
+    <string name="empty_trash_confirm">Apagar de vez</string>
+
+    <!-- Conflitos -->
+    <string name="conflicts_of">Conflitos · %1$s</string>
+    <string name="conflicts_none">Nenhum conflito.</string>
+    <string name="conflict_syncthing">Cópias feitas pelo Syncthing</string>
+    <string name="conflict_onedrive">Cópias feitas pelo OneDrive</string>
+    <string name="conflict_generic">Cópias do mesmo arquivo</string>
+    <string name="conflict_same_uid">Dois arquivos com o mesmo item</string>
+    <string name="keep_this">Manter esta</string>
+    <string name="suggested">Sugerida</string>
+    <string name="modified_at">Modificada: %1$s</string>
+    <string name="source_file">Arquivo: %1$s</string>
+
+    <!-- Importar -->
+    <string name="import_title">Importar para</string>
+    <string name="import_hint">Escolha o calendário que recebe os eventos e as tarefas deste arquivo .ics. O que já existe fica como está.</string>
+
+    <!-- Configurações -->
+    <string name="settings">Configurações</string>
+    <string name="language">Idioma</string>
+    <string name="theme">Tema</string>
+    <string name="follow_system">Seguir o sistema</string>
+    <string name="lang_en">English</string>
+    <string name="lang_pt_br">Português (Brasil)</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="about">Sobre</string>
+    <string name="version">Versão %1$s</string>
+
+    <!-- Mensagens -->
+    <string name="msg_error">Algo deu errado: %1$s</string>
+    <string name="msg_deleted">\"%1$s\" foi para a lixeira</string>
+    <string name="msg_imported">%1$d adicionado(s), %2$d já existia(m)</string>
+    <string name="msg_no_calendar">Adicione um calendário primeiro.</string>
+    <string name="msg_not_found">Esse item não está mais na pasta.</string>
+    <string name="msg_calendar_unavailable">O calendário não está disponível.</string>
 </resources>

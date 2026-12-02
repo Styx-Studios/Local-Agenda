@@ -1,0 +1,438 @@
+package com.localagenda.app
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.localagenda.app.data.CalendarRef
+import com.localagenda.app.data.CalendarStore
+import com.localagenda.app.ffi.AgendaCalendar
+import com.localagenda.app.ffi.ItemRec
+import com.localagenda.app.ffi.LoadedRec
+import com.localagenda.app.ffi.isKnownZone
+import com.localagenda.app.logic.EventDraft
+import com.localagenda.app.logic.Occ
+import com.localagenda.app.logic.TaskDraft
+import com.localagenda.app.logic.ViewMode
+import com.localagenda.app.logic.rangeFor
+import com.localagenda.app.logic.shift
+import com.localagenda.app.logic.wireInstant
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** The zone the core lays times out for: the device zone when the core knows it, else UTC. */
+fun deviceZone(): ZoneId = ZoneId.systemDefault().let { if (isKnownZone(it.id)) it else ZoneId.of("UTC") }
+
+private const val TAG = "AgendaViewModel"
+
+/**
+ * Holds the calendars, what the views show and the screen on top. All reads and writes of the
+ * Rust core run off the main thread, one at a time (a mutex): the core keeps one open calendar
+ * per folder and the SAF listing cache is not for two callers at once.
+ */
+class AgendaViewModel(app: Application) : AndroidViewModel(app) {
+    private val context: Context get() = getApplication()
+    private val store = CalendarStore(app.getSharedPreferences("agenda", Context.MODE_PRIVATE))
+    private val mutex = Mutex()
+
+    private val zone: ZoneId = deviceZone()
+    private val weekStart: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+
+    /** Open calendars by key; only touched under the mutex. */
+    private val sessions = HashMap<String, AgendaCalendar>()
+
+    /** What the last load found, by calendar key; replaced as a whole so the UI thread can read it. */
+    @Volatile
+    private var loaded: Map<String, LoadedRec> = emptyMap()
+
+    private val _state = MutableStateFlow(initialState())
+    val state: StateFlow<MainState> = _state.asStateFlow()
+
+    private val _screen = MutableStateFlow<Screen>(Screen.Main)
+    val screen: StateFlow<Screen> = _screen.asStateFlow()
+
+    private val _trash = MutableStateFlow(TrashState())
+    val trash: StateFlow<TrashState> = _trash.asStateFlow()
+
+    private val _conflicts = MutableStateFlow(ConflictsState())
+    val conflicts: StateFlow<ConflictsState> = _conflicts.asStateFlow()
+
+    private val _messages = Channel<Msg>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    val zoneId: ZoneId get() = zone
+    val firstDayOfWeek: DayOfWeek get() = weekStart
+
+    private fun initialState(): MainState {
+        val refs = store.calendars()
+        val saved = store.selected
+        val selected = when {
+            saved == CalendarStore.ALL -> CalendarStore.ALL
+            saved != null && refs.any { it.key == saved } -> saved
+            else -> refs.firstOrNull()?.key ?: CalendarStore.ALL
+        }
+        val entries = refs.map { CalendarEntry(it, it.name, it.color, null, false, 0, 0) }
+        return MainState(calendars = entries, selected = selected, mode = store.mode, theme = store.theme, loading = refs.isNotEmpty(), loadedOnce = refs.isEmpty())
+    }
+
+    // ── Navigation inside the main screen ────────────────────────────────────────────────────────
+
+    fun select(key: String) {
+        store.selected = key
+        _state.value = _state.value.copy(selected = key)
+        refreshView()
+    }
+
+    fun setMode(mode: ViewMode) {
+        store.mode = mode
+        _state.value = _state.value.copy(mode = mode, tab = Tab.CALENDAR)
+        refreshView()
+    }
+
+    fun setTab(tab: Tab) {
+        _state.value = _state.value.copy(tab = tab)
+    }
+
+    fun goToday() {
+        _state.value = _state.value.copy(anchor = LocalDate.now(zone))
+        refreshView()
+    }
+
+    fun step(steps: Int) {
+        val s = _state.value
+        _state.value = s.copy(anchor = shift(s.mode, s.anchor, steps))
+        refreshView()
+    }
+
+    /** Show [day] in [mode] (a tap on a day of the month grid). */
+    fun openDay(day: LocalDate, mode: ViewMode = ViewMode.DAY) {
+        store.mode = mode
+        _state.value = _state.value.copy(anchor = day, mode = mode, tab = Tab.CALENDAR)
+        refreshView()
+    }
+
+    fun setTheme(theme: String) {
+        store.theme = theme
+        _state.value = _state.value.copy(theme = theme)
+    }
+
+    fun show(screen: Screen) {
+        _screen.value = screen
+        when (screen) {
+            is Screen.Trash -> loadTrash(screen.calendar)
+            is Screen.Conflicts -> loadConflicts(screen.calendar)
+            else -> Unit
+        }
+    }
+
+    fun back() {
+        _screen.value = Screen.Main
+    }
+
+    // ── Reading ──────────────────────────────────────────────────────────────────────────────────
+
+    /** Read every calendar folder again (on open, on coming back, after a change). */
+    fun reload() = op { loadAll(); recompute() }
+
+    private fun refreshView() = op { recompute() }
+
+    private fun loadAll() {
+        val refs = store.calendars()
+        val entries = ArrayList<CalendarEntry>()
+        val results = HashMap<String, LoadedRec>()
+        val seen = HashSet<String>()
+        for (ref in refs) {
+            seen += ref.key
+            if (!CalendarSource.hasGrant(context, ref.tree)) {
+                sessions.remove(ref.key)
+                entries += CalendarEntry(ref, ref.name, ref.color, context.getString(R.string.error_no_permission), needsPick = true, warnings = 0, conflicts = 0)
+                continue
+            }
+            try {
+                val cal = CalendarSource.open(context, ref)
+                val rec = cal.load()
+                val info = cal.info()
+                sessions[ref.key] = cal
+                results[ref.key] = rec
+                val fresh = ref.copy(name = info.name, color = info.color)
+                entries += CalendarEntry(fresh, info.name, info.color, null, false, rec.warnings.size, rec.conflicts.size)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.e(TAG, "cannot read ${ref.name}", e)
+                sessions.remove(ref.key)
+                entries += CalendarEntry(ref, ref.name, ref.color, describe(e), needsPick = e is SecurityException, warnings = 0, conflicts = 0)
+            }
+        }
+        sessions.keys.retainAll(seen)
+        loaded = results
+        // Keep the names and colors for the next start, even of calendars that failed this time.
+        store.saveCalendars(entries.map { it.ref })
+        _state.value = _state.value.copy(calendars = entries)
+    }
+
+    private fun recompute() {
+        val s = _state.value
+        val keys = if (s.selected == CalendarStore.ALL) s.calendars.filter { it.available }.map { it.key } else listOf(s.selected)
+        val range = rangeFor(s.mode, s.anchor, weekStart)
+        val from = range.start.atStartOfDay(zone).toInstant().toString()
+        val to = range.endExclusive.atStartOfDay(zone).toInstant().toString()
+        val occurrences = ArrayList<Occ>()
+        val tasks = ArrayList<TaskItem>()
+        var note: String? = null
+        for (key in keys) {
+            val cal = sessions[key] ?: continue
+            try {
+                val found = cal.eventsBetween(from, to, zone.id)
+                found.occurrences.mapTo(occurrences) { Occ(key, it) }
+                if (found.truncated) note = context.getString(R.string.note_truncated)
+                found.warning?.let { note = it }
+                cal.tasks(true, zone.id).mapTo(tasks) { TaskItem(key, it) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.e(TAG, "cannot expand $key", e)
+                report(e)
+            }
+        }
+        tasks.sortWith(compareBy<TaskItem>({ it.rec.done }, { it.rec.due == null }, { it.rec.due.orEmpty() }, { it.rec.title.lowercase() }))
+        _state.value = _state.value.copy(occurrences = occurrences, tasks = tasks, note = note, loading = false, loadedOnce = true)
+    }
+
+    // ── Calendars ────────────────────────────────────────────────────────────────────────────────
+
+    /** The user picked a folder as a calendar (the grant is taken by the activity). */
+    fun addCalendar(tree: Uri) = op {
+        val ref = CalendarSource.refOf(context, tree)
+        val refs = store.calendars()
+        if (refs.none { it.key == ref.key }) store.saveCalendars(refs + ref)
+        select0(ref.key)
+        loadAll()
+        recompute()
+    }
+
+    /** A new calendar folder named [name] inside the picked folder. */
+    fun createCalendar(parent: Uri, name: String, color: String?) = op {
+        val ref = CalendarSource.create(context, parent, name.trim(), color)
+        store.saveCalendars(store.calendars() + ref)
+        select0(ref.key)
+        loadAll()
+        recompute()
+    }
+
+    /** Take a calendar off the list; its files are not touched. */
+    fun removeCalendar(key: String) = op {
+        store.saveCalendars(store.calendars().filter { it.key != key })
+        if (_state.value.selected == key) select0(store.calendars().firstOrNull()?.key ?: CalendarStore.ALL)
+        loadAll()
+        recompute()
+    }
+
+    /** The grant of [key] is gone: the user picked the folder again. */
+    fun repick(key: String, tree: Uri) = op {
+        val fresh = CalendarSource.refOf(context, tree)
+        store.saveCalendars(store.calendars().map { if (it.key == key) fresh else it })
+        if (_state.value.selected == key) select0(fresh.key)
+        loadAll()
+        recompute()
+    }
+
+    fun updateCalendar(key: String, name: String, color: String?) = op {
+        cal(key).setInfo(name.trim(), color)
+        loadAll()
+        recompute()
+    }
+
+    private fun select0(key: String) {
+        store.selected = key
+        _state.value = _state.value.copy(selected = key)
+    }
+
+    // ── Editing ──────────────────────────────────────────────────────────────────────────────────
+
+    /** The calendar a new item goes into: the selected one, else the first that can be written. */
+    private fun targetCalendar(): String? {
+        val s = _state.value
+        val usable = s.calendars.filter { it.available }
+        return usable.firstOrNull { it.key == s.selected }?.key ?: usable.firstOrNull()?.key
+    }
+
+    fun newEvent(day: LocalDate? = null) {
+        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        val s = _state.value
+        val base = day ?: if (s.mode == ViewMode.MONTH) LocalDate.now(zone) else s.anchor
+        _screen.value = Screen.EditEvent(EventDraft.new(base, LocalDateTime.now(zone), target, zone), null, false)
+    }
+
+    fun newTask() {
+        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        _screen.value = Screen.EditTask(TaskDraft.new(target), null)
+    }
+
+    /** Open the event behind a tapped occurrence (an edit changes the whole series). */
+    fun openOccurrence(o: Occ) {
+        val item = loaded[o.calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Event)?.event?.takeIf { e -> e.uid == o.rec.uid } }
+        if (item == null) return report(R.string.msg_not_found)
+        _screen.value = Screen.EditEvent(EventDraft.from(item, o.calendar, zone), o.calendar, item.recurrence != null)
+    }
+
+    fun openTask(t: TaskItem) {
+        _screen.value = Screen.EditTask(TaskDraft.from(t.rec, t.calendar, zone), t.calendar)
+    }
+
+    fun saveEvent(draft: EventDraft, source: String?) = op {
+        val rec = draft.toRec(zone)
+        if (source != null && source != draft.calendar) {
+            // Moved to another calendar: written there as a new file, then the old one goes to the trash.
+            cal(draft.calendar).saveEvent(rec.copy(file = null))
+            draft.original?.file?.let { cal(source).trash(it) }
+        } else {
+            cal(draft.calendar).saveEvent(rec)
+        }
+        _screen.value = Screen.Main
+        loadAll()
+        recompute()
+    }
+
+    fun saveTask(draft: TaskDraft, source: String?) = op {
+        val rec = draft.toRec(zone)
+        if (source != null && source != draft.calendar) {
+            cal(draft.calendar).saveTask(rec.copy(file = null))
+            draft.original?.file?.let { cal(source).trash(it) }
+        } else {
+            cal(draft.calendar).saveTask(rec)
+        }
+        _screen.value = Screen.Main
+        loadAll()
+        recompute()
+    }
+
+    fun setTaskDone(t: TaskItem, done: Boolean) = op {
+        val completed = if (done) wireInstant(Instant.now()) else null
+        cal(t.calendar).saveTask(t.rec.copy(done = done, completedAt = completed))
+        recompute()
+    }
+
+    /** Move an event's or task's file to the trash; the message carries the Undo. */
+    fun delete(calendar: String, file: String?, title: String) = op {
+        if (file == null) return@op
+        val trashed = cal(calendar).trash(file)
+        _screen.value = Screen.Main
+        _messages.trySend(Msg(R.string.msg_deleted, listOf(title.ifBlank { "—" }), Undo(calendar, trashed)))
+        loadAll()
+        recompute()
+    }
+
+    fun undo(u: Undo) = op {
+        cal(u.calendar).restore(u.trashed)
+        loadAll()
+        recompute()
+    }
+
+    // ── Trash and conflicts ──────────────────────────────────────────────────────────────────────
+
+    private fun loadTrash(calendar: String) = op {
+        _trash.value = TrashState(loading = true)
+        _trash.value = TrashState(cal(calendar).listTrash(), loading = false)
+    }
+
+    fun restore(calendar: String, trashed: String) = op {
+        cal(calendar).restore(trashed)
+        _trash.value = TrashState(cal(calendar).listTrash(), loading = false)
+        loadAll()
+        recompute()
+    }
+
+    fun emptyTrash(calendar: String) = op {
+        cal(calendar).emptyTrash()
+        _trash.value = TrashState(emptyList(), loading = false)
+    }
+
+    private fun loadConflicts(calendar: String) = op {
+        _conflicts.value = ConflictsState(cal(calendar).conflicts())
+    }
+
+    fun resolve(calendar: String, uid: String, keep: String) = op {
+        cal(calendar).resolveConflict(uid, keep)
+        _conflicts.value = ConflictsState(cal(calendar).conflicts())
+        loadAll()
+        recompute()
+    }
+
+    // ── Share and import ─────────────────────────────────────────────────────────────────────────
+
+    /** The `.ics` of one file, for the share sheet. Blocking: call off the main thread. */
+    suspend fun exportFile(calendar: String, file: String): String = mutex.withLock {
+        kotlinx.coroutines.withContext(Dispatchers.IO) { cal(calendar).exportIcs(listOf(file)) }
+    }
+
+    /** Another app handed over an `.ics`: ask which calendar takes it. */
+    fun offerImport(text: String) {
+        if (_state.value.calendars.none { it.available }) return report(R.string.msg_no_calendar)
+        _screen.value = Screen.ImportInto(text)
+    }
+
+    fun importInto(calendar: String, text: String) = op {
+        val report = cal(calendar).importIcs(text, null)
+        _screen.value = Screen.Main
+        _messages.trySend(Msg(R.string.msg_imported, listOf(report.created.size, report.skipped.size)))
+        loadAll()
+        recompute()
+    }
+
+    // ── Plumbing ─────────────────────────────────────────────────────────────────────────────────
+
+    private fun cal(key: String): AgendaCalendar = sessions[key] ?: throw IllegalStateException(context.getString(R.string.msg_calendar_unavailable))
+
+    /** Run [block] off the main thread, after the previous operation; a failure is logged and shown. */
+    private fun op(block: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            mutex.withLock {
+                try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "operation failed", e)
+                    report(e)
+                    _state.value = _state.value.copy(loading = false, loadedOnce = true)
+                }
+            }
+        }
+    }
+
+    private fun report(e: Exception) {
+        _messages.trySend(Msg(R.string.msg_error, listOf(describe(e))))
+    }
+
+    private fun report(res: Int) {
+        _messages.trySend(Msg(res))
+    }
+}
+
+/** A short, user-readable line for an error from the bridge, the folder or the platform. */
+fun describe(e: Exception): String = when (e) {
+    is com.localagenda.app.ffi.AgendaException.NotFound -> e.reason
+    is com.localagenda.app.ffi.AgendaException.Invalid -> e.reason
+    is com.localagenda.app.ffi.AgendaException.Refused -> e.reason
+    is com.localagenda.app.ffi.AgendaException.Io -> e.reason
+    is com.localagenda.app.ffi.DirException.NotFound -> e.reason
+    is com.localagenda.app.ffi.DirException.InvalidInput -> e.reason
+    is com.localagenda.app.ffi.DirException.Other -> e.reason
+    else -> e.message ?: e.javaClass.simpleName
+}

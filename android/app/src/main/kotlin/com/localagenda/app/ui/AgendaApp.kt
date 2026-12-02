@@ -1,0 +1,52 @@
+package com.localagenda.app.ui
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.localagenda.app.AgendaViewModel
+import com.localagenda.app.Screen
+
+/** The screen on top, and the snackbar that every screen shares (errors, delete with Undo). */
+@Composable
+fun AgendaApp(vm: AgendaViewModel, pickers: Pickers, onShare: (calendar: String, file: String) -> Unit) {
+    val screen by vm.screen.collectAsState()
+    val state by vm.state.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val context: Context = LocalContext.current
+
+    LaunchedEffect(vm) {
+        vm.messages.collect { msg ->
+            snackbar.currentSnackbarData?.dismiss()
+            val text = context.getString(msg.res, *msg.args.toTypedArray())
+            val undo = msg.undo
+            val result = snackbar.showSnackbar(
+                message = text,
+                actionLabel = if (undo != null) context.getString(com.localagenda.app.R.string.undo) else null,
+                duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (undo != null && result == SnackbarResult.ActionPerformed) vm.undo(undo)
+        }
+    }
+
+    BackHandler(enabled = screen != Screen.Main) { vm.back() }
+
+    AgendaTheme(state.theme) {
+        when (val s = screen) {
+            Screen.Main -> MainScreen(vm, pickers, snackbar)
+            is Screen.EditEvent -> EventEditorScreen(vm, s, snackbar, onShare)
+            is Screen.EditTask -> TaskEditorScreen(vm, s, snackbar)
+            is Screen.Trash -> TrashScreen(vm, s, snackbar)
+            is Screen.Conflicts -> ConflictsScreen(vm, s, snackbar)
+            Screen.Settings -> SettingsScreen(vm)
+            is Screen.ImportInto -> ImportScreen(vm, s)
+        }
+    }
+}

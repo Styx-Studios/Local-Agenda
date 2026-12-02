@@ -3,14 +3,179 @@
     <!-- Default language (English). Portuguese lives in values-pt-rBR. -->
     <string name="app_name">Local Agenda</string>
 
-    <string name="upcoming_title">Next 30 days</string>
-    <string name="pick_folder">Choose a calendar folder</string>
-    <string name="change_folder">Change folder</string>
-    <string name="no_folder_hint">Pick the folder of a calendar (a folder of .ics files). It can live anywhere your sync tool carries it.</string>
-    <string name="empty_upcoming">Nothing in the next 30 days.</string>
-    <string name="loading">Reading the calendar…</string>
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="add">Add</string>
+    <string name="remove">Remove</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="undo">Undo</string>
+    <string name="restore">Restore</string>
+    <string name="share">Share</string>
+    <string name="name">Name</string>
+    <string name="custom">Custom</string>
+    <string name="no_title">(no title)</string>
     <string name="all_day">All day</string>
-    <string name="error_open">Could not open the folder: %1$s</string>
+    <string name="today">Today</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+
+    <!-- Calendars and the side panel -->
+    <string name="calendars">Calendars</string>
+    <string name="calendar">Calendar</string>
+    <string name="all_calendars">All calendars</string>
+    <string name="add_calendar">Add calendar</string>
+    <string name="add_calendar_text">Open a folder that already holds a calendar (a folder of .ics files), or make a new calendar inside a folder you choose.</string>
+    <string name="pick_folder">Choose a calendar folder</string>
+    <string name="create_calendar">Create a new calendar</string>
+    <string name="new_calendar">New calendar</string>
+    <string name="new_calendar_hint">A folder with this name is created inside the folder you choose next.</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="no_folder_hint">Pick the folder of a calendar (a folder of .ics files). It can live anywhere your sync tool carries it.</string>
+    <string name="rename_recolor">Rename or recolor</string>
+    <string name="remove_calendar">Remove from the list</string>
+    <string name="remove_calendar_text">\"%1$s\" leaves the list. Its files are not deleted.</string>
+    <string name="pick_again">Pick the folder again</string>
+    <string name="calendar_unavailable">Unavailable: %1$s</string>
+    <string name="error_no_permission">the access to the folder was lost</string>
+    <string name="conflicts">Conflicts</string>
+    <string name="conflicts_title">Resolve conflicts</string>
     <string name="warnings_count">%1$d file(s) could not be read</string>
-    <string name="conflicts_count">%1$d item(s) have conflicting copies</string>
+    <string name="conflicts_count">%1$d item(s) with conflicting copies</string>
+
+    <!-- Views -->
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="view_agenda">Agenda</string>
+    <string name="view_day">Day</string>
+    <string name="view_three_day">3 days</string>
+    <string name="view_week">Week</string>
+    <string name="view_month">Month</string>
+    <string name="empty_agenda">Nothing in the next 30 days.</string>
+    <string name="note_truncated">Too many occurrences: the list was cut short.</string>
+    <string name="created_by">Created by %1$s</string>
+
+    <!-- Event editor -->
+    <string name="new_event">New event</string>
+    <string name="edit_event">Edit event</string>
+    <string name="title">Title</string>
+    <string name="starts">Starts</string>
+    <string name="ends">Ends</string>
+    <string name="location">Location</string>
+    <string name="notes">Notes</string>
+    <string name="problem_end_before_start">The end is before the start.</string>
+    <string name="series_note">This event repeats: an edit changes the whole series (changing a single occurrence is not supported yet).</string>
+    <string name="reminders">Reminders</string>
+    <string name="add_reminder">Add reminder</string>
+    <string name="reminder_at_start">At the start</string>
+    <string name="unit_min">min</string>
+    <string name="unit_hour">h</string>
+    <string name="unit_day">d</string>
+    <string name="unit_week">w</string>
+    <plurals name="reminder_before_minutes">
+        <item quantity="one">%d minute before</item>
+        <item quantity="other">%d minutes before</item>
+    </plurals>
+    <plurals name="reminder_before_hours">
+        <item quantity="one">%d hour before</item>
+        <item quantity="other">%d hours before</item>
+    </plurals>
+    <plurals name="reminder_before_days">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <plurals name="reminder_before_weeks">
+        <item quantity="one">%d week before</item>
+        <item quantity="other">%d weeks before</item>
+    </plurals>
+    <plurals name="reminder_after_minutes">
+        <item quantity="one">%d minute after</item>
+        <item quantity="other">%d minutes after</item>
+    </plurals>
+    <plurals name="reminder_after_hours">
+        <item quantity="one">%d hour after</item>
+        <item quantity="other">%d hours after</item>
+    </plurals>
+    <plurals name="reminder_after_days">
+        <item quantity="one">%d day after</item>
+        <item quantity="other">%d days after</item>
+    </plurals>
+    <plurals name="reminder_after_weeks">
+        <item quantity="one">%d week after</item>
+        <item quantity="other">%d weeks after</item>
+    </plurals>
+    <string name="repeat">Repeat</string>
+    <string name="rec_none">Does not repeat</string>
+    <string name="rec_daily">Every day</string>
+    <string name="rec_weekly">Every week</string>
+    <string name="rec_monthly">Every month</string>
+    <string name="rec_yearly">Every year</string>
+    <string name="rec_custom">Custom</string>
+    <string name="rec_custom_kept">A custom repeat is kept as it is. Pick another option to replace it.</string>
+    <string name="rec_end_never">Never ends</string>
+    <string name="rec_end_until">Until</string>
+    <string name="rec_end_count">Times</string>
+    <string name="rec_times">Number of times</string>
+
+    <!-- Tasks -->
+    <string name="new_task">New task</string>
+    <string name="edit_task">Edit task</string>
+    <string name="tasks_for">Tasks · %1$s</string>
+    <string name="show_completed">Show completed</string>
+    <string name="empty_tasks">No tasks.</string>
+    <string name="task_done">Done</string>
+    <string name="due">Due</string>
+    <string name="due_on">Due %1$s</string>
+    <string name="add_due_date">Add a due date</string>
+    <string name="remove_due_date">Remove date</string>
+    <string name="add_time">Add a time</string>
+    <string name="remove_time">Remove time</string>
+
+    <!-- Trash -->
+    <string name="trash">Trash</string>
+    <string name="trash_of">Trash · %1$s</string>
+    <string name="trash_empty">The trash is empty.</string>
+    <string name="empty_trash">Empty the trash</string>
+    <string name="empty_trash_text">Everything in the trash is deleted for good. This cannot be undone.</string>
+    <string name="empty_trash_confirm">Delete for good</string>
+
+    <!-- Conflicts -->
+    <string name="conflicts_of">Conflicts · %1$s</string>
+    <string name="conflicts_none">No conflicts.</string>
+    <string name="conflict_syncthing">Copies made by Syncthing</string>
+    <string name="conflict_onedrive">Copies made by OneDrive</string>
+    <string name="conflict_generic">Copies of the same file</string>
+    <string name="conflict_same_uid">Two files with the same item</string>
+    <string name="keep_this">Keep this one</string>
+    <string name="suggested">Suggested</string>
+    <string name="modified_at">Modified: %1$s</string>
+    <string name="source_file">File: %1$s</string>
+
+    <!-- Import -->
+    <string name="import_title">Import into</string>
+    <string name="import_hint">Choose the calendar that takes the events and tasks of this .ics file. Items already there are left as they are.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="language">Language</string>
+    <string name="theme">Theme</string>
+    <string name="follow_system">Follow the system</string>
+    <string name="lang_en">English</string>
+    <string name="lang_pt_br">Português (Brasil)</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="about">About</string>
+    <string name="version">Version %1$s</string>
+
+    <!-- Messages -->
+    <string name="msg_error">Something went wrong: %1$s</string>
+    <string name="msg_deleted">\"%1$s\" moved to the trash</string>
+    <string name="msg_imported">%1$d added, %2$d already there</string>
+    <string name="msg_no_calendar">Add a calendar first.</string>
+    <string name="msg_not_found">That item is no longer in the folder.</string>
+    <string name="msg_calendar_unavailable">The calendar is not available.</string>
 </resources>

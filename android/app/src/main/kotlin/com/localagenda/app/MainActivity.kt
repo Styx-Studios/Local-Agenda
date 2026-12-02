@@ -1,45 +1,154 @@
 package com.localagenda.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
-import com.localagenda.app.ui.AgendaTheme
-import com.localagenda.app.ui.UpcomingScreen
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
+import com.localagenda.app.ui.AgendaApp
+import com.localagenda.app.ui.Pickers
+import com.localagenda.app.work.RefreshWorker
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
-    private val model: UpcomingViewModel by viewModels()
+class MainActivity : AppCompatActivity() {
+    private val model: AgendaViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        RefreshWorker.schedule(this)
         setContent {
-            val state by model.state.collectAsState()
-            // The tree picker: the grant is persisted so the folder opens again after a restart.
-            val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                if (uri != null) {
-                    contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                    )
-                    model.setFolder(uri)
-                }
+            // What the folder pickers are for: the first holds the target of "choose a folder",
+            // the other two remember what was asked before the picker opened.
+            var pendingNew by remember { mutableStateOf<Pair<String, String>?>(null) }
+            var pendingRepick by remember { mutableStateOf<String?>(null) }
+            val addFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let { if (persist(it)) model.addCalendar(it) }
             }
-            AgendaTheme {
-                UpcomingScreen(state = state, onPickFolder = { pick.launch(null) })
+            val newParent = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                val ask = pendingNew
+                pendingNew = null
+                if (uri != null && ask != null && persist(uri)) model.createCalendar(uri, ask.first, ask.second)
             }
+            val repick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                val key = pendingRepick
+                pendingRepick = null
+                if (uri != null && key != null && persist(uri)) model.repick(key, uri)
+            }
+            val pickers = Pickers(
+                addFolder = { addFolder.launch(null) },
+                newCalendar = { name, color -> pendingNew = name to color; newParent.launch(null) },
+                repick = { key -> pendingRepick = key; repick.launch(null) },
+            )
+            AgendaApp(model, pickers, onShare = ::shareEvent)
         }
+        if (savedInstanceState == null) handleIncoming(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncoming(intent)
     }
 
     override fun onResume() {
         super.onResume()
         // The folder may have changed under us (a sync tool): read it again on coming back.
         model.reload()
+    }
+
+    /** Keep the grant across restarts; false (and a message) when the provider refuses. */
+    private fun persist(tree: Uri): Boolean = try {
+        contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        true
+    } catch (e: SecurityException) {
+        Log.e(TAG, "cannot keep the permission for $tree", e)
+        Toast.makeText(this, getString(R.string.msg_error, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+        false
+    }
+
+    // ── Share an event as .ics ───────────────────────────────────────────────────────────────────
+
+    private fun shareEvent(calendar: String, file: String) {
+        lifecycleScope.launch {
+            try {
+                val text = model.exportFile(calendar, file)
+                val uri = withContext(Dispatchers.IO) { writeShareFile(file, text) }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/calendar"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(send, getString(R.string.share)))
+            } catch (e: IOException) {
+                fail("cannot share $file", e)
+            } catch (e: ActivityNotFoundException) {
+                fail("no app to share $file with", e)
+            } catch (e: com.localagenda.app.ffi.AgendaException) {
+                fail("cannot export $file", e)
+            }
+        }
+    }
+
+    private fun writeShareFile(name: String, text: String): Uri {
+        val dir = File(cacheDir, "share").apply { mkdirs() }
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "event.ics" }
+        val out = File(dir, if (safe.endsWith(".ics")) safe else "$safe.ics")
+        out.writeText(text)
+        return FileProvider.getUriForFile(this, "$packageName.fileprovider", out)
+    }
+
+    // ── Receive an .ics from another app ─────────────────────────────────────────────────────────
+
+    private fun handleIncoming(intent: Intent?) {
+        val uri = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            else -> null
+        } ?: return
+        // Handled once: a rotation or a resume must not offer the same file again.
+        setIntent(Intent(this, MainActivity::class.java))
+        lifecycleScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) { readText(uri) }
+                model.offerImport(text)
+            } catch (e: IOException) {
+                fail("cannot read $uri", e)
+            }
+        }
+    }
+
+    private fun readText(uri: Uri): String {
+        val input = contentResolver.openInputStream(uri) ?: throw IOException("cannot open $uri")
+        input.use {
+            val bytes = it.readNBytes(MAX_ICS_BYTES + 1)
+            if (bytes.size > MAX_ICS_BYTES) throw IOException("the file is too big for a calendar")
+            return String(bytes, Charsets.UTF_8)
+        }
+    }
+
+    private fun fail(what: String, e: Exception) {
+        Log.e(TAG, what, e)
+        Toast.makeText(this, getString(R.string.msg_error, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
+        const val MAX_ICS_BYTES = 8 * 1024 * 1024
     }
 }
