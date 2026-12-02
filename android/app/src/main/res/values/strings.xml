@@ -263,4 +263,9 @@
     <string name="update_error_storage">Not enough space to download the update.</string>
     <string name="update_error_install">The system could not install the update.</string>
     <string name="update_failed_notice">Update failed: %1$s</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="widget_title">Next</string>
+    <string name="widget_description">Today and tomorrow, from the calendar you are viewing</string>
+    <string name="widget_section">Home screen</string>
+    <string name="widget_add">Add the \"Next\" widget</string>
 </resources>

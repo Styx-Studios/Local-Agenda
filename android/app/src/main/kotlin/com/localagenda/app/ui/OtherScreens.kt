@@ -103,6 +103,7 @@ fun SettingsScreen(vm: AgendaViewModel) {
                 supportingContent = { Text(stringResource(R.string.health_open_hint)) },
             )
             UpdatesSection(vm)
+            WidgetSection()
             SectionTitle(stringResource(R.string.about))
             ListItem(headlineContent = { Text(stringResource(R.string.app_name)) }, supportingContent = { Text(stringResource(R.string.version, BuildConfig.VERSION_NAME)) })
         }

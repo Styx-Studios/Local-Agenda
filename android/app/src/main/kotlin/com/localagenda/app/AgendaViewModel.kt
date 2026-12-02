@@ -21,6 +21,8 @@ import com.localagenda.app.logic.EventDraft
 import com.localagenda.app.logic.Occ
 import com.localagenda.app.logic.ReminderSource
 import com.localagenda.app.logic.taskSources
+import com.localagenda.app.widget.NextUpdater
+import com.localagenda.app.widget.WidgetCal
 import com.localagenda.app.logic.planReminders
 import com.localagenda.app.logic.TaskDraft
 import com.localagenda.app.logic.ViewMode
@@ -110,6 +112,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         store.selected = key
         _state.value = _state.value.copy(selected = key)
         refreshView()
+        op { refreshWidget() }
     }
 
     fun setMode(mode: ViewMode) {
@@ -214,11 +217,18 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
                 sources += taskSources(rec.items.mapNotNull { (it as? ItemRec.Task)?.task }, e.key, e.name, e.key in ring, zone)
             }
             Scheduler.update(context, planReminders(sources, now))
+            refreshWidget()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             // The views still work; the health screen shows reminders that did not arrive.
             Log.e(TAG, "cannot plan the reminders", e)
         }
+    }
+
+    /** Redraw the home-screen widget from the calendars that are open now (the one shown, or all). Under the mutex. */
+    private fun refreshWidget() {
+        val cals = _state.value.calendars.mapNotNull { e -> sessions[e.key]?.let { WidgetCal(e.key, e.shownColor, it) } }
+        NextUpdater.refresh(context, cals, store.selected)
     }
 
     /** The user switched "ring as alarm" for a calendar: plan again with the new setting. */

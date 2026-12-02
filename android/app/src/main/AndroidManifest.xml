@@ -85,6 +85,12 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
+        <!-- The "Next" home-screen widget. -->
+        <receiver android:name=".widget.NextWidgetReceiver" android:exported="true" android:label="@string/widget_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget_info" />
+        </receiver>
+
         <!-- The result of an update install session (only our PendingIntent reaches it). -->
         <receiver android:name=".update.UpdateInstallReceiver" android:exported="false" />
 

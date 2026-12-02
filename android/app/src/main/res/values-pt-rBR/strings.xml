@@ -262,4 +262,9 @@
     <string name="update_error_storage">Sem espaço para baixar a atualização.</string>
     <string name="update_error_install">O sistema não conseguiu instalar a atualização.</string>
     <string name="update_failed_notice">Falha na atualização: %1$s</string>
+    <string name="tomorrow">Amanhã</string>
+    <string name="widget_title">Próximos</string>
+    <string name="widget_description">Hoje e amanhã, do calendário que você está vendo</string>
+    <string name="widget_section">Tela inicial</string>
+    <string name="widget_add">Adicionar o widget \"Próximos\"</string>
 </resources>
