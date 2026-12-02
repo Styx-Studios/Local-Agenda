@@ -179,7 +179,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
                 sessions[ref.key] = cal
                 results[ref.key] = rec
                 val fresh = ref.copy(name = info.name, color = info.color)
-                entries += CalendarEntry(fresh, info.name, info.color, null, false, rec.warnings.size, rec.conflicts.size)
+                entries += CalendarEntry(fresh, info.name, info.color, null, false, rec.warnings.size, rec.conflicts.size, rec.items.size)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.e(TAG, "cannot read ${ref.name}", e)

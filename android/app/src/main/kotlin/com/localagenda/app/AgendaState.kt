@@ -23,6 +23,8 @@ data class CalendarEntry(
     val needsPick: Boolean,
     val warnings: Int,
     val conflicts: Int,
+    /** Events and tasks in the calendar, for the side panel. */
+    val count: Int = 0,
 ) {
     val key: String get() = ref.key
 

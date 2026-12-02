@@ -239,4 +239,5 @@
     <string name="discard_text">As edições não foram salvas e serão perdidas.</string>
     <string name="discard">Descartar</string>
     <string name="keep_editing">Continuar editando</string>
+    <string name="drawer_tagline">Seus calendários, nas suas pastas</string>
 </resources>

@@ -12,7 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -48,40 +53,46 @@ class DrawerActions(
     val onRepick: (CalendarEntry) -> Unit,
     val onTrash: (CalendarEntry) -> Unit,
     val onConflicts: (CalendarEntry) -> Unit,
+    val onHealth: () -> Unit,
 )
 
-/** The calendars, one at a time; "All calendars" is an option, never the default. */
+/** The calendars, one at a time; "All calendars" is an option, never the default. Then the tools and the settings. */
 @Composable
 fun CalendarDrawerContent(calendars: List<CalendarEntry>, selected: String, actions: DrawerActions, modifier: Modifier = Modifier) {
+    val current = calendars.firstOrNull { it.key == selected && it.available }
+    val withConflicts = current?.takeIf { it.conflicts > 0 } ?: calendars.firstOrNull { it.available && it.conflicts > 0 }
     Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
-        Text(stringResource(R.string.calendars), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+        DrawerHeader()
+        DrawerSection(stringResource(R.string.calendars))
         for (c in calendars) CalendarRow(c, c.key == selected, actions)
         if (calendars.size > 1) {
             NavigationDrawerItem(
+                icon = { Icon(Icons.Filled.DateRange, null) },
                 label = { Text(stringResource(R.string.all_calendars)) },
+                badge = { CountBadge(calendars.sumOf { it.count }) },
                 selected = selected == CalendarStore.ALL,
                 onClick = { actions.onSelect(CalendarStore.ALL) },
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(Modifier.padding(horizontal = 28.dp))
         NavigationDrawerItem(
-            icon = { Icon(Icons.Filled.Add, null) },
-            label = { Text(stringResource(R.string.add_calendar)) },
-            selected = false,
-            onClick = actions.onAdd,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            icon = { Icon(Icons.Filled.Add, null) }, label = { Text(stringResource(R.string.add_calendar)) },
+            selected = false, onClick = actions.onAdd, modifier = Modifier.padding(horizontal = 12.dp),
         )
-        NavigationDrawerItem(
-            icon = { Icon(Icons.Filled.Settings, null) },
-            label = { Text(stringResource(R.string.settings)) },
-            selected = false,
-            onClick = actions.onSettings,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
+        HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+        if (current != null) DrawerLink(Icons.Filled.Delete, R.string.trash) { actions.onTrash(current) }
+        if (withConflicts != null) DrawerLink(Icons.Filled.Warning, R.string.conflicts_title) { actions.onConflicts(withConflicts) }
+        DrawerLink(Icons.Filled.Notifications, R.string.health_title, actions.onHealth)
+        DrawerLink(Icons.Filled.Settings, R.string.settings, actions.onSettings)
     }
+}
+
+@Composable
+private fun DrawerLink(icon: ImageVector, @StringRes label: Int, onClick: () -> Unit) {
+    NavigationDrawerItem(
+        icon = { Icon(icon, null) }, label = { Text(stringResource(label)) },
+        selected = false, onClick = onClick, modifier = Modifier.padding(horizontal = 12.dp),
+    )
 }
 
 @Composable
@@ -90,7 +101,7 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
     val dim = if (c.available) Color.Unspecified else MaterialTheme.colorScheme.error
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         NavigationDrawerItem(
-            icon = { ColorDot(parseColor(c.shownColor), 14.dp) },
+            icon = { Swatch(parseColor(c.shownColor)) },
             label = {
                 Column {
                     Text(c.name.ifBlank { "—" }, color = dim, maxLines = 1)
@@ -98,7 +109,7 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
                     if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = if (c.available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error, maxLines = 2)
                 }
             },
-            badge = { if (c.conflicts > 0) Icon(Icons.Filled.Warning, stringResource(R.string.conflicts), tint = MaterialTheme.colorScheme.error) },
+            badge = { if (c.conflicts > 0) Icon(Icons.Filled.Warning, stringResource(R.string.conflicts), tint = MaterialTheme.colorScheme.error) else CountBadge(c.count) },
             selected = selected,
             onClick = { if (c.needsPick) actions.onRepick(c) else actions.onSelect(c.key) },
             modifier = Modifier.weight(1f),

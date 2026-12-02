@@ -126,6 +126,10 @@ fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostStat
             scope.launch { drawer.close() }
             vm.show(Screen.Trash(it.key))
         },
+        onHealth = {
+            scope.launch { drawer.close() }
+            vm.show(Screen.Health)
+        },
         onConflicts = {
             scope.launch { drawer.close() }
             vm.show(Screen.Conflicts(it.key))
