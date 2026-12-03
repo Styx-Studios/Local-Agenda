@@ -128,6 +128,11 @@ impl Calendar {
         self.dir.exists(sub, name).map_err(|e| self.err(sub, name, e))
     }
 
+    /// The item one file holds now (to check that nobody changed it since it was read).
+    pub fn read_item(&self, file: &str) -> Result<Item> {
+        self.read_doc(file).map(|(_, item)| item)
+    }
+
     /// Read and parse one item file (with its whole tree, for patching).
     pub(crate) fn read_doc(&self, file: &str) -> Result<(ics::Component, Item)> {
         let bytes = self.get(None, item_name(file)?)?;

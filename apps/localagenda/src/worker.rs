@@ -220,6 +220,13 @@ fn apply(path: &Path, change: Change) -> Result<Change, String> {
     let cal = Calendar::open(path).map_err(|e| e.to_string())?;
     match change {
         Change::Save { item, previous } => {
+            // A change planned on an older read never overwrites what changed since (an edit in the
+            // window, a sync tool): the item on disk must still be the one the plan started from.
+            if let (Some(before), Some(file)) = (&previous, item.file())
+                && cal.read_item(file).map_err(|e| e.to_string())? != **before
+            {
+                return Err(format!("“{}” changed since the AI read it; nothing was overwritten", before.title()));
+            }
             let saved = cal.save(&item).map_err(|e| e.to_string())?;
             Ok(match previous {
                 Some(before) => Change::Save { item: before, previous: Some(Box::new(saved)) },

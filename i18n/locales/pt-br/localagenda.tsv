@@ -234,3 +234,14 @@
 	reading: {label} · {sent} of {total} chars · {turns} of {kept} turns	lendo: {label} · {sent} de {total} caracteres · {turns} de {kept} turnos
 	the calendar on screen	a agenda na tela
 	Copy the answer	Copiar a resposta
+	title: {new}	título: {new}
+	due: {new}	prazo: {new}
+	place: {new}	local: {new}
+	notes	notas
+	priority	prioridade
+	repetition	repetição
+	reminders	lembretes
+	The AI request stopped unexpectedly.	O pedido à IA parou de repente.
+	The AI request could not start: {error}	O pedido à IA não pôde começar: {error}
+	The AI kept asking to read; ask again, more precisely.	A IA continuou pedindo para ler; pergunte de novo, com mais precisão.
+	None of the AI's changes could be applied.	Nenhuma mudança da IA pôde ser aplicada.

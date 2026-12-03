@@ -35,6 +35,7 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
             }
             ai_ui::ChatAction::Stop => app.ai_stop(),
             ai_ui::ChatAction::Clear => {
+                app.ai_stop();
                 app.ai.panel.clear();
                 app.ai.proposal = None;
             }

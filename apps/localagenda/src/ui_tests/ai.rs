@@ -202,3 +202,29 @@ fn the_chat_its_proposal_and_the_connections_form_fit_the_smallest_window() {
     }
     shot(&mut h, "ai-connections-small");
 }
+
+#[test]
+fn a_proposal_never_overwrites_what_changed_after_it_was_made() {
+    let cal = fixture("ai-stale");
+    let mv = r#"{"tool_calls":[{"name":"move_event","arguments":{"id":"dentist","start":"2026-12-04T15:00"}}]}"#;
+    let (mut h, _) = with_ai("ai-stale", &cal, &[mv], 1100.0, 700.0);
+    ask(&mut h, "Move my dentist to Friday 3pm");
+    // A sync tool renames the event before the user applies.
+    crate::testutil::write_event(&cal, "dentist", "Dentist (Dr. Reis)", "20261203T143000", "20261203T153000");
+    h.get_by_label("Apply").click();
+    settle(&mut h);
+    let now = files_with(&cal, "UID:dentist");
+    assert!(now[0].contains("SUMMARY:Dentist (Dr. Reis)") && now[0].contains("20261203T143000"), "{}", now[0]);
+    assert!(h.state().store.failure.as_deref().is_some_and(|f| f.contains("changed since the AI read it")));
+}
+
+#[test]
+fn two_changes_to_one_item_in_one_answer_are_refused() {
+    let cal = fixture("ai-twice");
+    let twice = r#"{"tool_calls":[{"name":"cancel_event","arguments":{"id":"dentist"}},{"name":"cancel_event","arguments":{"id":"dentist"}}]}"#;
+    let (mut h, _) = with_ai("ai-twice", &cal, &[twice], 1100.0, 700.0);
+    ask(&mut h, "Cancel the dentist");
+    let p = h.state().ai.proposal.as_ref().expect("a proposal");
+    assert_eq!(p.planned.len(), 1);
+    assert!(p.problems[0].contains("one change per item"), "{:?}", p.problems);
+}

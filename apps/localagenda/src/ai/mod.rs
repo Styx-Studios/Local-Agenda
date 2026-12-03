@@ -144,6 +144,11 @@ impl Ai {
         }
         match Connection::save_all(&app_identity(), std::slice::from_ref(&connection)) {
             Ok(()) => {
+                // A request or a proposal made under the old connection would carry its name.
+                if let Some(running) = self.running.take() {
+                    running.cancelled.store(true, Ordering::Relaxed);
+                }
+                self.proposal = None;
                 self.connection = Some(connection);
                 self.panel.clear();
                 self.connections.saved();
@@ -297,7 +302,7 @@ impl LocalApp {
         });
         match spawned {
             Ok(_) => self.ai.running = Some(Running { rx, cancelled, messages, round }),
-            Err(e) => self.ai.panel.finish(Err(e.to_string())),
+            Err(e) => self.ai.panel.finish(Err(i18n::tr_fmt("The AI request could not start: {error}", &[("error", &e.to_string())]))),
         }
     }
 
@@ -316,7 +321,7 @@ impl LocalApp {
         let result = match running.rx.try_recv() {
             Ok(result) => result,
             Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => Err("the AI worker stopped".into()),
+            Err(TryRecvError::Disconnected) => Err(tl!("The AI request stopped unexpectedly.").to_string()),
         };
         let Some(running) = self.ai.running.take() else { return };
         if running.cancelled.load(Ordering::Relaxed) {
@@ -344,6 +349,11 @@ impl LocalApp {
             messages.push(Msg::User(turn::results_message(&outcome)));
             self.ai_spawn(ctx, messages, round + 1);
             return;
+        }
+        let mut outcome = outcome;
+        if !outcome.reads.is_empty() {
+            // The last round still asked to read: what it wanted to write was not planned.
+            outcome.problems.push(tl!("The AI kept asking to read; ask again, more precisely.").to_string());
         }
         let shown = if prose.is_empty() { tl!("Here is what I propose.").to_string() } else { prose };
         if !outcome.planned.is_empty() || !outcome.problems.is_empty() {

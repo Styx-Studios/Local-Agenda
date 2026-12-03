@@ -48,6 +48,7 @@ pub fn take_notices(app: &mut LocalApp) {
     if let Some(applied) = app.store.last_applied.take() {
         let done = applied.done.to_string();
         match applied.kind {
+            BatchKind::Ai if applied.done == 0 => app.toast(tl!("None of the AI's changes could be applied.").to_string(), None),
             BatchKind::Ai => {
                 let text = i18n::tr_fmt("The AI's changes were applied: {count}", &[("count", done.as_str())]);
                 let undo = (!applied.undo.is_empty()).then(|| Undo::Batch(applied.undo.clone()));
