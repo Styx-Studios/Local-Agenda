@@ -4,7 +4,7 @@
 use craft_icons::ThemeMode;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::{app_with, fixture, harness, shot};
 use crate::app::{LocalApp, Page};
@@ -138,6 +138,45 @@ fn the_gear_opens_settings_where_language_and_theme_change() {
     assert!(matches!(h.state().dialog, Dialog::None));
 }
 
+const BACKGROUND: &str = "Run in the background and start with the system";
+
+fn background_box(h: &Harness<'_, LocalApp>) -> Option<egui::accesskit::Toggled> {
+    h.get_by_role_and_label(Role::CheckBox, BACKGROUND).accesskit_node().toggled()
+}
+
+#[test]
+fn the_background_switch_in_settings_is_the_one_in_reminders() {
+    use crate::remind::autostart::Switch;
+    use egui::accesskit::Toggled;
+    let mut h = ready("suite-background");
+    click_bar(&mut h, GEAR);
+    h.run_steps(3);
+    assert_eq!(background_box(&h), Some(Toggled::False));
+    h.get_by_role_and_label(Role::CheckBox, BACKGROUND).click();
+    h.run_steps(2);
+    assert!(h.state().prefs.background, "the preference is on");
+    assert_eq!(h.state().background, Switch::Record { autostart: true, starts: 1 }, "starting with the system is on, and the agent was started");
+    let file = h.state().prefs_file.clone().unwrap();
+    assert!(Prefs::load_from(&file).background, "saved at once: the agent reads it from the file");
+    h.get_by_label("Close").click();
+    h.run_steps(2);
+
+    h.get_by_label("File").click();
+    h.run();
+    h.get_by_label("Reminders...").click();
+    h.run_steps(3);
+    assert_eq!(background_box(&h), Some(Toggled::True), "Reminders shows the same switch, on");
+    h.get_by_role_and_label(Role::CheckBox, BACKGROUND).click();
+    h.run_steps(2);
+    assert!(!h.state().prefs.background);
+    assert_eq!(h.state().background, Switch::Record { autostart: false, starts: 1 });
+    h.get_by_label("Close").click();
+    h.run_steps(2);
+    click_bar(&mut h, GEAR);
+    h.run_steps(3);
+    assert_eq!(background_box(&h), Some(Toggled::False), "and Settings follows Reminders back");
+}
+
 #[test]
 fn settings_fits_the_smallest_window() {
     let cal = fixture("suite-small");
@@ -146,7 +185,7 @@ fn settings_fits_the_smallest_window() {
     h.state_mut().dialog = Dialog::Settings;
     h.run_steps(3);
     let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, hgt));
-    for label in ["Language", "Theme", "Week starts on Sunday", "Close"] {
+    for label in ["Language", "Theme", "Week starts on Sunday", BACKGROUND, "Close"] {
         let rect = h.get_by_label(label).rect();
         assert!(window.contains_rect(rect), "{label} at {rect:?} leaves the {w}x{hgt} window");
     }

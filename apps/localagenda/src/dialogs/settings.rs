@@ -1,5 +1,5 @@
-//! Settings (the gear in the top bar, File > Settings): the interface language, the theme, and how
-//! the calendar is shown. Every change applies at once and is saved with the preferences.
+//! Settings (the gear in the top bar, File > Settings): the interface language, the theme, how
+//! the calendar is shown, and the background reminders (the same switch as File > Reminders). Every change applies at once and is saved with the preferences.
 
 use craft_icons::ThemeMode;
 
@@ -61,4 +61,6 @@ fn body(app: &mut LocalApp, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     ui.checkbox(&mut app.prefs.week_starts_sunday, tl!("Week starts on Sunday"));
     ui.checkbox(&mut app.prefs.sidebar, tl!("Show the calendar list"));
+    ui.add_space(8.0);
+    super::background::switch(app, ui);
 }

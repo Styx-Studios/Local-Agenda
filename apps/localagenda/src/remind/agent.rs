@@ -7,7 +7,8 @@
 //! - Windows: hands the plan to the system's schedule of toasts; the tray icon opens the window;
 //! - Linux: shows the reminders that fall due, and their snoozes.
 //!
-//! Switching "Run in the background" off in the window makes the agent quit on its next tick.
+//! Switching "Run in the background" off in the window makes the agent quit on its next tick. An
+//! update that replaces the program makes it start the new one and quit ([`super::restart`]).
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -51,10 +52,23 @@ pub fn run() -> i32 {
     }
     i18n::set_language(&prefs.language);
     super::register();
+    let dir = prefs::config_dir();
+    if let Err(e) = super::restart::write_version(&dir, env!("CARGO_PKG_VERSION")) {
+        log::warn!("agent: cannot write its version: {e}");
+    }
+    // A request left from before this agent started is not for it.
+    let _ = super::restart::take_request(&dir);
+    let mut binary = match super::autostart::program() {
+        Ok(program) => Some(super::restart::Binary::new(program)),
+        Err(e) => {
+            log::warn!("agent: cannot find its program, so it will not follow updates: {e}");
+            None
+        }
+    };
 
     let (tx, rx) = channel::<TrayCmd>();
     #[cfg(windows)]
-    let _tray = super::tray::spawn(
+    let tray = super::tray::spawn(
         super::tray::Labels {
             tooltip: tl!("Local Agenda reminders").to_string(),
             open: tl!("Open Local Agenda").to_string(),
@@ -75,6 +89,27 @@ pub fn run() -> i32 {
         let prefs = Prefs::load_from(&prefs::prefs_path());
         if !prefs.background {
             break;
+        }
+        let asked = super::restart::take_request(&dir);
+        if let Some(binary) = binary.as_mut()
+            && (binary.replaced() || asked)
+        {
+            log::info!("agent: restarting from {}", binary.path().display());
+            let _ = lock.unlock();
+            match super::autostart::start_agent_from(binary.path()) {
+                Ok(()) => {
+                    #[cfg(windows)]
+                    drop(tray);
+                    return 0;
+                }
+                Err(e) => {
+                    log::warn!("agent: cannot start the new program, staying: {e}");
+                    if lock.try_lock().is_err() {
+                        return 0;
+                    }
+                    binary.accept();
+                }
+            }
         }
         state.tick(&prefs);
     }

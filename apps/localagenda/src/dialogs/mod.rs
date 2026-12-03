@@ -2,6 +2,7 @@
 //! inside the app window (the body scrolls when it is taller than the screen), and the buttons sit
 //! outside the scroll area so they are always visible.
 
+mod background;
 mod calendar;
 mod confirm;
 mod event;

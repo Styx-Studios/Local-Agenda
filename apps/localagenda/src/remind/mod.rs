@@ -13,6 +13,7 @@ pub mod firing;
 #[cfg(not(windows))]
 pub mod linux;
 pub mod plan;
+pub mod restart;
 pub mod text;
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod toast;

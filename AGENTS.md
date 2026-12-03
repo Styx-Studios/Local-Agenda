@@ -28,7 +28,7 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
 - `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (estado), `frame.rs` (o quadro: painéis,
   `logic`), `shell.rs` (menus, About com update), `suite.rs` (lupa, IA, tema e engrenagem da barra; comandos da paleta Ctrl+K), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
   `status.rs` (aviso com Desfazer), `views/` (agenda, grade dia/semana, mês, tarefas, lixeira, conflitos),
-  `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema e vista; `frame` garante caber na janela com botões sempre visíveis),
+  `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema, vista e o agente em segundo plano; `background` = o interruptor "Run in the background", o mesmo em Settings e em Reminders, que chama `autostart::Switch` (`Record` nos testes: nunca toca o HKCU); `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
   `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
   `subscriptions.rs` (thread própria que atualiza as assinaturas vencidas; `fetch.rs` = a única rede de calendário,

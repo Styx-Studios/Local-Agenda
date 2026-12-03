@@ -9,7 +9,7 @@ const NAME: &str = "Local Agenda reminders";
 const DESKTOP_FILE: &str = "com.localagenda.app-agent.desktop";
 
 /// The program to start: the AppImage when this runs from one (its mount path changes each run).
-fn program() -> Result<PathBuf, String> {
+pub fn program() -> Result<PathBuf, String> {
     if let Some(appimage) = std::env::var_os("APPIMAGE").filter(|v| !v.is_empty()) {
         return Ok(PathBuf::from(appimage));
     }
@@ -30,7 +30,36 @@ pub fn set(on: bool) -> Result<(), String> {
 /// Starts the agent now (it exits at once when one already runs).
 pub fn start_agent() -> Result<(), String> {
     let program = program()?;
+    start_agent_from(&program)
+}
+
+/// Starts `program` as the agent.
+pub fn start_agent_from(program: &std::path::Path) -> Result<(), String> {
     std::process::Command::new(program).arg("--agent").spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// What the window's "Run in the background" switch does to the system. Tests use `Record`: it
+/// keeps what was asked and never touches the registry, the autostart folder or a process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Switch {
+    System,
+    Record { autostart: bool, starts: u32 },
+}
+
+impl Switch {
+    /// Starting with the system on or off; on also starts the agent now.
+    pub fn apply(&mut self, on: bool) -> Result<(), String> {
+        match self {
+            Switch::System => set(on).and_then(|()| if on { start_agent() } else { Ok(()) }),
+            Switch::Record { autostart, starts } => {
+                *autostart = on;
+                if on {
+                    *starts += 1;
+                }
+                Ok(())
+            }
+        }
+    }
 }
 
 #[cfg(windows)]

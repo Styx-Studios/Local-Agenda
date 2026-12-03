@@ -27,21 +27,7 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) -> Outcome {
 }
 
 fn body(app: &mut LocalApp, ui: &mut egui::Ui) {
-    let mut background = app.prefs.background;
-    if ui.checkbox(&mut background, tl!("Run in the background and start with the system")).changed() {
-        set_background(app, background);
-    }
-    let hint = if cfg!(windows) {
-        tl!(
-            "Windows shows the reminders even with Local Agenda closed. In the background, the tray icon also picks up changes made while the window is closed (a sync app)."
-        )
-    } else {
-        tl!("On Linux the reminders are shown by the background agent: leave this on to get them.")
-    };
-    ui.label(egui::RichText::new(hint).small().weak());
-    if app.prefs.background && app.reminder_status.agent_running == Some(false) {
-        ui.label(egui::RichText::new(tl!("The background agent is not running. Switch it off and on to start it.")).small());
-    }
+    super::background::switch(app, ui);
     if app.reminder_status.notifications == Some(false) {
         ui.colored_label(ui.visuals().warn_fg_color, tl!("Notifications from Local Agenda are turned off in the system settings."));
     }
@@ -93,20 +79,6 @@ fn body(app: &mut LocalApp, ui: &mut egui::Ui) {
             test(app, true);
         }
     });
-}
-
-fn set_background(app: &mut LocalApp, on: bool) {
-    app.prefs.background = on;
-    // The agent reads this setting when it starts (and quits when it is off): save it first.
-    app.save_prefs();
-    if !app.reminders_live() {
-        return;
-    }
-    let result = remind::autostart::set(on).and_then(|()| if on { remind::autostart::start_agent() } else { Ok(()) });
-    match result {
-        Ok(()) => app.reminder_status.agent_running = None,
-        Err(e) => app.toast(i18n::tr_fmt("Could not change the background setting: {error}", &[("error", e.as_str())]), None),
-    }
 }
 
 fn test(app: &mut LocalApp, ring: bool) {

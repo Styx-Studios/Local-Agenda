@@ -35,3 +35,7 @@
 	Settings	設定
 	Theme	テーマ
 	Theme: {mode}	テーマ: {mode}
+	Run in the background and start with the system	バックグラウンドで実行し、システムと一緒に起動
+	Windows shows the reminders even with Local Agenda closed. In the background, the tray icon also picks up changes made while the window is closed (a sync app).	Local Agenda を閉じていても Windows がリマインダーを表示します。バックグラウンドでは、ウィンドウを閉じている間の変更 (同期アプリなど) もトレイアイコンが取り込みます。
+	On Linux the reminders are shown by the background agent: leave this on to get them.	Linux ではリマインダーはバックグラウンドのエージェントが表示します。受け取るにはオンのままにしてください。
+	The background agent is not running. Switch it off and on to start it.	バックグラウンドのエージェントが動いていません。オフにしてからオンにすると起動します。

@@ -99,6 +99,8 @@ pub struct LocalApp {
     pub reminders: crate::remind::window::Reminders,
     /// What the Reminders dialog shows about the system, read when it opens.
     pub reminder_status: ReminderStatus,
+    /// What the "Run in the background" switch does to the system (only recorded in tests).
+    pub background: crate::remind::autostart::Switch,
     /// The suite's command palette (Ctrl+K and the search icon).
     pub palette: craft_palette::Palette,
     /// The AI chat and its connection (nothing is read or sent until the user opens it).
@@ -136,8 +138,9 @@ impl LocalApp {
         // Tests never touch the system's notifications, the registry or the autostart.
         let live = prefs_file.is_some() && !cfg!(test);
         if live {
-            crate::remind::window::start(prefs.background);
+            crate::remind::window::start(prefs.background, prefs_file.clone());
         }
+        let background = if live { crate::remind::autostart::Switch::System } else { crate::remind::autostart::Switch::Record { autostart: false, starts: 0 } };
         Self {
             updater: Updater::new(&APP, env!("CARGO_PKG_VERSION")),
             pickers: Pickers::default(),
@@ -164,6 +167,7 @@ impl LocalApp {
             cache: EntryCache::default(),
             reminders: crate::remind::window::Reminders::new(live),
             reminder_status: ReminderStatus::default(),
+            background,
             palette: craft_palette::Palette::default(),
             ai: crate::ai::Ai::default(),
         }
