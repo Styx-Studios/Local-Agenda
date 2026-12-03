@@ -47,8 +47,8 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 
 ## Phase 5: extras
 
-Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
-summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link, BYOK AI.
+Three extras: the read-only mirror into the Android system calendar (opt-in), read-only calendars
+with `.ics` subscription by link, and BYOK AI on the desktop.
 
 - System calendar (Android, since 0.7.0): Settings > System calendar copies the calendars, one way, into the phone's
   calendar, so the calendar widget, the watch, Android Auto and other calendar apps show the events. The
