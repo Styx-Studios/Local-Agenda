@@ -29,7 +29,8 @@ side by side, English, Spanish and Brazilian Portuguese. Folders are read off th
 window gets focus or a sync tool changes them; the window comes back at the size it was closed at. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
 
-The top bar ends with the suite's three controls (since 0.6.0): search opens the command palette (also Ctrl+K),
+The top bar ends with the suite's controls (since 0.6.0): search opens the command palette (also Ctrl+K), the AI
+button opens the AI chat (phase 5),
 the theme button cycles Automatic, Light and Dark, and the gear opens Settings (language, theme, week start, calendar
 list).
 
@@ -47,14 +48,25 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 
 ## Phase 5: extras
 
-Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
-summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link.
+Three extras: the read-only mirror into the Android system calendar (opt-in), read-only calendars
+with `.ics` subscription by link, and BYOK AI on the desktop.
 
-- BYOK AI in the desktop window: the suite's chat panel and connections form. The model uses the MCP
-  server's tools (`localagenda-ops`, shared with the CLI): read tools run at once and go back to the
-  model; write tools become a proposal the user applies or discards. Applied changes are marked with
-  the connection's name and undone in one step. The context is the visible range's events and the
-  open tasks, within a budget.
+- System calendar (Android, since 0.7.0): Settings > System calendar copies the calendars, one way, into the phone's
+  calendar, so the calendar widget, the watch, Android Auto and other calendar apps show the events. The
+  calendar permission is asked only then. Each calendar becomes a read-only system calendar with its name
+  and color, under a "Local Agenda" account that talks to no server; a calendar can be left out. No
+  reminders are copied: the app's own alarms stay the only ones. A repeating event goes in as its
+  occurrences (60 days back to a year ahead, moved forward every 15 minutes), laid out by the same core
+  as the app's views, so every calendar app shows exactly what Local Agenda shows. The copy follows every
+  edit, every change a sync tool makes in a folder, and a calendar app's "refresh". Turning it off
+  removes the account and everything it put there; so does uninstalling the app.
+- BYOK AI (desktop): the AI button at the top right (or "AI chat" in the command palette) opens the suite's
+  chat panel; the connections form keeps the key in the system keychain. The model gets the MCP server's tools
+  (`localagenda-ops`, shared with the CLI) and the visible range's events and open tasks, within a budget. Read
+  tools run at once and go back to the model; write tools become a proposal, one line per change, that the
+  user applies or discards. Applied changes go through the calendar thread like any edit, carry the
+  connection's name in `X-LOCALAGENDA-ORIGEM` and are undone in one step; a change is refused when the item
+  changed after the model read it.
 
 ## Known gaps today
 
@@ -64,6 +76,8 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
   desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user
   service yet), and with "Run in the background" off there are no reminders. Uninstalling does not
   remove the autostart entry: switch it off first.
+- Android system calendar copy: it is read-only (edit in Local Agenda), events carry no link back to the
+  app, and an occurrence further than a year ahead appears once the window reaches it.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's

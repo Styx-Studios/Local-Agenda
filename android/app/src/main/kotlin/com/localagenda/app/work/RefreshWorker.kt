@@ -14,7 +14,8 @@ import kotlinx.coroutines.withContext
 /**
  * Every 15 minutes: read each calendar folder (the parse index stays warm, a broken folder or a lost
  * permission shows up early) and plan the reminders of the next days again, which also mends the
- * alarm chain if anything broke it. It changes nothing in the folders.
+ * alarm chain if anything broke it; the copy in the system calendar (when on) follows the folders
+ * and its window moves forward. It changes nothing in the folders.
  */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {

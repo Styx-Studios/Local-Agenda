@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The calendar sync adapter of the mirror account (mirror/MirrorSyncAdapter): no network, one way. -->
+<sync-adapter xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accountType="@string/mirror_account_type"
+    android:contentAuthority="com.android.calendar"
+    android:supportsUploading="false"
+    android:userVisible="true"
+    android:isAlwaysSyncable="true"
+    android:allowParallelSyncs="false" />
