@@ -59,6 +59,9 @@ pub struct Ai {
     pub panel: ai_ui::ChatPanel,
     system_lang: String,
     context: Option<String>,
+    /// What the context was built from (store generation, range, selection, today), so it is only
+    /// rebuilt when one of them changes, not every frame.
+    context_key: Option<(u64, chrono::NaiveDate, chrono::NaiveDate, Option<usize>, chrono::NaiveDate)>,
     fetching: Option<Receiver<Result<Vec<String>, String>>>,
     running: Option<Running>,
     pub proposal: Option<Proposal>,
@@ -90,6 +93,7 @@ impl Ai {
             panel,
             system_lang: String::new(),
             context: None,
+            context_key: None,
             fetching: None,
             running: None,
             proposal: None,
@@ -227,10 +231,16 @@ impl LocalApp {
             self.ai.panel.set_system(turn::system(i18n::name_of(code)));
             self.ai.system_lang = code.to_string();
         }
+        let (from, to) = self.range();
+        let key = (self.store.generation, from, to, self.selected(), self.today);
+        if self.ai.context_key == Some(key) {
+            return;
+        }
+        self.ai.context_key = Some(key);
         let only = self.selected().and_then(|i| self.store.slots.get(i)).and_then(|s| s.snapshot.as_ref()).map(|s| s.info.id.clone());
         let target = self.target_id();
         let planner = Planner::new(&self.store, self.zone, None);
-        let text = turn::context(&planner, self.today, self.range(), only.as_deref(), target.as_deref());
+        let text = turn::context(&planner, self.today, (from, to), only.as_deref(), target.as_deref());
         if self.ai.context.as_deref() != Some(text.as_str()) {
             let label = tl!("the calendar on screen").to_string();
             let source = ai_ui::ContextSource::new(ai_ui::ContextKind::Custom, label, text.clone(), turn::CONTEXT_BUDGET, ai_ui::Side::Head);
