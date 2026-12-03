@@ -32,7 +32,7 @@ occurrence of a repeating event, import and export from the window, Japanese.
 The top bar ends with the suite's controls (since 0.6.0): search opens the command palette (also Ctrl+K), the AI
 button opens the AI chat (phase 5),
 the theme button cycles Automatic, Light and Dark, and the gear opens Settings (language, theme, week start, calendar
-list).
+list, and the same "Run in the background" switch as File > Reminders, since 0.10.0).
 
 ## Phase 4: desktop reminders (released in 0.5.0)
 
@@ -45,6 +45,9 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
   tray size, dark or light with the taskbar) and re-plans when a sync app changes a calendar.
 - Linux: the agent shows each reminder as a desktop notification (Snooze, Dismiss; critical and with
   the alarm sound for a ringing calendar) and starts from an XDG autostart entry.
+- Updates (since 0.10.0): the agent follows the installed program. When an update (the MSI, a package
+  manager, the AppImage updater) replaces it, the agent starts the new one and quits within half a minute;
+  the window, when it opens, also replaces an older agent, including one from 0.9 or earlier.
 
 ## Phase 5: extras
 
