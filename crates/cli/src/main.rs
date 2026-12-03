@@ -5,9 +5,7 @@
 
 mod args;
 mod commands;
-mod json;
 mod mcp;
-mod ops;
 mod session;
 
 const HELP: &str = "\

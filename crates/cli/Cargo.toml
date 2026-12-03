@@ -19,6 +19,7 @@ path = "src/main.rs"
 craft-mcp = { workspace = true }
 chrono = { workspace = true }
 localagenda-core = { path = "../core" }
+localagenda-ops = { path = "../ops" }
 serde_json = { workspace = true }
 
 [dev-dependencies]

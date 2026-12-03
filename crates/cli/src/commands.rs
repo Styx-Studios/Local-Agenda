@@ -6,8 +6,8 @@ use localagenda_core::{Calendar, When, Zone};
 use serde_json::{Map, Value};
 
 use crate::args::Parsed;
-use crate::ops::{self, Args};
 use crate::session::{self, Session, default_cache};
+use localagenda_ops::{self as ops, Args};
 
 pub fn session(p: &Parsed, default_origin: Option<&str>) -> Result<Session, String> {
     let dirs: Vec<_> = p.values("calendar").iter().map(|d| session::path(d)).collect();

@@ -2901,6 +2901,7 @@ dependencies = [
  "chrono",
  "craft-mcp",
  "localagenda-core",
+ "localagenda-ops",
  "serde_json",
  "tempfile",
 ]
@@ -2916,6 +2917,15 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "localagenda-ops"
+version = "0.6.0"
+dependencies = [
+ "chrono",
+ "localagenda-core",
+ "serde_json",
 ]
 
 [[package]]

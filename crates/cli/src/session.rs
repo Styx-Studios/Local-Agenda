@@ -6,6 +6,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use localagenda_core::{Calendar, Index, Item, Loaded, Zone};
+use localagenda_ops::{Agenda, CalMeta};
 
 pub struct Entry {
     pub cal: Calendar,
@@ -42,7 +43,7 @@ impl Session {
     }
 
     /// Read a calendar through its index when a cache folder is set.
-    pub fn load(&self, e: &Entry) -> Result<Loaded, String> {
+    pub fn load_entry(&self, e: &Entry) -> Result<Loaded, String> {
         let Some(dir) = &self.cache else { return e.cal.load(None).map_err(|x| x.to_string()) };
         let mut hasher = DefaultHasher::new();
         e.canonical.hash(&mut hasher);
@@ -55,57 +56,55 @@ impl Session {
         Ok(loaded)
     }
 
-    /// The calendars a question covers: the named one, or all.
-    pub fn select(&self, name: Option<&str>) -> Result<Vec<&Entry>, String> {
-        match name.filter(|n| !n.is_empty()) {
-            Some(n) => Ok(vec![self.by_name(n)?]),
-            None => Ok(self.entries.iter().collect()),
-        }
-    }
-
-    fn by_name(&self, name: &str) -> Result<&Entry, String> {
-        let lower = name.to_lowercase();
-        let folder = |e: &Entry| e.cal.dir().file_name().map(|n| n.to_string_lossy().to_lowercase());
-        let found = self
-            .entries
-            .iter()
-            .find(|e| e.cal.info().id == name)
-            .or_else(|| self.entries.iter().find(|e| e.cal.info().name.to_lowercase() == lower || folder(e).as_deref() == Some(lower.as_str())));
-        found.ok_or_else(|| format!("no calendar `{name}`; list_calendars shows the ones available"))
-    }
-
     /// The calendar to write to: the named one, or the only one there is. Refuses read-only ones.
     pub fn writable(&self, name: Option<&str>) -> Result<&Entry, String> {
-        let entry = match name.filter(|n| !n.is_empty()) {
-            Some(n) => self.by_name(n)?,
-            None => match self.entries.as_slice() {
-                [only] => only,
-                _ => return Err("several calendars are open: name one in `calendar`".into()),
-            },
-        };
-        self.check_writable(entry)?;
-        Ok(entry)
+        let cal = localagenda_ops::writable(self, name)?;
+        self.entries.get(cal).ok_or_else(|| "no such calendar".to_string())
     }
 
-    pub fn check_writable(&self, e: &Entry) -> Result<(), String> {
-        if e.writable {
-            Ok(())
-        } else {
-            Err(format!("calendar `{}` is read-only for this server (it was not listed with --write)", e.cal.info().name))
-        }
+    fn entry(&self, cal: usize) -> Result<&Entry, String> {
+        self.entries.get(cal).ok_or_else(|| "no such calendar".to_string())
+    }
+}
+
+/// The session writes at once: the CLI and the MCP server have no one to show a change to first.
+impl Agenda for Session {
+    fn zone(&self) -> Zone {
+        self.zone
     }
 
-    /// Find an item by `UID` in the named calendar or in all of them.
-    pub fn find(&self, uid: &str, name: Option<&str>) -> Result<(&Entry, Item), String> {
-        let mut hits = Vec::new();
-        for e in self.select(name)? {
-            hits.extend(self.load(e)?.items.into_iter().filter(|i| i.uid() == uid).map(|i| (e, i)));
-        }
-        match hits.len() {
-            0 => Err(format!("no item with id `{uid}`")),
-            1 => hits.into_iter().next().ok_or_else(|| "no item".to_string()),
-            _ => Err(format!("id `{uid}` exists in several calendars: name one in `calendar`")),
-        }
+    fn origin(&self) -> Option<&str> {
+        self.origin.as_deref()
+    }
+
+    fn calendars(&self) -> Vec<CalMeta> {
+        self.entries
+            .iter()
+            .map(|e| CalMeta {
+                id: e.cal.info().id.clone(),
+                name: e.cal.info().name.clone(),
+                color: e.cal.info().color.clone(),
+                folder: e.cal.dir().display().to_string(),
+                folder_name: e.cal.dir().file_name().map(|n| n.to_string_lossy().into_owned()),
+                writable: e.writable,
+            })
+            .collect()
+    }
+
+    fn load(&self, cal: usize) -> Result<Loaded, String> {
+        self.load_entry(self.entry(cal)?)
+    }
+
+    fn save(&self, cal: usize, item: &Item) -> Result<Item, String> {
+        self.entry(cal)?.cal.save(item).map_err(|x| x.to_string())
+    }
+
+    fn trash(&self, cal: usize, file: &str) -> Result<String, String> {
+        self.entry(cal)?.cal.trash(file).map_err(|x| x.to_string())
+    }
+
+    fn read_only_reason(&self) -> &str {
+        " for this server (it was not listed with --write)"
     }
 }
 

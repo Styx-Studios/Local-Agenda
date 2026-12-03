@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["apps/localagenda", "crates/core", "crates/cli", "xtask"]
+members = ["apps/localagenda", "crates/core", "crates/ops", "crates/cli", "xtask"]
 exclude = ["libs"]
-default-members = ["apps/localagenda", "crates/core", "crates/cli", "xtask"]
+default-members = ["apps/localagenda", "crates/core", "crates/ops", "crates/cli", "xtask"]
 
 [workspace.package]
 version = "0.6.0"

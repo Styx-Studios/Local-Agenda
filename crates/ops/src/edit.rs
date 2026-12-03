@@ -5,7 +5,8 @@ use localagenda_core::recur::expand;
 use localagenda_core::{Event, Reminder, When, Zone};
 use serde_json::Value;
 
-use super::{Args, str_arg, when_arg};
+use crate::Args;
+use crate::args::{str_arg, when_arg};
 
 /// A field that may be set, cleared (`null` or `""`) or left alone (absent).
 pub fn opt_text(a: &Args, key: &str) -> Result<Option<Option<String>>, String> {

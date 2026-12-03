@@ -45,6 +45,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("xtask", Class::Exempt),
     // The calendar engine: no UI, no i18n (UniFFI-ready). Layer 0, not Standalone: it uses craft-atomic.
     ("core", Class::Layer(0)),
+    // The operations agents use (MCP, CLI, the window's AI): JSON arguments over the core, no UI.
+    ("ops", Class::Layer(1)),
     // The command-line tool and MCP server over the core.
     ("cli", Class::Exempt),
 ];
