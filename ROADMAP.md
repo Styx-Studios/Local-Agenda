@@ -17,7 +17,7 @@ release; release notes list what changed.
 Compose interface on the same Rust core (through UniFFI), calendar folders picked with the system
 file picker, one calendar at a time in a side panel, month/week/day/list/tasks views, alarms that
 survive Doze, reboots and time-zone changes, and a "reminder health" screen (exact alarms,
-notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start setting).
+notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start setting). English, Brazilian Portuguese and Spanish (Spanish since 0.6.0).
 
 ## Phase 3: desktop (Windows, Linux; released in 0.4.1)
 
@@ -28,6 +28,10 @@ bottom edge to resize it), tasks grouped by due date, trash with undo (the butto
 side by side, English, Spanish and Brazilian Portuguese. Folders are read off the UI thread and re-read when the
 window gets focus or a sync tool changes them; the window comes back at the size it was closed at. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
+
+The top bar ends with the suite's three controls (since 0.6.0): search opens the command palette (also Ctrl+K),
+the theme button cycles Automatic, Light and Dark, and the gear opens Settings (language, theme, week start, calendar
+list).
 
 ## Phase 4: desktop reminders (released in 0.5.0)
 

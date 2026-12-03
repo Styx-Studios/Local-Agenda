@@ -99,7 +99,8 @@ private fun OccurrenceRow(vm: AgendaViewModel, s: MainState, o: Occ, isToday: Bo
     val title = o.rec.title.ifBlank { stringResource(R.string.no_title) }
     val summary = "$title, ${occurrenceTime(o.rec, zone, locale)}"
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).alpha(if (past) 0.7f else 1f), verticalAlignment = Alignment.Top) {
-        Column(Modifier.width(72.dp).padding(top = 10.dp, end = 10.dp), horizontalAlignment = Alignment.End) {
+        // Wide enough for a 12-hour time with its marker ("11:00 a. m." in Spanish).
+        Column(Modifier.width(86.dp).padding(top = 10.dp, end = 10.dp), horizontalAlignment = Alignment.End) {
             if (o.rec.allDay) {
                 Text(stringResource(R.string.all_day), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
             } else {

@@ -23,6 +23,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.localagenda.app.alarm.Health
 import com.localagenda.app.alarm.Notifier
+import com.localagenda.app.logic.readCapped
 import com.localagenda.app.ui.AgendaApp
 import com.localagenda.app.ui.Pickers
 import com.localagenda.app.work.RefreshWorker
@@ -172,7 +173,7 @@ class MainActivity : AppCompatActivity() {
     private fun readText(uri: Uri): String {
         val input = contentResolver.openInputStream(uri) ?: throw IOException("cannot open $uri")
         input.use {
-            val bytes = it.readNBytes(MAX_ICS_BYTES + 1)
+            val bytes = readCapped(it, MAX_ICS_BYTES)
             if (bytes.size > MAX_ICS_BYTES) throw IOException("the file is too big for a calendar")
             return String(bytes, Charsets.UTF_8)
         }

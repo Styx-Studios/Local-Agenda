@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Default language (English). Portuguese lives in values-pt-rBR. -->
+    <!-- Default language (English). Portuguese lives in values-pt-rBR, Spanish in values-es. -->
     <string name="app_name">Local Agenda</string>
 
     <!-- Common -->
@@ -164,8 +164,9 @@
     <string name="language">Language</string>
     <string name="theme">Theme</string>
     <string name="follow_system">Follow the system</string>
-    <string name="lang_en">English</string>
-    <string name="lang_pt_br">Português (Brasil)</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="lang_pt_br" translatable="false">Português (Brasil)</string>
+    <string name="lang_es" translatable="false">Español</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="about">About</string>

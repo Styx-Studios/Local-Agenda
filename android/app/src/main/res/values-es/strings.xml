@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spanish, neutral across Spain and Latin America (the same choice as the desktop catalog). -->
+    <string name="app_name">Local Agenda</string>
+
+    <!-- Common -->
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="add">Añadir</string>
+    <string name="remove">Quitar</string>
+    <string name="delete">Eliminar</string>
+    <string name="close">Cerrar</string>
+    <string name="back">Atrás</string>
+    <string name="more">Más</string>
+    <string name="undo">Deshacer</string>
+    <string name="restore">Restaurar</string>
+    <string name="share">Compartir</string>
+    <string name="name">Nombre</string>
+    <string name="custom">Personalizado</string>
+    <string name="no_title">(sin título)</string>
+    <string name="all_day">Todo el día</string>
+    <string name="today">Hoy</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+
+    <!-- Calendars and the side panel -->
+    <string name="calendars">Calendarios</string>
+    <string name="calendar">Calendario</string>
+    <string name="all_calendars">Todos los calendarios</string>
+    <string name="add_calendar">Añadir calendario</string>
+    <string name="add_calendar_text">Abre una carpeta que ya tenga un calendario (una carpeta de archivos .ics) o crea un calendario nuevo dentro de la carpeta que elijas.</string>
+    <string name="pick_folder">Elegir la carpeta de un calendario</string>
+    <string name="create_calendar">Crear un calendario nuevo</string>
+    <string name="new_calendar">Calendario nuevo</string>
+    <string name="new_calendar_hint">Se crea una carpeta con este nombre dentro de la carpeta que elijas a continuación.</string>
+    <string name="choose_folder">Elegir carpeta</string>
+    <string name="no_folder_hint">Elige la carpeta de un calendario (una carpeta de archivos .ics). Puede estar donde tu herramienta de sincronización la lleve.</string>
+    <string name="rename_recolor">Cambiar nombre o color</string>
+    <string name="remove_calendar">Quitar de la lista</string>
+    <string name="remove_calendar_text">\"%1$s\" sale de la lista. Sus archivos no se eliminan.</string>
+    <string name="pick_again">Elegir la carpeta de nuevo</string>
+    <string name="calendar_unavailable">No disponible: %1$s</string>
+    <string name="error_no_permission">se perdió el acceso a la carpeta</string>
+    <string name="conflicts">Conflictos</string>
+    <string name="conflicts_title">Resolver conflictos</string>
+    <string name="warnings_count">No se pudieron leer %1$d archivo(s)</string>
+    <string name="conflicts_count">%1$d elemento(s) con copias en conflicto</string>
+
+    <!-- Views -->
+    <string name="tab_calendar">Calendario</string>
+    <string name="tab_tasks">Tareas</string>
+    <string name="view_agenda">Agenda</string>
+    <string name="view_day">Día</string>
+    <string name="view_three_day">3 días</string>
+    <string name="view_week">Semana</string>
+    <string name="view_month">Mes</string>
+    <string name="empty_agenda">Nada en los próximos 30 días.</string>
+    <string name="note_truncated">Demasiadas repeticiones: la lista se cortó.</string>
+    <string name="created_by">Creado por %1$s</string>
+
+    <!-- Event editor -->
+    <string name="new_event">Evento nuevo</string>
+    <string name="edit_event">Editar evento</string>
+    <string name="title">Título</string>
+    <string name="starts">Empieza</string>
+    <string name="ends">Termina</string>
+    <string name="location">Lugar</string>
+    <string name="notes">Notas</string>
+    <string name="problem_end_before_start">El final es anterior al inicio.</string>
+    <string name="series_note">Este evento se repite: un cambio afecta a toda la serie (aún no se puede cambiar una sola repetición).</string>
+    <string name="reminders">Recordatorios</string>
+    <string name="add_reminder">Añadir recordatorio</string>
+    <string name="reminder_at_start">Al empezar</string>
+    <string name="unit_min">min</string>
+    <string name="unit_hour">h</string>
+    <string name="unit_day">d</string>
+    <string name="unit_week">sem</string>
+    <plurals name="reminder_before_minutes">
+        <item quantity="one">%d minuto antes</item>
+        <item quantity="many">%d minutos antes</item>
+        <item quantity="other">%d minutos antes</item>
+    </plurals>
+    <plurals name="reminder_before_hours">
+        <item quantity="one">%d hora antes</item>
+        <item quantity="many">%d horas antes</item>
+        <item quantity="other">%d horas antes</item>
+    </plurals>
+    <plurals name="reminder_before_days">
+        <item quantity="one">%d día antes</item>
+        <item quantity="many">%d días antes</item>
+        <item quantity="other">%d días antes</item>
+    </plurals>
+    <plurals name="reminder_before_weeks">
+        <item quantity="one">%d semana antes</item>
+        <item quantity="many">%d semanas antes</item>
+        <item quantity="other">%d semanas antes</item>
+    </plurals>
+    <plurals name="reminder_after_minutes">
+        <item quantity="one">%d minuto después</item>
+        <item quantity="many">%d minutos después</item>
+        <item quantity="other">%d minutos después</item>
+    </plurals>
+    <plurals name="reminder_after_hours">
+        <item quantity="one">%d hora después</item>
+        <item quantity="many">%d horas después</item>
+        <item quantity="other">%d horas después</item>
+    </plurals>
+    <plurals name="reminder_after_days">
+        <item quantity="one">%d día después</item>
+        <item quantity="many">%d días después</item>
+        <item quantity="other">%d días después</item>
+    </plurals>
+    <plurals name="reminder_after_weeks">
+        <item quantity="one">%d semana después</item>
+        <item quantity="many">%d semanas después</item>
+        <item quantity="other">%d semanas después</item>
+    </plurals>
+    <string name="repeat">Repetir</string>
+    <string name="rec_none">No se repite</string>
+    <string name="rec_daily">Cada día</string>
+    <string name="rec_weekly">Cada semana</string>
+    <string name="rec_monthly">Cada mes</string>
+    <string name="rec_yearly">Cada año</string>
+    <string name="rec_custom">Personalizado</string>
+    <string name="rec_custom_kept">Una repetición personalizada se conserva tal cual. Elige otra opción para reemplazarla.</string>
+    <string name="rec_end_never">No termina</string>
+    <string name="rec_end_until">Hasta</string>
+    <string name="rec_end_count">Veces</string>
+    <string name="rec_times">Número de veces</string>
+
+    <!-- Tasks -->
+    <string name="new_task">Tarea nueva</string>
+    <string name="edit_task">Editar tarea</string>
+    <string name="tasks_for">Tareas · %1$s</string>
+    <string name="show_completed">Mostrar completadas</string>
+    <string name="empty_tasks">Toca + para añadir una.</string>
+    <string name="task_done">Hecha</string>
+    <string name="due">Vence</string>
+    <string name="due_on">Vence %1$s</string>
+    <string name="add_due_date">Añadir fecha de vencimiento</string>
+    <string name="remove_due_date">Quitar fecha</string>
+    <string name="add_time">Añadir hora</string>
+    <string name="remove_time">Quitar hora</string>
+
+    <!-- Trash -->
+    <string name="trash">Papelera</string>
+    <string name="trash_of">Papelera · %1$s</string>
+    <string name="trash_empty">La papelera está vacía.</string>
+    <string name="empty_trash">Vaciar la papelera</string>
+    <string name="empty_trash_text">Todo lo que hay en la papelera se elimina para siempre. No se puede deshacer.</string>
+    <string name="empty_trash_confirm">Eliminar para siempre</string>
+
+    <!-- Conflicts -->
+    <string name="conflicts_of">Conflictos · %1$s</string>
+    <string name="conflicts_none">Sin conflictos.</string>
+    <string name="conflict_syncthing">Copias hechas por Syncthing</string>
+    <string name="conflict_onedrive">Copias hechas por OneDrive</string>
+    <string name="conflict_generic">Copias del mismo archivo</string>
+    <string name="conflict_same_uid">Dos archivos con el mismo elemento</string>
+    <string name="keep_this">Quedarse con esta</string>
+    <string name="suggested">Sugerida</string>
+    <string name="modified_at">Modificado: %1$s</string>
+    <string name="source_file">Archivo: %1$s</string>
+
+    <!-- Import -->
+    <string name="import_title">Importar en</string>
+    <string name="import_hint">Elige el calendario que recibe los eventos y tareas de este archivo .ics. Lo que ya está se deja como está.</string>
+
+    <!-- Settings -->
+    <string name="settings">Configuración</string>
+    <string name="language">Idioma</string>
+    <string name="theme">Tema</string>
+    <string name="follow_system">Seguir el sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="about">Acerca de</string>
+    <string name="version">Versión %1$s</string>
+
+    <!-- Messages -->
+    <string name="msg_error">Algo salió mal: %1$s</string>
+    <string name="msg_deleted">\"%1$s\" se movió a la papelera</string>
+    <string name="msg_imported">%1$d añadidos, %2$d ya estaban</string>
+    <string name="msg_no_calendar">Añade un calendario primero.</string>
+    <string name="msg_not_found">Ese elemento ya no está en la carpeta.</string>
+    <string name="msg_calendar_unavailable">El calendario no está disponible.</string>
+
+    <!-- Reminders and alarms -->
+    <string name="channel_alarm">Alarmas</string>
+    <string name="channel_alarm_desc">Recordatorios del calendario que suenan como una alarma</string>
+    <string name="channel_reminders">Recordatorios</string>
+    <string name="channel_reminders_desc">Notificaciones de eventos y tareas</string>
+    <string name="test_alarm_title">Alarma de prueba</string>
+    <string name="test_reminder_title">Recordatorio de prueba</string>
+    <string name="snooze_10">Posponer 10 min</string>
+    <string name="stop">Detener</string>
+    <string name="dismiss">Descartar</string>
+    <string name="notif_all_day">%1$s (todo el día)</string>
+    <string name="notif_text">%1$s · %2$s</string>
+
+    <!-- Reminder health -->
+    <string name="health_title">Salud de los recordatorios</string>
+    <string name="health_open">Salud de los recordatorios</string>
+    <string name="health_open_hint">Comprueba que los recordatorios y las alarmas te lleguen</string>
+    <string name="health_banner">Puede que los recordatorios no te lleguen: %1$s</string>
+    <string name="health_banner_fix">Revisar</string>
+    <string name="health_all_good">Todo lo que necesitan los recordatorios está activado.</string>
+    <string name="health_fix">Arreglar</string>
+    <string name="health_on">Activado</string>
+    <string name="health_off">Desactivado</string>
+    <string name="health_exact">Alarmas exactas</string>
+    <string name="health_exact_desc">Sin esto, los recordatorios pueden llegar unos minutos tarde.</string>
+    <string name="health_notifications">Notificaciones</string>
+    <string name="health_notifications_desc">Sin esto no se puede mostrar nada.</string>
+    <string name="health_battery">Batería: sin restricciones</string>
+    <string name="health_battery_desc">Algunos teléfonos detienen las apps en segundo plano y pierden alarmas; sin restricciones lo evita.</string>
+    <string name="health_fullscreen">Alarma a pantalla completa</string>
+    <string name="health_fullscreen_desc">Permite que una alarma que suena ocupe la pantalla con el teléfono bloqueado.</string>
+    <string name="health_dnd">Alarmas en No molestar</string>
+    <string name="health_dnd_desc">Permite que el canal de alarmas ignore No molestar.</string>
+    <string name="health_xiaomi_title">Xiaomi, Redmi y POCO</string>
+    <string name="health_xiaomi_hint">HyperOS y MIUI detienen las apps sin permiso de inicio automático y pueden perder alarmas y el aviso de reinicio. Permite el inicio automático y pon la batería en Sin restricciones.</string>
+    <string name="health_xiaomi_autostart">Inicio automático</string>
+    <string name="health_xiaomi_battery">Batería: Sin restricciones</string>
+    <string name="health_ring_title">Sonar como alarma</string>
+    <string name="health_ring_desc">Los calendarios activados suenan con sonido y pantalla completa hasta que los detengas o pospongas; los demás solo notifican. Se guarda en este teléfono.</string>
+    <string name="health_tests">Pruebas</string>
+    <string name="health_test_alarm">Alarma de prueba en 1 minuto</string>
+    <string name="health_test_reminder">Recordatorio de prueba en 1 minuto</string>
+    <string name="health_test_scheduled">Llega en un minuto. Puedes salir de la app.</string>
+    <string name="health_late_title">Recordatorios atrasados</string>
+    <string name="health_late_none">Ningún recordatorio llegó tarde.</string>
+    <string name="health_late_item">%1$s: debía %2$s, llegó %3$s</string>
+    <string name="health_late_clear">Borrar la lista</string>
+    <string name="health_problem_exact">las alarmas exactas están desactivadas</string>
+    <string name="health_problem_notifications">las notificaciones están desactivadas</string>
+
+    <!-- UI polish -->
+    <string name="view_switch">Cambiar vista</string>
+    <string name="empty_title">Nada programado</string>
+    <string name="empty_tasks_title">Sin tareas</string>
+    <string name="tasks_overdue">Vencidas</string>
+    <string name="tasks_upcoming">Próximas</string>
+    <string name="tasks_no_date">Sin fecha</string>
+    <string name="discard_title">¿Descartar los cambios?</string>
+    <string name="discard_text">Tus cambios no se guardaron y se perderán.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Seguir editando</string>
+    <string name="drawer_tagline">Tus calendarios, en tus carpetas</string>
+    <string name="msg_task_done">\"%1$s\" completada</string>
+
+    <!-- In-app updater -->
+    <string name="updates_title">Actualizaciones</string>
+    <string name="updates_switch">Buscar actualizaciones</string>
+    <string name="updates_switch_hint">Desactivado por defecto. Si lo activas, la app pide a GitHub (Styx-Studios/Local-Agenda) la última versión, como mucho una vez al día. Nada más sale del teléfono.</string>
+    <string name="updates_idle">Aún no se ha comprobado.</string>
+    <string name="updates_checking">Comprobando…</string>
+    <string name="updates_up_to_date">Tienes la última versión.</string>
+    <string name="updates_available">La versión %1$s está disponible.</string>
+    <string name="updates_downloading">Descargando y verificando…</string>
+    <string name="updates_installing">Pasándola al instalador del sistema…</string>
+    <string name="updates_needs_permission">Permite que esta app instale actualizaciones en la pantalla del sistema que se abrió y vuelve a tocar Instalar.</string>
+    <string name="updates_install">Descargar e instalar</string>
+    <string name="updates_check_now">Comprobar ahora</string>
+    <string name="update_error_network">No se pudo conectar con GitHub.</string>
+    <string name="update_error_http">GitHub respondió con un error.</string>
+    <string name="update_error_too_large">La actualización es más grande de lo esperado.</string>
+    <string name="update_error_digest">La descarga no coincidía con su suma de comprobación publicada; se descartó.</string>
+    <string name="update_error_storage">No hay espacio suficiente para descargar la actualización.</string>
+    <string name="update_error_install">El sistema no pudo instalar la actualización.</string>
+    <string name="update_failed_notice">La actualización falló: %1$s</string>
+    <string name="tomorrow">Mañana</string>
+    <string name="widget_title">Próximos</string>
+    <string name="widget_description">Hoy y mañana, del calendario que estás viendo</string>
+    <string name="widget_section">Pantalla de inicio</string>
+    <string name="widget_add">Añadir el widget \"Próximos\"</string>
+</resources>

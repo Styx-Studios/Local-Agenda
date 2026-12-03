@@ -77,6 +77,7 @@ fun SettingsScreen(vm: AgendaViewModel) {
     val language = when {
         tags.isEmpty() -> ""
         tags.startsWith("pt") -> "pt-BR"
+        tags.startsWith("es") -> "es"
         else -> "en"
     }
     Scaffold(
@@ -92,6 +93,7 @@ fun SettingsScreen(vm: AgendaViewModel) {
             Choice(stringResource(R.string.follow_system), language == "") { AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()) }
             Choice(stringResource(R.string.lang_en), language == "en") { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) }
             Choice(stringResource(R.string.lang_pt_br), language == "pt-BR") { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("pt-BR")) }
+            Choice(stringResource(R.string.lang_es), language == "es") { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es")) }
             SectionTitle(stringResource(R.string.theme))
             Choice(stringResource(R.string.follow_system), state.theme == "system") { vm.setTheme("system") }
             Choice(stringResource(R.string.theme_light), state.theme == "light") { vm.setTheme("light") }
