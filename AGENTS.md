@@ -36,7 +36,9 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
   `prefs.rs` (JSON da lista de pastas, do idioma, do tema, da vista, do tamanho da janela, dos calendários que tocam e do
   agente ligado, em `%APPDATA%\localagenda`), `remind/` (fase 4: `plan` = regras do planejador do Android,
   `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
-  `agent.lock` e tique de 15 s, `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =
+  `agent.lock` e tique de 15 s, `restart` = o agente segue as atualizações (programa trocado no disco → relança o
+  novo e sai; `agent.version` ao lado da trava; a janela pede `agent.restart` a um agente mais velho e para o da 0.9, que
+  não escreve versão, desligando o segundo plano por um tique), `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =
   replanejar ao mudar e entregar numa thread; `unsafe` só no `tray`), `i18n.rs`, `i18n_guard.rs`,
   `ai/` (IA BYOK: `mod` = estado, envio, rodadas de leitura e Aplicar; `turn` = prompt com as ferramentas do MCP, contexto da
   faixa visível, leitura de `tool_calls`; `planner` = `Agenda` do `localagenda-ops` sobre as leituras da janela, que
