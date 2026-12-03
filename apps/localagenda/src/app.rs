@@ -101,6 +101,8 @@ pub struct LocalApp {
     pub reminder_status: ReminderStatus,
     /// What the "Run in the background" switch does to the system (only recorded in tests).
     pub background: crate::remind::autostart::Switch,
+    /// An agent from 0.9 or older being stopped: while set, the file says the background is off.
+    pub old_agent: Option<crate::remind::restart::OldAgent>,
     /// The suite's command palette (Ctrl+K and the search icon).
     pub palette: craft_palette::Palette,
     /// The AI chat and its connection (nothing is read or sent until the user opens it).
@@ -137,9 +139,8 @@ impl LocalApp {
         let window = prefs.window.unwrap_or(WindowSize::FIRST);
         // Tests never touch the system's notifications, the registry or the autostart.
         let live = prefs_file.is_some() && !cfg!(test);
-        if live {
-            crate::remind::window::start(prefs.background, prefs_file.clone());
-        }
+        let old_agent = (live && crate::remind::window::start(prefs.background))
+            .then(|| crate::remind::restart::OldAgent::new(std::time::Instant::now(), Box::new(crate::remind::agent_running)));
         let background =
             if live { crate::remind::autostart::Switch::System } else { crate::remind::autostart::Switch::Record { autostart: false, starts: 0 } };
         Self {
@@ -169,6 +170,7 @@ impl LocalApp {
             reminders: crate::remind::window::Reminders::new(live),
             reminder_status: ReminderStatus::default(),
             background,
+            old_agent,
             palette: craft_palette::Palette::default(),
             ai: crate::ai::Ai::default(),
         }
@@ -283,14 +285,43 @@ impl LocalApp {
 
     /// Saves the preferences when they changed.
     pub fn save_prefs(&mut self) {
-        if self.prefs == self.saved {
+        let disk = self.prefs_on_disk();
+        if disk == self.saved {
             return;
         }
         if let Some(file) = &self.prefs_file
-            && let Err(e) = self.prefs.save_to(file)
+            && let Err(e) = disk.save_to(file)
         {
             log::warn!("preferences not saved ({}): {e}", file.display());
         }
-        self.saved = self.prefs.clone();
+        self.saved = disk;
+    }
+
+    /// The preferences as the file gets them: the background reads off while an old agent is being
+    /// stopped (it quits only on that), whatever the window shows.
+    fn prefs_on_disk(&self) -> Prefs {
+        let mut disk = self.prefs.clone();
+        if self.old_agent.is_some() {
+            disk.background = false;
+        }
+        disk
+    }
+
+    /// Call every frame, before saving the preferences: ends the stop of an old agent once it has
+    /// gone (or had its time, or the window is closing) and, with the background on, starts this
+    /// version's agent in its place.
+    pub fn step_old_agent(&mut self, closing: bool) {
+        let Some(old) = &mut self.old_agent else { return };
+        if !closing && !old.over(std::time::Instant::now()) {
+            return;
+        }
+        self.old_agent = None;
+        if self.prefs.background && !closing {
+            // The file must say on before the new agent reads it.
+            self.save_prefs();
+            if let Err(e) = self.background.apply(true) {
+                log::warn!("reminders: cannot start the agent: {e}");
+            }
+        }
     }
 }

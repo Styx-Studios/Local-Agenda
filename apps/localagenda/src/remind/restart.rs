@@ -8,10 +8,11 @@
 //! - the agent writes its version next to its lock, and the window, when it opens with the
 //!   background on, asks an older agent to restart ([`at_start`], [`request_restart`]). An agent
 //!   from before this (0.9 and older) writes no version and knows no request: the window stops it
-//!   the one way it understands, the background preference switched off for a moment.
+//!   the one way it understands, the background preference reading off in the file until it has
+//!   gone ([`OldAgent`]; the window's own value is untouched, and is written back when it ends).
 
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 /// The running agent's version, next to its lock.
 pub const VERSION_FILE: &str = "agent.version";
@@ -72,9 +73,12 @@ impl Binary {
     }
 
     /// Takes the file as it is now as the one started from (a restart that could not start).
+    /// A program that cannot be read keeps the old stamp (it may come back).
     pub fn accept(&mut self) {
-        self.start = Stamp::of(&self.path);
-        self.seen = self.start;
+        if let Some(now) = Stamp::of(&self.path) {
+            self.start = Some(now);
+            self.seen = Some(now);
+        }
     }
 }
 
@@ -88,14 +92,26 @@ pub fn agent_version(dir: &Path) -> Option<String> {
     std::fs::read_to_string(dir.join(VERSION_FILE)).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-/// Asks the running agent to restart from its program.
-pub fn request_restart(dir: &Path) -> Result<(), String> {
-    std::fs::write(dir.join(RESTART_FILE), "").map_err(|e| e.to_string())
+/// Asks the running agent to restart from `program` (the window's: an update may have put it
+/// somewhere else, an AppImage under a new name).
+pub fn request_restart(dir: &Path, program: &Path) -> Result<(), String> {
+    std::fs::write(dir.join(RESTART_FILE), program.to_string_lossy().as_bytes()).map_err(|e| e.to_string())
 }
 
-/// Whether a restart was asked; the request is used up.
-pub fn take_request(dir: &Path) -> bool {
-    std::fs::remove_file(dir.join(RESTART_FILE)).is_ok()
+/// A restart asked by the window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    /// The program to start, when the window named one that exists.
+    pub program: Option<PathBuf>,
+}
+
+/// The restart asked, if any; the request is used up.
+pub fn take_request(dir: &Path) -> Option<Request> {
+    let file = dir.join(RESTART_FILE);
+    let text = std::fs::read_to_string(&file).ok()?;
+    std::fs::remove_file(&file).ok()?;
+    let program = Some(PathBuf::from(text.trim())).filter(|p| !p.as_os_str().is_empty() && p.is_file());
+    Some(Request { program })
 }
 
 /// What the window does about the agent when it opens.
@@ -131,11 +147,36 @@ fn older(a: &str, b: &str) -> bool {
     parse(a) < parse(b)
 }
 
-/// Switches the background preference in the file at `prefs_file` (the old agents' only stop).
-pub fn set_background_in(prefs_file: &Path, on: bool) -> Result<(), String> {
-    let mut prefs = crate::prefs::Prefs::load_from(prefs_file);
-    prefs.background = on;
-    prefs.save_to(prefs_file).map_err(|e| e.to_string())
+/// How long an old agent gets to read the switch (it looks every 15 s).
+const OLD_AGENT_WAIT: Duration = Duration::from_secs(45);
+/// How often the window looks whether it has gone.
+const OLD_AGENT_LOOK: Duration = Duration::from_secs(1);
+
+/// An agent from 0.9 or older being stopped by the window: while this lasts, the preferences file
+/// says the background is off.
+pub struct OldAgent {
+    until: Instant,
+    next_look: Instant,
+    running: Box<dyn Fn() -> bool>,
+}
+
+impl OldAgent {
+    /// From `now`, asking `running` whether the agent still holds its lock.
+    pub fn new(now: Instant, running: Box<dyn Fn() -> bool>) -> OldAgent {
+        OldAgent { until: now + OLD_AGENT_WAIT, next_look: now, running }
+    }
+
+    /// Whether the wait is over: the agent has gone, or it had its time.
+    pub fn over(&mut self, now: Instant) -> bool {
+        if now >= self.until {
+            return true;
+        }
+        if now < self.next_look {
+            return false;
+        }
+        self.next_look = now + OLD_AGENT_LOOK;
+        !(self.running)()
+    }
 }
 
 #[cfg(test)]
@@ -197,10 +238,14 @@ mod tests {
         assert_eq!(agent_version(&dir), None);
         write_version(&dir, "0.10.0").unwrap();
         assert_eq!(agent_version(&dir).as_deref(), Some("0.10.0"));
-        assert!(!take_request(&dir));
-        request_restart(&dir).unwrap();
-        assert!(take_request(&dir));
-        assert!(!take_request(&dir), "a request is used once");
+        assert_eq!(take_request(&dir), None);
+        let program = dir.join("localagenda.exe");
+        std::fs::write(&program, b"exe").unwrap();
+        request_restart(&dir, &program).unwrap();
+        assert_eq!(take_request(&dir), Some(Request { program: Some(program) }));
+        assert_eq!(take_request(&dir), None, "a request is used once");
+        request_restart(&dir, &dir.join("gone.AppImage")).unwrap();
+        assert_eq!(take_request(&dir), Some(Request { program: None }), "a program that is not there is not named");
     }
 
     #[test]
@@ -215,16 +260,33 @@ mod tests {
     }
 
     #[test]
-    fn the_old_agents_stop_switches_only_the_background() {
-        let dir = tempdir("restart-prefs");
-        let file = dir.join("prefs.json");
-        let prefs = crate::prefs::Prefs { background: true, language: "pt-br".into(), ..Default::default() };
-        prefs.save_to(&file).unwrap();
-        set_background_in(&file, false).unwrap();
-        let read = crate::prefs::Prefs::load_from(&file);
-        assert!(!read.background);
-        assert_eq!(read.language, "pt-br");
-        set_background_in(&file, true).unwrap();
-        assert!(crate::prefs::Prefs::load_from(&file).background);
+    fn the_old_agent_is_waited_for_until_it_goes_or_its_time_is_up() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let running = Arc::new(AtomicBool::new(true));
+        let probe = running.clone();
+        let t0 = Instant::now();
+        let mut old = OldAgent::new(t0, Box::new(move || probe.load(Ordering::Relaxed)));
+        assert!(!old.over(t0), "still there");
+        running.store(false, Ordering::Relaxed);
+        assert!(!old.over(t0 + Duration::from_millis(500)), "looked a moment ago");
+        assert!(old.over(t0 + Duration::from_secs(1)), "gone");
+        running.store(true, Ordering::Relaxed);
+        let mut stubborn = OldAgent::new(t0, Box::new(|| true));
+        assert!(!stubborn.over(t0 + Duration::from_secs(30)));
+        assert!(stubborn.over(t0 + OLD_AGENT_WAIT), "it had its time");
+    }
+
+    #[test]
+    fn a_restart_that_could_not_start_keeps_watching_a_missing_program() {
+        let dir = tempdir("restart-missing");
+        let exe = dir.join("localagenda");
+        std::fs::write(&exe, b"old").unwrap();
+        let mut binary = Binary::new(exe.clone());
+        std::fs::remove_file(&exe).unwrap();
+        binary.accept();
+        std::fs::write(&exe, b"newer build").unwrap();
+        assert!(!binary.replaced());
+        assert!(binary.replaced(), "the program that came back is still followed");
     }
 }

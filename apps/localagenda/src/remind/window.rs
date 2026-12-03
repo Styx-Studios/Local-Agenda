@@ -27,15 +27,17 @@ struct Key {
 
 /// At the window's start: registers the notification identity and, when the agent should run,
 /// makes sure the one running is this version: it starts one when none runs (it was stopped from
-/// the tray), and replaces an older one (an update installed while it ran). On a thread: it never
-/// delays the window.
-pub fn start(background: bool, prefs_file: Option<PathBuf>) {
+/// the tray), and asks an older one to restart (an update installed while it ran). True when an
+/// agent from 0.9 or older runs: only the window can stop it ([`super::restart::OldAgent`]). The
+/// slow part runs on a thread: it never delays the window.
+pub fn start(background: bool) -> bool {
+    let dir = crate::prefs::config_dir();
+    let agent = restart::agent_version(&dir);
+    let action = restart::at_start(background, super::agent_running(), agent.as_deref(), env!("CARGO_PKG_VERSION"));
     let spawned = std::thread::Builder::new().name("reminders-start".into()).spawn(move || {
         super::register();
-        let dir = crate::prefs::config_dir();
-        let agent = restart::agent_version(&dir);
-        match restart::at_start(background, super::agent_running(), agent.as_deref(), env!("CARGO_PKG_VERSION")) {
-            AtStart::Nothing => {}
+        match action {
+            AtStart::Nothing | AtStart::StopOld => {}
             AtStart::Start => {
                 if let Err(e) = super::autostart::start_agent() {
                     log::warn!("reminders: cannot start the agent: {e}");
@@ -43,13 +45,9 @@ pub fn start(background: bool, prefs_file: Option<PathBuf>) {
             }
             AtStart::Restart => {
                 log::info!("reminders: the agent runs {} — asking it to restart", agent.as_deref().unwrap_or("?"));
-                if let Err(e) = restart::request_restart(&dir) {
+                let asked = super::autostart::program().and_then(|program| restart::request_restart(&dir, &program));
+                if let Err(e) = asked {
                     log::warn!("reminders: cannot ask the agent to restart: {e}");
-                }
-            }
-            AtStart::StopOld => {
-                if let Some(file) = prefs_file {
-                    stop_old_agent(&file);
                 }
             }
         }
@@ -57,30 +55,7 @@ pub fn start(background: bool, prefs_file: Option<PathBuf>) {
     if let Err(e) = spawned {
         log::warn!("reminders: {e}");
     }
-}
-
-/// How long an old agent gets to see the switch (it looks every 15 s).
-const OLD_AGENT_WAIT: Duration = Duration::from_secs(45);
-
-/// Stops an agent from before the version file (0.9 and older), which only quits when the
-/// background preference is off, and starts this version's in its place.
-fn stop_old_agent(prefs_file: &std::path::Path) {
-    log::info!("reminders: an agent from an older version runs — replacing it");
-    if let Err(e) = restart::set_background_in(prefs_file, false) {
-        log::warn!("reminders: cannot stop the old agent: {e}");
-        return;
-    }
-    let deadline = Instant::now() + OLD_AGENT_WAIT;
-    while super::agent_running() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(500));
-    }
-    if let Err(e) = restart::set_background_in(prefs_file, true) {
-        log::warn!("reminders: cannot switch the background back on: {e}");
-        return;
-    }
-    if let Err(e) = super::autostart::start_agent() {
-        log::warn!("reminders: cannot start the agent: {e}");
-    }
+    action == AtStart::StopOld
 }
 
 pub struct Reminders {

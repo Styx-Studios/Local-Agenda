@@ -59,9 +59,13 @@ impl LocalApp {
         self.had_focus = focus_now;
         self.today = crate::clock::today(self.zone);
         self.reminders.step(&self.store, &self.prefs.ring, &self.prefs.language, self.zone);
-        self.track_window(&ctx.input(|i| i.viewport().clone()));
+        let viewport = ctx.input(|i| i.viewport().clone());
+        self.track_window(&viewport);
+        self.step_old_agent(viewport.close_requested());
         self.save_prefs();
-        ctx.request_repaint_after(std::time::Duration::from_secs(5));
+        // While an old agent is being stopped, look again each second.
+        let again = if self.old_agent.is_some() { 1 } else { 5 };
+        ctx.request_repaint_after(std::time::Duration::from_secs(again));
     }
 
     pub fn draw(&mut self, ui: &mut egui::Ui) {

@@ -38,10 +38,10 @@ pub fn run() -> i32 {
             return 1;
         }
     };
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(std::fs::TryLockError::WouldBlock) => return 0,
-        Err(std::fs::TryLockError::Error(e)) => {
+    match take_lock(&lock) {
+        Ok(true) => {}
+        Ok(false) => return 0,
+        Err(e) => {
             log::error!("agent: cannot take its lock: {e}");
             return 1;
         }
@@ -91,12 +91,17 @@ pub fn run() -> i32 {
             break;
         }
         let asked = super::restart::take_request(&dir);
-        if let Some(binary) = binary.as_mut()
-            && (binary.replaced() || asked)
-        {
-            log::info!("agent: restarting from {}", binary.path().display());
+        let replaced = binary.as_mut().is_some_and(super::restart::Binary::replaced);
+        if replaced || asked.is_some() {
+            let program = asked.and_then(|r| r.program).or_else(|| binary.as_ref().map(|b| b.path().to_path_buf()));
+            let Some(program) = program else {
+                log::warn!("agent: asked to restart, but its program is unknown");
+                state.tick(&prefs);
+                continue;
+            };
+            log::info!("agent: restarting from {}", program.display());
             let _ = lock.unlock();
-            match super::autostart::start_agent_from(binary.path()) {
+            match super::autostart::start_agent_from(&program) {
                 Ok(()) => {
                     #[cfg(windows)]
                     drop(tray);
@@ -107,7 +112,9 @@ pub fn run() -> i32 {
                     if lock.try_lock().is_err() {
                         return 0;
                     }
-                    binary.accept();
+                    if let Some(binary) = binary.as_mut() {
+                        binary.accept();
+                    }
                 }
             }
         }
@@ -115,6 +122,23 @@ pub fn run() -> i32 {
     }
     let _ = lock.unlock();
     0
+}
+
+/// How long a starting agent keeps trying a held lock: a window that asks whether an agent runs
+/// holds it for a moment, and so does an agent that is handing over to the new program.
+const LOCK_TRIES: u32 = 30;
+const LOCK_PAUSE: Duration = Duration::from_millis(100);
+
+/// Takes the agent's lock; `false` when another agent keeps it.
+fn take_lock(lock: &std::fs::File) -> std::io::Result<bool> {
+    for _ in 0..LOCK_TRIES {
+        match lock.try_lock() {
+            Ok(()) => return Ok(true),
+            Err(std::fs::TryLockError::WouldBlock) => std::thread::sleep(LOCK_PAUSE),
+            Err(std::fs::TryLockError::Error(e)) => return Err(e),
+        }
+    }
+    Ok(false)
 }
 
 /// Starts the window (a click on the tray icon).
