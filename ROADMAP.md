@@ -50,7 +50,7 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
 summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link, BYOK AI.
 
-- System calendar (Android): Settings > System calendar copies the calendars, one way, into the phone's
+- System calendar (Android, since 0.7.0): Settings > System calendar copies the calendars, one way, into the phone's
   calendar, so the calendar widget, the watch, Android Auto and other calendar apps show the events. The
   calendar permission is asked only then. Each calendar becomes a read-only system calendar with its name
   and color, under a "Local Agenda" account that talks to no server; a calendar can be left out. No
