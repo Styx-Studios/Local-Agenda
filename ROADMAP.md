@@ -29,7 +29,7 @@ side by side, English, Spanish and Brazilian Portuguese. Folders are read off th
 window gets focus or a sync tool changes them; the window comes back at the size it was closed at. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
 
-## Phase 4: desktop reminders
+## Phase 4: desktop reminders (released in 0.5.0)
 
 File > Reminders turns on the background agent (`localagenda --agent`, started with the system), picks
 which calendars ring as an alarm, lists the next reminders and sends a test in one minute.
