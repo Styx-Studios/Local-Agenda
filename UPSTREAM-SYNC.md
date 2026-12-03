@@ -7,7 +7,7 @@ O que neste repo vem de fora, em que revisão, e o que fazer quando o upstream m
 A árvore nasceu do **local-photo v0.1.2** (`main` em `5d28483`), com o domínio removido: saíram os
 crates de foto/RAW/HEIF, o CLI/MCP, o app wasm, os assets de câmera, o empacotamento macOS/FreeBSD/web
 e os docs de foto; ficaram o esqueleto (app egui mínimo, workspace, CI, packaging Windows/Linux/Arch,
-xtask, minisign, i18n, fontes). O ícone é um placeholder cinza com "?".
+xtask, i18n, fontes). O ícone é um placeholder cinza com "?".
 
 O template **não tem upstream próprio**: ele evolui com o padrão craft (`docs/planos/padrao-craft.md`
 no dev-notes). As origens abaixo são as dos forks que ele carrega.

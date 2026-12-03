@@ -70,7 +70,7 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
 - `assets/` — `app-icon/` (the calendar icon; the Android adaptive icon redraws it as vectors), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`
 - `i18n/locales/` — catálogos TSV `context⇥fonte EN⇥tradução`, embutidos pelo `build.rs`
-- `packaging/` — Windows (WiX/MSI), Linux (AppImage/deb/rpm/tar), Arch (PKGBUILD), minisign
+- `packaging/` — Windows (WiX/MSI), Linux (AppImage/deb/rpm/tar), Arch (PKGBUILD)
 - `scripts/` — `nascer-app.ps1` (renomeação paramétrica do molde); `smoke-cli.sh` (fumaça do `localagenda-cli`,
   com `RUN=qemu-aarch64` roda o binário ARM64; usada no CI e na release)
 - `xtask/` — `ci`, `fmt`, `assets`, `layers`, `version`, `ico`

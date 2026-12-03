@@ -65,8 +65,7 @@ Tools: `list_calendars`, `list_events`, `find_free_slots`,
 `create_task`, `complete_task` and `list_conflicts`. Times follow the `TZ` environment variable.
 
 Prebuilt CLI binaries (Windows, Linux x86_64 and a static Linux ARM64 one for small servers and
-phones running Termux) are attached to each release, signed with
-[minisign](https://jedisct1.github.io/minisign/) like every Local app.
+phones running Termux) are attached to each release, with their SHA-256 in the release's `SHA256SUMS.txt`.
 
 A text in an event or a message can try to make an agent create things you did not ask for. That is
 why agent changes are marked and nothing is ever deleted for real.
@@ -120,7 +119,7 @@ cargo xtask ci           # all local checks
 ## How it is made
 
 Local Agenda follows the same rules as every Local app: local files and no account, Rust only, one
-self-contained repository per app, governed dependencies and signed releases built from a tag. Most
+self-contained repository per app, governed dependencies and releases built from a tag. Most
 of the code is written by AI coding agents (Claude Code and OpenCode) from written plans, reviewed
 by the maintainer and held to the same checks and CI. The reasons for each decision:
 [How we make the Local apps](https://github.com/Styx-Studios/.github/blob/main/profile/README.md#how-we-make-the-local-apps).
