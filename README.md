@@ -11,12 +11,13 @@
 
 ## Status
 
-**Early: phase 4 of 5.** There is an Android app (calendars as folders, agenda/day/3-day/week/month
+**Early: phase 5 of 5.** There is an Android app (calendars as folders, agenda/day/3-day/week/month
 views, events and tasks, trash, conflicts, alarms and reminders that survive Doze and reboots), a
 desktop window for Windows and Linux (the same views, editors, trash with undo and conflicts) with
 reminders that keep working with the window closed (a background agent in the tray; Windows shows them
 even with the agent off), and a command-line tool with an MCP server, so an AI assistant can read and
-write your calendar folders. See the [roadmap](ROADMAP.md).
+write your calendar folders. The desktop window also has an [AI chat with your own key](#ai-with-your-own-key)
+that proposes changes you apply or discard. See the [roadmap](ROADMAP.md).
 
 The Android APK is attached to each release (`localagenda-android-<version>.apk`); install it from
 the file. Android asks you to allow installs from your browser or file manager the first time.
