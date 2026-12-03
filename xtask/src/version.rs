@@ -75,6 +75,37 @@ fn find_line(manifest: &str) -> Result<(usize, &str), String> {
     Err("no `version = \"…\"` in [workspace.package] of the root Cargo.toml".into())
 }
 
+/// The Android build; its `versionName` is the release version (the release checks it against the
+/// tag) and `versionCode` is derived from it.
+const ANDROID_GRADLE: &str = "android/app/build.gradle.kts";
+
+/// The quoted value of the `versionName = "…"` line.
+fn version_name(gradle: &str) -> Result<&str, String> {
+    gradle
+        .lines()
+        .find_map(|l| l.trim_start().strip_prefix("versionName = \"").and_then(|rest| rest.split('"').next()))
+        .ok_or_else(|| format!("no `versionName = \"…\"` in {ANDROID_GRADLE}"))
+}
+
+/// `gradle` with the `versionName` value replaced; everything else is byte-for-byte unchanged.
+fn replace_version_name(gradle: &str, new: &str) -> Result<String, String> {
+    let old = version_name(gradle)?;
+    let needle = format!("versionName = \"{old}\"");
+    let at = gradle.find(&needle).ok_or_else(|| format!("no `versionName` line in {ANDROID_GRADLE}"))?;
+    Ok(format!("{}versionName = \"{new}\"{}", &gradle[..at], &gradle[at + needle.len()..]))
+}
+
+/// Sets the Android `versionName`. A pre-release (`1.2.3-rc.1`) leaves it alone: the derived
+/// `versionCode` takes plain `X.Y.Z` only, and pre-releases ship no APK.
+fn set_android(root: &Path, new: &str) -> Result<(), String> {
+    let path = root.join(ANDROID_GRADLE);
+    if !path.is_file() || new.contains('-') {
+        return Ok(());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    std::fs::write(&path, replace_version_name(&text, new)?).map_err(|e| format!("write {}: {e}", path.display()))
+}
+
 pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
     let path = root.join("Cargo.toml");
     let text = std::fs::read_to_string(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
@@ -98,6 +129,19 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
                 let mut c = crate::cargo();
                 c.args(["update", "--workspace"]);
                 crate::run(c, "cargo update --workspace")?;
+            }
+            set_android(root, new)?;
+            // The UniFFI bridge is its own workspace with its own lock; the core's version is in it.
+            let ffi = root.join("crates").join("ffi").join("Cargo.toml");
+            if ffi.is_file() {
+                let manifest = ffi.to_string_lossy().into_owned();
+                let mut c = crate::cargo();
+                c.args(["update", "-p", "localagenda-core", "--offline", "--manifest-path", &manifest]);
+                if crate::run(c, "cargo update -p localagenda-core (ffi)").is_err() {
+                    let mut c = crate::cargo();
+                    c.args(["update", "-p", "localagenda-core", "--manifest-path", &manifest]);
+                    crate::run(c, "cargo update -p localagenda-core (ffi)")?;
+                }
             }
             println!("version: {old} -> {new}");
             Ok(())
@@ -131,6 +175,25 @@ mod tests {
         let crlf = MANIFEST.replace('\n', "\r\n");
         let out = replace(&crlf, "2.0.0").unwrap();
         assert_eq!(out, crlf.replace("\"0.1.0\"", "\"2.0.0\""));
+    }
+
+    const GRADLE: &str = "android {\n    defaultConfig {\n        versionName = \"0.3.0\"\n        // derived\n        versionCode = 1\n    }\n}\n";
+
+    #[test]
+    fn replaces_only_the_android_version_name() {
+        let out = replace_version_name(GRADLE, "0.4.0").unwrap();
+        assert_eq!(out, GRADLE.replace("\"0.3.0\"", "\"0.4.0\""));
+        let crlf = GRADLE.replace('\n', "\r\n");
+        assert_eq!(replace_version_name(&crlf, "1.0.0").unwrap(), crlf.replace("\"0.3.0\"", "\"1.0.0\""));
+        assert!(replace_version_name("android {}\n", "0.4.0").is_err(), "a file without versionName is an error");
+    }
+
+    #[test]
+    fn the_real_android_build_matches_the_workspace_version() {
+        let root = crate::root();
+        let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+        let gradle = std::fs::read_to_string(root.join(ANDROID_GRADLE)).unwrap();
+        assert_eq!(version_name(&gradle).unwrap(), read(&manifest).unwrap(), "`cargo xtask version set` keeps them together");
     }
 
     #[test]
