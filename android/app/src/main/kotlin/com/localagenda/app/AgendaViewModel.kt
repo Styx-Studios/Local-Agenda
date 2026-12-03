@@ -10,6 +10,7 @@ import com.localagenda.app.alarm.Health
 import com.localagenda.app.alarm.HealthState
 import com.localagenda.app.alarm.ReminderStore
 import com.localagenda.app.alarm.Scheduler
+import com.localagenda.app.logic.withRing
 import com.localagenda.app.alarm.collectSources
 import com.localagenda.app.data.CalendarRef
 import com.localagenda.app.data.CalendarStore
@@ -232,7 +233,13 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The user switched "ring as alarm" for a calendar: plan again with the new setting. */
-    fun setRing(key: String, ring: Boolean) = op {
+    fun setRing(key: String, ring: Boolean) {
+        // The switch follows at once; the store and the plan catch up under the mutex.
+        _health.value = _health.value.copy(ringCalendars = withRing(_health.value.ringCalendars, key, ring))
+        saveRing(key, ring)
+    }
+
+    private fun saveRing(key: String, ring: Boolean) = op {
         ReminderStore(context).setRing(key, ring)
         reschedule(_state.value.calendars, loaded)
     }

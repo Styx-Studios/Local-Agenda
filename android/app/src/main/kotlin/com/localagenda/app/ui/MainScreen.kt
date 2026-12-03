@@ -6,11 +6,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.localagenda.app.logic.leavesToDrawer
+import com.localagenda.app.logic.swipeStep
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -331,15 +338,28 @@ private fun viewLabel(m: ViewMode): String = stringResource(
 @Composable
 private fun CalendarViews(vm: AgendaViewModel, s: MainState) {
     val range = rangeFor(s.mode, s.anchor, vm.firstDayOfWeek)
-    var drag by remember { mutableFloatStateOf(0f) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(Modifier.fillMaxSize()) {
         s.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
         Box(
-            Modifier.weight(1f).fillMaxWidth().pointerInput(s.mode) {
-                detectHorizontalDragGestures(
-                    onDragStart = { drag = 0f },
-                    onDragEnd = { if (drag > SWIPE_PX) vm.step(-1) else if (drag < -SWIPE_PX) vm.step(1) },
-                ) { _, delta -> drag += delta }
+            Modifier.weight(1f).fillMaxWidth().pointerInput(s.mode, rtl) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val fromStart = if (rtl) size.width - down.position.x else down.position.x
+                    // Left unconsumed, a drag from the start edge reaches the drawer, as on the Tasks page.
+                    if (leavesToDrawer(fromStart, DRAWER_EDGE.toPx())) return@awaitEachGesture
+                    var dx = 0f
+                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        change.consume()
+                        dx += over
+                    } ?: return@awaitEachGesture
+                    horizontalDrag(start.id) { change ->
+                        dx += change.positionChange().x
+                        change.consume()
+                    }
+                    val step = swipeStep(dx, SWIPE_PX)
+                    if (step != 0) vm.step(step)
+                }
             },
         ) {
             AnimatedContent(targetState = s.mode, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) }, label = "view") { mode ->
@@ -354,3 +374,4 @@ private fun CalendarViews(vm: AgendaViewModel, s: MainState) {
 }
 
 private const val SWIPE_PX = 160f
+private val DRAWER_EDGE = 32.dp

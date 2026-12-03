@@ -31,7 +31,8 @@ fun AgendaApp(vm: AgendaViewModel, pickers: Pickers, onShare: (calendar: String,
             val result = snackbar.showSnackbar(
                 message = text,
                 actionLabel = if (canUndo) context.getString(com.localagenda.app.R.string.undo) else null,
-                duration = if (canUndo) SnackbarDuration.Long else SnackbarDuration.Short,
+                // Short (about 4 s) even with Undo: Long kept the bar up for 10 s, in the way of the next tap.
+                duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
                 if (undo != null) vm.undo(undo)

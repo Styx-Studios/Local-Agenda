@@ -2,7 +2,7 @@
 
 App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
 (um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
-`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP) e 2 (Android) lançadas; a janela desktop (fase 3, em curso na branch `claude/desktop`) mostra agenda, dia, semana, mês, tarefas,
+`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP), 2 (Android) e 3 (janela desktop) lançadas; a janela mostra agenda, dia, semana, mês, tarefas,
 lixeira e conflitos. Nascido de `local-app-template`.
 
 ## Regras

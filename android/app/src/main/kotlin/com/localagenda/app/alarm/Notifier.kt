@@ -54,7 +54,9 @@ object Notifier {
     }
 
     fun build(context: Context, alarm: Alarm, ringing: Boolean): Notification {
-        val channel = if (alarm.ring) Channels.alarmChannel(context) else Channels.remindersChannel(context)
+        // The alarm channel is silent (the service plays the sound): an alarm that could not ring falls
+        // back to the reminders channel, so it at least makes the notification sound.
+        val channel = if (ringing) Channels.alarmChannel(context) else Channels.remindersChannel(context)
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_reminder)
             .setContentTitle(alarm.title.ifBlank { context.getString(R.string.no_title) })
