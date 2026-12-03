@@ -117,7 +117,7 @@ fn the_window_follows_the_chosen_language() {
     harness.get_by_label("Today");
 }
 
-fn drag(harness: &mut Harness<'_, LocalApp>, from: egui::Pos2, to: egui::Pos2) {
+pub(super) fn drag(harness: &mut Harness<'_, LocalApp>, from: egui::Pos2, to: egui::Pos2) {
     let button = egui::PointerButton::Primary;
     let push = |harness: &mut Harness<'_, LocalApp>, event: egui::Event| harness.input_mut().events.push(event);
     push(harness, egui::Event::PointerMoved(from));
@@ -180,7 +180,7 @@ fn dragging_on_an_empty_slot_opens_a_new_event_of_that_length() {
 }
 
 /// The screen y of `hour` (a fraction) in the time grid of the last frame.
-fn y_at(harness: &Harness<'_, LocalApp>, hour: f32) -> f32 {
+pub(super) fn y_at(harness: &Harness<'_, LocalApp>, hour: f32) -> f32 {
     let geo = harness.state().last_geo.as_ref().map_or((0.0, 48.0), |g| (g.top, g.hour_h));
     geo.0 + hour * geo.1
 }

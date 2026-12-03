@@ -1,16 +1,21 @@
 //! The calendars the window shows: the list of folders, what was last read of each, and the
 //! channel to the [`worker`](crate::worker) thread that does the reading and writing.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use localagenda_core::Item;
 
+use crate::subscriptions::{self, Fetcher, Job};
 use crate::worker::{self, Cmd, Reply, Snapshot};
 
 /// How often the folders are looked at for changes made by a sync tool.
 pub const POLL_EVERY: Duration = Duration::from_secs(10);
+/// How often the subscriptions are asked whether they are due.
+const SUBSCRIPTIONS_EVERY: Duration = Duration::from_secs(60);
 
 pub struct Slot {
     pub path: PathBuf,
@@ -39,12 +44,28 @@ pub struct Store {
     pub last_trashed: Option<Trashed>,
     /// The latest failure of a change, for the status line.
     pub failure: Option<String>,
+    /// The thread that refreshes subscriptions (network only for those).
+    subs: Sender<Job>,
+    last_subs_check: Option<Instant>,
+    /// Subscriptions never refreshed that were already handed to the thread this session.
+    kicked: HashSet<PathBuf>,
+    /// Folders the worker just made subscriptions of, for the window to list.
+    pub subscribed: Vec<PathBuf>,
 }
 
 impl Store {
     pub fn new(ctx: &egui::Context) -> Store {
+        // Tests never reach the network: a test that needs a feed gives its own fetcher.
+        let fetch: Fetcher = if cfg!(test) { Arc::new(|_: &str| Err("no network in tests".to_string())) } else { Arc::new(crate::fetch::fetch) };
+        Store::with_fetcher(ctx, fetch)
+    }
+
+    /// A store whose subscriptions download through `fetch` (tests give a fixture).
+    pub fn with_fetcher(ctx: &egui::Context, fetch: Fetcher) -> Store {
         let (cmd_tx, cmd_rx) = channel();
         let (reply_tx, reply_rx) = channel();
+        let subs_ctx = ctx.clone();
+        let subs = subscriptions::start(fetch, reply_tx.clone(), move || subs_ctx.request_repaint());
         let ctx = ctx.clone();
         let spawned =
             std::thread::Builder::new().name("calendar-io".into()).spawn(move || worker::run(cmd_rx, reply_tx, move || ctx.request_repaint()));
@@ -60,6 +81,25 @@ impl Store {
             generation: 0,
             last_trashed: None,
             failure: None,
+            subs,
+            last_subs_check: None,
+            kicked: HashSet::new(),
+            subscribed: Vec::new(),
+        }
+    }
+
+    /// Fetch a subscription now, due or not; a failure shows on the status line.
+    pub fn refresh_now(&mut self, path: &Path) {
+        if self.subs.send(Job { paths: vec![path.to_path_buf()], force: true }).is_err() {
+            self.failure = Some("the subscriptions thread stopped".into());
+        }
+    }
+
+    /// A subscription that was never refreshed (just made, or just listed) goes to the thread at once.
+    fn kick_new_subscription(&mut self, path: &Path, snapshot: &Snapshot) {
+        let never = snapshot.info.subscription.is_some() && snapshot.status.as_ref().is_some_and(|s| s.last_attempt.is_none());
+        if never && self.kicked.insert(path.to_path_buf()) {
+            let _ = self.subs.send(Job { paths: vec![path.to_path_buf()], force: false });
         }
     }
 
@@ -112,6 +152,9 @@ impl Store {
             match reply {
                 Reply::Loaded(path, result) => {
                     self.generation += 1;
+                    if let Ok(snapshot) = &result {
+                        self.kick_new_subscription(&path, snapshot);
+                    }
                     if let Some(slot) = self.slot_mut(&path) {
                         slot.loading = false;
                         match result {
@@ -121,6 +164,7 @@ impl Store {
                     }
                 }
                 Reply::Failed(message) => self.failure = Some(message),
+                Reply::Subscribed(path) => self.subscribed.push(path),
                 Reply::Trashed { path, trashed, title } => self.last_trashed = Some(Trashed { path, trashed, title }),
                 Reply::Finished => self.pending = self.pending.saturating_sub(1),
             }
@@ -130,6 +174,14 @@ impl Store {
     /// Asks the worker to re-read the folders that changed; at most once per [`POLL_EVERY`]
     /// unless `force` (the window just got focus).
     pub fn check(&mut self, force: bool) {
+        if self.last_subs_check.is_none_or(|t| t.elapsed() >= SUBSCRIPTIONS_EVERY) && !self.slots.is_empty() {
+            self.last_subs_check = Some(Instant::now());
+            let paths = self.slots.iter().filter(|s| s.snapshot.as_ref().is_some_and(|x| x.info.subscription.is_some())).map(|s| s.path.clone());
+            let paths: Vec<PathBuf> = paths.collect();
+            if !paths.is_empty() {
+                let _ = self.subs.send(Job { paths, force: false });
+            }
+        }
         if !force && self.last_check.elapsed() < POLL_EVERY {
             return;
         }

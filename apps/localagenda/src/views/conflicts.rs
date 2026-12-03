@@ -30,7 +30,7 @@ pub fn show(app: &mut LocalApp, ui: &mut egui::Ui) {
                 for version in &conflict.versions {
                     ui.horizontal(|ui| {
                         let suggested = version.file == conflict.suggested;
-                        if ui.button(tl!("Keep this one")).clicked() {
+                        if ui.add_enabled(!app.is_read_only(cal), egui::Button::new(tl!("Keep this one"))).clicked() {
                             keep = Some((app.store.slots[cal].path.clone(), conflict.clone(), version.file.clone()));
                         }
                         ui.vertical(|ui| {

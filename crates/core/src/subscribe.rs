@@ -71,17 +71,16 @@ pub fn clamp_refresh(minutes: u32) -> u32 {
 pub fn subscription_url(input: &str) -> Result<String> {
     let trimmed = input.trim();
     let lower = trimmed.to_ascii_lowercase();
-    let rest = ["https://", "webcal://", "webcals://"]
-        .iter()
-        .find(|scheme| lower.starts_with(*scheme))
-        .map(|scheme| &trimmed[scheme.len()..])
-        .ok_or_else(|| {
-            if lower.starts_with("http://") {
-                Error::Invalid("the link must use https:// (plain http:// is refused: anyone on the way could read or change it)".into())
-            } else {
-                Error::Invalid(format!("`{trimmed}` is not an https:// or webcal:// link"))
-            }
-        })?;
+    let rest =
+        ["https://", "webcal://", "webcals://"].iter().find(|scheme| lower.starts_with(*scheme)).map(|scheme| &trimmed[scheme.len()..]).ok_or_else(
+            || {
+                if lower.starts_with("http://") {
+                    Error::Invalid("the link must use https:// (plain http:// is refused: anyone on the way could read or change it)".into())
+                } else {
+                    Error::Invalid(format!("`{trimmed}` is not an https:// or webcal:// link"))
+                }
+            },
+        )?;
     if rest.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err(Error::Invalid("the link has spaces or control characters".into()));
     }

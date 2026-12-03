@@ -9,8 +9,17 @@ use localagenda_core::{Calendar, Index, Item, Loaded, Zone};
 
 pub struct Entry {
     pub cal: Calendar,
+    /// Listed for writing (no `--write` list, or in it). A read-only calendar still refuses: see [`Entry::can_write`].
     pub writable: bool,
     canonical: PathBuf,
+}
+
+impl Entry {
+    /// Whether changes to this calendar's items are allowed: listed for writing, and not marked
+    /// read-only nor a subscription in its `calendar.json`.
+    pub fn can_write(&self) -> bool {
+        self.writable && !self.cal.info().read_only && self.cal.info().subscription.is_none()
+    }
 }
 
 pub struct Session {
@@ -88,10 +97,15 @@ impl Session {
     }
 
     pub fn check_writable(&self, e: &Entry) -> Result<(), String> {
-        if e.writable {
-            Ok(())
+        let info = e.cal.info();
+        if info.subscription.is_some() {
+            Err(format!("calendar `{}` is a subscription (read-only): it changes only when the app refreshes it from its link", info.name))
+        } else if info.read_only {
+            Err(format!("calendar `{}` is read-only (marked in its calendar.json); nothing in it can be changed", info.name))
+        } else if !e.writable {
+            Err(format!("calendar `{}` is read-only for this server (it was not listed with --write)", info.name))
         } else {
-            Err(format!("calendar `{}` is read-only for this server (it was not listed with --write)", e.cal.info().name))
+            Ok(())
         }
     }
 

@@ -76,11 +76,7 @@ fn renaming_a_read_only_calendar_keeps_it_read_only() {
 #[test]
 fn keys_written_by_another_program_survive_a_rewrite() {
     let tmp = tempfile::tempdir().expect("tmp");
-    write(
-        tmp.path(),
-        "calendar.json",
-        r##"{"id":"x1","name":"Theirs","color":"#112233","displayorder":3,"other":{"nested":[1,2]}}"##,
-    );
+    write(tmp.path(), "calendar.json", r##"{"id":"x1","name":"Theirs","color":"#112233","displayorder":3,"other":{"nested":[1,2]}}"##);
     let mut cal = Calendar::open(tmp.path()).expect("open");
     cal.set_read_only(true).expect("on");
     cal.set_info("Ours", None).expect("rename");

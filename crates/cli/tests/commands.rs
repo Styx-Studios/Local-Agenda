@@ -78,3 +78,34 @@ fn add_list_export_import_and_conflicts_on_a_temporary_calendar() {
     let (ok, out, _) = run(&cache, &["conflicts", "--calendar", &o]);
     assert!(ok && out.contains("no conflicts"));
 }
+
+#[test]
+fn a_read_only_calendar_refuses_every_change_with_a_clear_error() {
+    let tmp = tempfile::tempdir().expect("tmp");
+    let cache = tmp.path().join("cache");
+    let dir = tmp.path().join("shared");
+    let mut cal = Calendar::create(&dir, "Shared", None).expect("create");
+    cal.set_read_only(true).expect("mark read-only");
+    let d = dir.display().to_string();
+    let (ok, _, err) = run(&cache, &["add", "--calendar", &d, "--title", "Lunch", "--start", "2026-12-02T12:00"]);
+    assert!(!ok && err.contains("read-only") && err.contains("Shared"), "{err}");
+    let feed = tmp.path().join("feed.ics");
+    std::fs::write(
+        &feed,
+        "BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:x
+DTSTART:20261202T120000Z
+SUMMARY:X
+END:VEVENT
+END:VCALENDAR
+",
+    )
+    .expect("feed");
+    let (ok, _, err) = run(&cache, &["import", &feed.display().to_string(), "--calendar", &d]);
+    assert!(!ok && err.contains("read-only"), "{err}");
+    assert_eq!(std::fs::read_dir(&dir).expect("dir").flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".ics")).count(), 0);
+    // Reading works as before.
+    let (ok, _, err) = run(&cache, &["list", "--calendar", &d, "--from", "2026-12-01"]);
+    assert!(ok, "{err}");
+}

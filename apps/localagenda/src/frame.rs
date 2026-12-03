@@ -22,7 +22,23 @@ impl LocalApp {
                     form.folder = Some(path);
                 }
             }
+            Some(PickFor::Subscription) => {
+                if let Dialog::Subscribe(form) = &mut self.dialog {
+                    form.folder = Some(path);
+                }
+            }
             None => {}
+        }
+    }
+
+    /// Lists (and shows) the subscriptions the worker just made.
+    pub fn list_subscribed(&mut self) {
+        for path in std::mem::take(&mut self.store.subscribed) {
+            if !self.prefs.calendars.contains(&path) {
+                self.prefs.calendars.push(path.clone());
+            }
+            self.store.add(path.clone());
+            self.prefs.selected = Some(path);
         }
     }
 
@@ -32,6 +48,7 @@ impl LocalApp {
         self.updater.check_at_start(ctx);
         self.updater.tick(ctx);
         self.store.poll();
+        self.list_subscribed();
         for picked in self.pickers.take() {
             let Picked::Folder(path) = picked;
             self.picked(path);

@@ -72,7 +72,8 @@ pub fn list_calendars(s: &Session, _: &Args) -> Out {
         let events = loaded.items.iter().filter(|i| matches!(i, Item::Event(_))).count();
         out.push(json!({
             "id": e.cal.info().id, "name": e.cal.info().name, "color": e.cal.info().color,
-            "folder": e.cal.dir().display().to_string(), "writable": e.writable,
+            "folder": e.cal.dir().display().to_string(), "writable": e.can_write(), "read_only": e.cal.info().read_only,
+            "subscription": e.cal.info().subscription.as_ref().map(|s| s.url.clone()),
             "events": events, "tasks": loaded.items.len() - events,
             "conflicts": loaded.conflicts.len(), "warnings": loaded.warnings.len(),
         }));

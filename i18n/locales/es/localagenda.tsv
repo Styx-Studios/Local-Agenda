@@ -47,7 +47,6 @@
 	Calendars	Calendarios
 	All calendars	Todos los calendarios
 	Calendar	Calendario
-	Rename or recolor...	Renombrar o cambiar el color...
 	Remove from the list	Quitar de la lista
 	Remove	Quitar
 	Remove {name} from the list? The folder and its files stay where they are.	¿Quitar {name} de la lista? La carpeta y sus archivos siguen donde están.
@@ -155,7 +154,6 @@
 	November	noviembre
 	December	diciembre
 	New calendar	Nuevo calendario
-	Rename or recolor	Renombrar o cambiar el color
 	(no title)	(sin título)
 	A test shows in one minute.	Una prueba aparece en un minuto.
 	Calendars switched on ring with a looping sound and stay on screen until you stop or snooze them; the others show a plain reminder.	Los calendarios activados suenan en bucle y quedan en pantalla hasta que los detengas o pospongas; los demás muestran un recordatorio simple.
@@ -191,3 +189,24 @@
 	Settings	Configuración
 	Theme	Tema
 	Theme: {mode}	Tema: {mode}
+	Calendar settings...	Ajustes del calendario...
+	Calendar settings	Ajustes del calendario
+	Read-only (no changes to its events and tasks)	Solo lectura (sin cambios en sus eventos y tareas)
+	Refresh now	Actualizar ahora
+	Subscribe to a calendar by link...	Suscribirse a un calendario por enlace...
+	Subscribe to a calendar	Suscribirse a un calendario
+	Subscribe	Suscribirse
+	Link (https:// or webcal://)	Enlace (https:// o webcal://)
+	Use an https:// or webcal:// link. Plain http:// is refused.	Usa un enlace https:// o webcal://. Se rechaza http:// sin cifrar.
+	Refresh	Actualizar
+	Every hour	Cada hora
+	Every 6 hours	Cada 6 horas
+	Every 12 hours	Cada 12 horas
+	Folder (an empty one)	Carpeta (una vacía)
+	The calendar is read-only. Local Agenda fetches the link only for this subscription, over a secure connection.	El calendario es de solo lectura. Local Agenda descarga el enlace solo para esta suscripción, por una conexión segura.
+	Read-only: this calendar is marked read-only, so its events and tasks cannot be changed here.	Solo lectura: este calendario está marcado como de solo lectura, así que sus eventos y tareas no se pueden cambiar aquí.
+	Subscribed from {url}. Read-only: it changes only when it is refreshed.	Suscrito desde {url}. Solo lectura: cambia solo cuando se actualiza.
+	Last updated {when}	Actualizado el {when}
+	Not updated yet	Aún no actualizado
+	The last refresh failed: {reason}	La última actualización falló: {reason}
+	Every calendar here is read-only. Make a new calendar to add events and tasks.	Todos los calendarios aquí son de solo lectura. Crea un calendario nuevo para añadir eventos y tareas.

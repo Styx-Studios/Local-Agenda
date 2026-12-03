@@ -4,7 +4,8 @@
 use localagenda_core::query::Slot;
 use localagenda_core::recur::{Expansion, Occurrence};
 use localagenda_core::{
-    CalendarInfo, Conflict, ConflictKind, Event, ImportReport, Item, Loaded, Reminder, Task, Trashed, Version, Warning, When, Zone,
+    CalendarInfo, Conflict, ConflictKind, Event, ImportReport, Item, Loaded, RefreshReport, Reminder, SubscriptionStatus, Task, Trashed, Version,
+    Warning, When, Zone,
 };
 
 use crate::AgendaError;
@@ -28,11 +29,53 @@ pub struct CalendarInfoRec {
     pub name: String,
     /// `#RRGGBB`, if the user picked one.
     pub color: Option<String>,
+    /// Items cannot be changed (marked read-only, or a subscription); the core refuses.
+    pub read_only: bool,
+    /// The `https://` link of a subscription; `None` for a calendar that is not one.
+    pub subscription_url: Option<String>,
+    /// How often a subscription is fetched (0 when it is not one).
+    pub refresh_minutes: u32,
 }
 
 impl From<&CalendarInfo> for CalendarInfoRec {
     fn from(i: &CalendarInfo) -> Self {
-        CalendarInfoRec { id: i.id.clone(), name: i.name.clone(), color: i.color.clone() }
+        CalendarInfoRec {
+            id: i.id.clone(),
+            name: i.name.clone(),
+            color: i.color.clone(),
+            read_only: i.read_only || i.subscription.is_some(),
+            subscription_url: i.subscription.as_ref().map(|s| s.url.clone()),
+            refresh_minutes: i.subscription.as_ref().map_or(0, |s| s.refresh_minutes),
+        }
+    }
+}
+
+/// When a subscription was last refreshed (Unix seconds) and why the last try failed.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SubscriptionStatusRec {
+    pub last_success: Option<i64>,
+    pub last_attempt: Option<i64>,
+    pub last_error: Option<String>,
+}
+
+impl From<SubscriptionStatus> for SubscriptionStatusRec {
+    fn from(s: SubscriptionStatus) -> Self {
+        SubscriptionStatusRec { last_success: s.last_success, last_attempt: s.last_attempt, last_error: s.last_error }
+    }
+}
+
+/// What one refresh changed.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RefreshReportRec {
+    pub written: Vec<String>,
+    pub removed: Vec<String>,
+    pub unchanged: u32,
+    pub warnings: Vec<String>,
+}
+
+impl From<RefreshReport> for RefreshReportRec {
+    fn from(r: RefreshReport) -> Self {
+        RefreshReportRec { written: r.written, removed: r.removed, unchanged: u32::try_from(r.unchanged).unwrap_or(u32::MAX), warnings: r.warnings }
     }
 }
 

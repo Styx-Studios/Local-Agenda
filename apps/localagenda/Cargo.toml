@@ -32,6 +32,9 @@ localagenda-core = { path = "../../crates/core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rfd = { workspace = true }
+# Subscriptions by link: the HTTPS client craft-update already brings (same version and features,
+# so no second copy and no other TLS stack; the provider is craft-update's pure-Rust one).
+ureq = { version = "3.4", default-features = false, features = ["rustls-no-provider", "gzip", "platform-verifier"] }
 
 # Reminders on Windows (phase 4): scheduled toasts through WinRT and the agent's tray icon. `windows`
 # 0.62 is the version wgpu already pulls (one instance in the graph); tray-icon 0.24 is the one Local

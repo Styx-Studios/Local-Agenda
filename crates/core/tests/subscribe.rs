@@ -29,7 +29,14 @@ fn links_are_https_only() {
     assert_eq!(subscription_url(" webcal://example.org/a.ics ").expect("webcal"), "https://example.org/a.ics");
     assert_eq!(subscription_url("WEBCALS://example.org/a.ics").expect("webcals"), "https://example.org/a.ics");
     assert_eq!(subscription_url("https://example.org:8443/a?x=1").expect("https"), "https://example.org:8443/a?x=1");
-    for bad in ["http://example.org/a.ics", "ftp://example.org/a.ics", "example.org/a.ics", "https://", "https://user:pw@example.org/a", "https://exa mple.org/"] {
+    for bad in [
+        "http://example.org/a.ics",
+        "ftp://example.org/a.ics",
+        "example.org/a.ics",
+        "https://",
+        "https://user:pw@example.org/a",
+        "https://exa mple.org/",
+    ] {
         assert!(matches!(subscription_url(bad), Err(Error::Invalid(_))), "{bad} should be refused");
     }
 }

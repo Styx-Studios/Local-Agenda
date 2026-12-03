@@ -69,7 +69,7 @@ fn run(args: &[String]) -> Result<(), String> {
 fn run_mcp(p: &args::Parsed) -> Result<(), String> {
     let session = commands::session(p, Some("mcp"))?;
     for e in &session.entries {
-        eprintln!("localagenda-cli mcp: {} ({}){}", e.cal.info().name, e.cal.dir().display(), if e.writable { "" } else { " read-only" });
+        eprintln!("localagenda-cli mcp: {} ({}){}", e.cal.info().name, e.cal.dir().display(), if e.can_write() { "" } else { " read-only" });
     }
     eprintln!("localagenda-cli mcp: {}", commands::zone_note());
     let mut server = craft_mcp::Server::new(mcp::Agenda { session });
