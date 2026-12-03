@@ -157,8 +157,18 @@ mod tests {
 
     #[test]
     fn a_program_being_replaced_is_waited_for() {
-        let start = Stamp { len: 1, modified: None, #[cfg(unix)] ino: 1 };
-        let new = Stamp { len: 2, modified: None, #[cfg(unix)] ino: 2 };
+        let start = Stamp {
+            len: 1,
+            modified: None,
+            #[cfg(unix)]
+            ino: 1,
+        };
+        let new = Stamp {
+            len: 2,
+            modified: None,
+            #[cfg(unix)]
+            ino: 2,
+        };
         let mut binary = Binary { path: PathBuf::new(), start: Some(start), seen: Some(start) };
         assert!(!binary.check(None), "missing while the installer swaps it");
         assert!(!binary.check(None));

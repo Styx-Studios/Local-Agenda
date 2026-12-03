@@ -140,7 +140,8 @@ impl LocalApp {
         if live {
             crate::remind::window::start(prefs.background, prefs_file.clone());
         }
-        let background = if live { crate::remind::autostart::Switch::System } else { crate::remind::autostart::Switch::Record { autostart: false, starts: 0 } };
+        let background =
+            if live { crate::remind::autostart::Switch::System } else { crate::remind::autostart::Switch::Record { autostart: false, starts: 0 } };
         Self {
             updater: Updater::new(&APP, env!("CARGO_PKG_VERSION")),
             pickers: Pickers::default(),
