@@ -55,7 +55,7 @@ fun ImportScreen(vm: AgendaViewModel, screen: Screen.ImportInto) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             Text(stringResource(R.string.import_hint), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             LazyColumn {
-                items(state.calendars.filter { it.available }, key = { it.key }) { c ->
+                items(state.calendars.filter { it.writable }, key = { it.key }) { c ->
                     Row(Modifier.fillMaxWidth().clickable { vm.importInto(c.key, screen.text) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         ColorDot(parseColor(c.color), 14.dp)
                         Spacer(Modifier.width(16.dp))

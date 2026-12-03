@@ -48,6 +48,22 @@ object CalendarSource {
         return ref
     }
 
+    /**
+     * Make a subscription: a new folder [name] inside the picked [parentTree], read-only, filled from [url] by the
+     * first refresh. Returns the reference to it.
+     */
+    fun createSubscription(context: Context, parentTree: Uri, name: String, color: String?, url: String, refreshMinutes: UInt): CalendarRef {
+        val resolver = context.contentResolver
+        val parentId = DocumentsContract.getTreeDocumentId(parentTree)
+        val parentDoc = DocumentsContract.buildDocumentUriUsingTree(parentTree, parentId)
+        val child = DocumentsContract.createDocument(resolver, parentDoc, DocumentsContract.Document.MIME_TYPE_DIR, safeFolderName(name))
+            ?: throw IOException("the provider did not create the folder")
+        val childId = DocumentsContract.getDocumentId(child)
+        val ref = CalendarRef(parentTree.toString(), childId, name, color)
+        AgendaCalendar.createSubscription(SafDir(resolver, parentTree, childId), "saf/${safeFolderName(name)}", name, color, url, refreshMinutes, indexPath(context, ref.key))
+        return ref
+    }
+
     /** The display name of the folder document; a neutral name when the provider does not say. */
     fun folderName(context: Context, tree: Uri, docId: String): String {
         val doc = DocumentsContract.buildDocumentUriUsingTree(tree, docId)

@@ -269,4 +269,25 @@
     <string name="widget_description">Today and tomorrow, from the calendar you are viewing</string>
     <string name="widget_section">Home screen</string>
     <string name="widget_add">Add the \"Next\" widget</string>
+    <string name="msg_all_read_only">Every calendar here is read-only. Make a new calendar to add events and tasks.</string>
+    <string name="read_only">Read-only</string>
+    <string name="read_only_reason">Read-only: this calendar is marked read-only, so its events and tasks cannot be changed here.</string>
+    <string name="subscribed_from">Subscribed from %1$s. Read-only: it changes only when it is refreshed.</string>
+    <string name="last_updated">Updated %1$s</string>
+    <string name="not_updated_yet">Not updated yet</string>
+    <string name="last_refresh_failed">The last refresh failed: %1$s</string>
+    <string name="refresh_failed_short">The last refresh failed</string>
+    <string name="refresh_now">Refresh now</string>
+    <string name="make_read_only">Make read-only</string>
+    <string name="make_writable">Allow changes</string>
+    <string name="subscribe_by_link">Subscribe by link…</string>
+    <string name="subscribe_title">Subscribe to a calendar</string>
+    <string name="subscribe_link">Link (https:// or webcal://)</string>
+    <string name="subscribe_bad_link">Use an https:// or webcal:// link. Plain http:// is refused.</string>
+    <string name="refresh_every">Refresh</string>
+    <string name="every_hour">Every hour</string>
+    <string name="every_6_hours">Every 6 hours</string>
+    <string name="every_12_hours">Every 12 hours</string>
+    <string name="every_day">Every day</string>
+    <string name="subscribe_hint">The calendar is read-only and lives in a new folder you choose next. Local Agenda fetches the link only for this subscription, over a secure connection.</string>
 </resources>

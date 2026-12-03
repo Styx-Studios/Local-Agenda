@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
             // the other two remember what was asked before the picker opened.
             var pendingNew by remember { mutableStateOf<Pair<String, String>?>(null) }
             var pendingRepick by remember { mutableStateOf<String?>(null) }
+            var pendingSubscription by remember { mutableStateOf<PendingSubscription?>(null) }
             val addFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 uri?.let { if (persist(it)) model.addCalendar(it) }
             }
@@ -51,6 +52,11 @@ class MainActivity : AppCompatActivity() {
                 val ask = pendingNew
                 pendingNew = null
                 if (uri != null && ask != null && persist(uri)) model.createCalendar(uri, ask.first, ask.second)
+            }
+            val subscriptionParent = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                val ask = pendingSubscription
+                pendingSubscription = null
+                if (uri != null && ask != null && persist(uri)) model.subscribe(uri, ask.name, ask.color, ask.url, ask.minutes)
             }
             val repick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
                 val key = pendingRepick
@@ -71,6 +77,7 @@ class MainActivity : AppCompatActivity() {
                 askNotifications = askFromHealth,
                 addFolder = { addFolder.launch(null) },
                 newCalendar = { name, color -> pendingNew = name to color; newParent.launch(null) },
+                newSubscription = { url, name, color, minutes -> pendingSubscription = PendingSubscription(url, name, color, minutes); subscriptionParent.launch(null) },
                 repick = { key -> pendingRepick = key; repick.launch(null) },
             )
             AgendaApp(model, pickers, onShare = ::shareEvent)
@@ -183,6 +190,9 @@ class MainActivity : AppCompatActivity() {
         Log.e(TAG, what, e)
         Toast.makeText(this, getString(R.string.msg_error, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
     }
+
+    /** What "Subscribe by link" asked before the folder picker opened. */
+    private data class PendingSubscription(val url: String, val name: String, val color: String, val minutes: UInt)
 
     private companion object {
         const val TAG = "MainActivity"

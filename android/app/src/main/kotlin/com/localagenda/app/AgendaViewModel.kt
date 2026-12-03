@@ -188,7 +188,11 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
                 sessions[ref.key] = cal
                 results[ref.key] = rec
                 val fresh = ref.copy(name = info.name, color = info.color)
-                entries += CalendarEntry(fresh, info.name, info.color, null, false, rec.warnings.size, rec.conflicts.size, rec.items.size)
+                val status = if (info.subscriptionUrl != null) cal.subscriptionStatus() else null
+                entries += CalendarEntry(
+                    fresh, info.name, info.color, null, false, rec.warnings.size, rec.conflicts.size, rec.items.size,
+                    readOnly = info.readOnly, subscriptionUrl = info.subscriptionUrl, lastUpdated = status?.lastSuccess, lastError = status?.lastError,
+                )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.e(TAG, "cannot read ${ref.name}", e)
@@ -279,7 +283,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
             _screen.value = Screen.EditTask(TaskDraft.from(task, calendar, zone), calendar)
             return@op
         }
-        _screen.value = Screen.EditEvent(EventDraft.from(event, calendar, zone), calendar, event.recurrence != null)
+        _screen.value = Screen.EditEvent(EventDraft.from(event, calendar, zone), calendar, event.recurrence != null, _state.value.isReadOnly(calendar))
     }
 
     private fun recompute() {
@@ -353,6 +357,35 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         recompute()
     }
 
+    /** Mark a calendar read-only, or writable again (a subscription stays read-only). */
+    fun setReadOnly(key: String, readOnly: Boolean) = op {
+        cal(key).setReadOnly(readOnly)
+        loadAll()
+        recompute()
+    }
+
+    /** A new calendar subscribed to [url], in a folder made inside the picked [parent]; filled by a first refresh. */
+    fun subscribe(parent: Uri, name: String, color: String?, url: String, refreshMinutes: UInt) = op {
+        val ref = CalendarSource.createSubscription(context, parent, name.trim(), color, url, refreshMinutes)
+        store.saveCalendars(store.calendars() + ref)
+        select0(ref.key)
+        loadAll()
+        recompute()
+        refreshNow(ref.key, quiet = true)
+    }
+
+    /**
+     * Fetch a subscription now, off the calendar lock (a slow server must not hold the app), then read it again.
+     * [quiet]: a failure is noted in the folder only (the panel shows it), not in a message.
+     */
+    fun refreshNow(key: String, quiet: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val failures = com.localagenda.app.work.Subscriptions.refresh(context, force = true, only = setOf(key))
+            if (!quiet) failures.firstOrNull()?.let { _messages.trySend(Msg(R.string.msg_error, listOf(it))) }
+            reload()
+        }
+    }
+
     private fun select0(key: String) {
         store.selected = key
         _state.value = _state.value.copy(selected = key)
@@ -360,15 +393,18 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── Editing ──────────────────────────────────────────────────────────────────────────────────
 
-    /** The calendar a new item goes into: the selected one, else the first that can be written. */
+    /** The calendar a new item goes into: the selected one, else the first that can be written (never a read-only one). */
     private fun targetCalendar(): String? {
         val s = _state.value
-        val usable = s.calendars.filter { it.available }
+        val usable = s.calendars.filter { it.writable }
         return usable.firstOrNull { it.key == s.selected }?.key ?: usable.firstOrNull()?.key
     }
 
+    /** Why no new item can be made: no calendar at all, or only read-only ones. */
+    private fun noTarget() = report(if (_state.value.calendars.any { it.available }) R.string.msg_all_read_only else R.string.msg_no_calendar)
+
     fun newEvent(day: LocalDate? = null) {
-        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        val target = targetCalendar() ?: return noTarget()
         val s = _state.value
         val base = day ?: if (s.mode == ViewMode.MONTH) LocalDate.now(zone) else s.anchor
         _screen.value = Screen.EditEvent(EventDraft.new(base, LocalDateTime.now(zone), target, zone), null, false)
@@ -376,12 +412,12 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A new event started by a long press on the time grid: at [time] on [day]. */
     fun newEventAt(day: LocalDate, time: LocalTime) {
-        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        val target = targetCalendar() ?: return noTarget()
         _screen.value = Screen.EditEvent(EventDraft.at(day, time, target, zone), null, false)
     }
 
     fun newTask() {
-        val target = targetCalendar() ?: return report(R.string.msg_no_calendar)
+        val target = targetCalendar() ?: return noTarget()
         _screen.value = Screen.EditTask(TaskDraft.new(target), null)
     }
 
@@ -389,11 +425,11 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     fun openOccurrence(o: Occ) {
         val item = loaded[o.calendar]?.items?.firstNotNullOfOrNull { (it as? ItemRec.Event)?.event?.takeIf { e -> e.uid == o.rec.uid } }
         if (item == null) return report(R.string.msg_not_found)
-        _screen.value = Screen.EditEvent(EventDraft.from(item, o.calendar, zone), o.calendar, item.recurrence != null)
+        _screen.value = Screen.EditEvent(EventDraft.from(item, o.calendar, zone), o.calendar, item.recurrence != null, _state.value.isReadOnly(o.calendar))
     }
 
     fun openTask(t: TaskItem) {
-        _screen.value = Screen.EditTask(TaskDraft.from(t.rec, t.calendar, zone), t.calendar)
+        _screen.value = Screen.EditTask(TaskDraft.from(t.rec, t.calendar, zone), t.calendar, _state.value.isReadOnly(t.calendar))
     }
 
     fun saveEvent(draft: EventDraft, source: String?) = op {
@@ -493,7 +529,7 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Another app handed over an `.ics`: ask which calendar takes it. */
     fun offerImport(text: String) {
-        if (_state.value.calendars.none { it.available }) return report(R.string.msg_no_calendar)
+        if (_state.value.calendars.none { it.writable }) return noTarget()
         _screen.value = Screen.ImportInto(text)
     }
 

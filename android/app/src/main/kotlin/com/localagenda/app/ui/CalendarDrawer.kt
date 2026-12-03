@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,6 +18,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.MoreVert
@@ -54,6 +57,10 @@ class DrawerActions(
     val onTrash: (CalendarEntry) -> Unit,
     val onConflicts: (CalendarEntry) -> Unit,
     val onHealth: () -> Unit,
+    /** Fetch a subscription now. */
+    val onRefresh: (CalendarEntry) -> Unit = {},
+    /** Mark a calendar read-only, or writable again. */
+    val onReadOnly: (CalendarEntry, Boolean) -> Unit = { _, _ -> },
 )
 
 /** The calendars, one at a time; "All calendars" is an option, never the default. Then the tools and the settings. */
@@ -104,7 +111,13 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
             icon = { Swatch(parseColor(c.shownColor)) },
             label = {
                 Column {
-                    Text(c.name.ifBlank { "—" }, color = dim, maxLines = 1)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (c.readOnly) {
+                            Icon(Icons.Filled.Lock, stringResource(R.string.read_only), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(c.name.ifBlank { "—" }, color = dim, maxLines = 1)
+                    }
                     val sub = calendarStatus(c)
                     if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = if (c.available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error, maxLines = 2)
                 }
@@ -120,6 +133,14 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
                 if (c.needsPick) DropdownMenuItem(text = { Text(stringResource(R.string.pick_again)) }, onClick = { menu = false; actions.onRepick(c) })
                 if (c.available) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.rename_recolor)) }, onClick = { menu = false; actions.onEdit(c) })
+                    if (c.subscriptionUrl != null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.refresh_now)) }, onClick = { menu = false; actions.onRefresh(c) })
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (c.readOnly) R.string.make_writable else R.string.make_read_only)) },
+                            onClick = { menu = false; actions.onReadOnly(c, !c.readOnly) },
+                        )
+                    }
                     DropdownMenuItem(text = { Text(stringResource(R.string.trash)) }, onClick = { menu = false; actions.onTrash(c) })
                     if (c.conflicts > 0) DropdownMenuItem(text = { Text(stringResource(R.string.conflicts_title)) }, onClick = { menu = false; actions.onConflicts(c) })
                 }
@@ -129,11 +150,17 @@ private fun CalendarRow(c: CalendarEntry, selected: Boolean, actions: DrawerActi
     }
 }
 
-/** The second line of a calendar in the panel: why it is unavailable, or its warnings and conflicts. */
+/** The second line of a calendar in the panel: why it is unavailable, how fresh a subscription is, or its warnings and conflicts. */
 @Composable
 private fun calendarStatus(c: CalendarEntry): String? {
     if (c.error != null) return stringResource(R.string.calendar_unavailable, c.error)
     val parts = ArrayList<String>()
+    when {
+        c.subscriptionUrl != null && c.lastError != null -> parts += stringResource(R.string.refresh_failed_short)
+        c.subscriptionUrl != null -> parts += c.lastUpdated?.let { stringResource(R.string.last_updated, shortMoment(it, java.time.ZoneId.systemDefault())) }
+            ?: stringResource(R.string.not_updated_yet)
+        c.readOnly -> parts += stringResource(R.string.read_only)
+    }
     if (c.conflicts > 0) parts += stringResource(R.string.conflicts_count, c.conflicts)
     if (c.warnings > 0) parts += stringResource(R.string.warnings_count, c.warnings)
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")

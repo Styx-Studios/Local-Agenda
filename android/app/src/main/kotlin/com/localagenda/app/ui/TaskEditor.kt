@@ -52,10 +52,10 @@ fun TaskEditorScreen(vm: AgendaViewModel, screen: Screen.EditTask, snackbar: Sna
                 title = { Text(stringResource(if (screen.draft.original == null) R.string.new_task else R.string.edit_task)) },
                 navigationIcon = { IconButton(onClick = leave) { Icon(Icons.Filled.Close, stringResource(R.string.close)) } },
                 actions = {
-                    if (existing != null && screen.sourceCalendar != null) {
+                    if (existing != null && screen.sourceCalendar != null && !screen.readOnly) {
                         IconButton(onClick = { vm.delete(screen.sourceCalendar, existing, draft.title) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
                     }
-                    TextButton(onClick = { vm.saveTask(draft, screen.sourceCalendar) }, enabled = draft.title.isNotBlank()) { Text(stringResource(R.string.save)) }
+                    TextButton(onClick = { vm.saveTask(draft, screen.sourceCalendar) }, enabled = !screen.readOnly && (draft.title.isNotBlank())) { Text(stringResource(R.string.save)) }
                 },
             )
         },
@@ -63,7 +63,7 @@ fun TaskEditorScreen(vm: AgendaViewModel, screen: Screen.EditTask, snackbar: Sna
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(draft.title, { draft = draft.copy(title = it) }, label = { Text(stringResource(R.string.title)) }, textStyle = MaterialTheme.typography.titleLarge, singleLine = true, modifier = Modifier.fillMaxWidth())
-            EditorRow(AppIcons.Event) { CalendarChips(vm, draft.calendar) { draft = draft.copy(calendar = it) } }
+            if (screen.readOnly) ReadOnlyBanner(vm, draft.calendar) else EditorRow(AppIcons.Event) { CalendarChips(vm, draft.calendar) { draft = draft.copy(calendar = it) } }
             EditorRow(AppIcons.Schedule) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(draft.done, { draft = draft.copy(done = it) })
