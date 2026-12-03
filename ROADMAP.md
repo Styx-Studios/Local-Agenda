@@ -68,3 +68,5 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
   first date.
 - The CLI knows your time zone only from the `TZ` variable (UTC when unset), also on Windows.
 - No translations of the CLI: its messages are in English.
+- No read-only calendars: a folder another program keeps (one `.ics` per item, rewritten by that program)
+  can be edited in the app, and the program's next rewrite undoes the edit.
