@@ -56,6 +56,16 @@ class CalendarStore(private val prefs: SharedPreferences) {
         get() = prefs.getString(KEY_THEME, "system") ?: "system"
         set(value) = prefs.edit().putString(KEY_THEME, value).apply()
 
+    /** The copy in the system calendar (off until the user turns it on and grants calendar access). */
+    var mirrorOn: Boolean
+        get() = prefs.getBoolean(KEY_MIRROR, false)
+        set(value) = prefs.edit().putBoolean(KEY_MIRROR, value).apply()
+
+    /** Keys of the calendars the user left out of the system-calendar copy. */
+    var mirrorSkipped: Set<String>
+        get() = prefs.getStringSet(KEY_MIRROR_SKIP, null)?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_MIRROR_SKIP, value.toSet()).apply()
+
     companion object {
         const val ALL = "*"
         private const val TAG = "CalendarStore"
@@ -63,5 +73,7 @@ class CalendarStore(private val prefs: SharedPreferences) {
         private const val KEY_SELECTED = "selected"
         private const val KEY_MODE = "mode"
         private const val KEY_THEME = "theme"
+        private const val KEY_MIRROR = "mirror"
+        private const val KEY_MIRROR_SKIP = "mirror_skip"
     }
 }

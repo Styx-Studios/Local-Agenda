@@ -50,6 +50,16 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
 summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link, BYOK AI.
 
+- System calendar (Android): Settings > System calendar copies the calendars, one way, into the phone's
+  calendar, so the calendar widget, the watch, Android Auto and other calendar apps show the events. The
+  calendar permission is asked only then. Each calendar becomes a read-only system calendar with its name
+  and color, under a "Local Agenda" account that talks to no server; a calendar can be left out. No
+  reminders are copied: the app's own alarms stay the only ones. A repeating event goes in as its
+  occurrences (60 days back to a year ahead, moved forward every 15 minutes), laid out by the same core
+  as the app's views, so every calendar app shows exactly what Local Agenda shows. The copy follows every
+  edit, every change a sync tool makes in a folder, and a calendar app's "refresh". Turning it off
+  removes the account and everything it put there; so does uninstalling the app.
+
 ## Known gaps today
 
 - Desktop: editing a repeating event changes the whole series.
@@ -58,6 +68,8 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
   desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user
   service yet), and with "Run in the background" off there are no reminders. Uninstalling does not
   remove the autostart entry: switch it off first.
+- Android system calendar copy: it is read-only (edit in Local Agenda), events carry no link back to the
+  app, and an occurrence further than a year ahead appears once the window reaches it.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's

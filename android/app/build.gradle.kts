@@ -106,6 +106,8 @@ android {
         versionCode = (versionName ?: "0.0.0").split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it[2] }
 
         vectorDrawables { useSupportLibrary = true }
+        // The account type of the system-calendar copy = the application id, so debug and release keep apart.
+        resValue("string", "mirror_account_type", "com.localagenda.app")
         // Emulator smoke test (CI): open the real app and see the UI come up.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -126,6 +128,7 @@ android {
         debug {
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
+            resValue("string", "mirror_account_type", "com.localagenda.app.debug")
         }
         release {
             isMinifyEnabled = true
@@ -149,7 +152,9 @@ android {
     sourceSets["main"].kotlin.srcDirs("src/main/kotlin")
     // The UniFFI bindings (made by generateUniffi; out of git).
     sourceSets["main"].kotlin.srcDirs("src/generated/uniffi/kotlin")
-    sourceSets["test"].kotlin.srcDirs("src/test/kotlin")
+    sourceSets["test"].kotlin.srcDirs("src/test/kotlin", "src/sharedTest/kotlin")
+    // The in-memory calendar folder serves the JVM bridge tests and the emulator tests alike.
+    sourceSets["androidTest"].kotlin.srcDirs("src/androidTest/kotlin", "src/sharedTest/kotlin")
 
     testOptions {
         unitTests {

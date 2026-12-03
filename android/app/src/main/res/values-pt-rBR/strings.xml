@@ -265,4 +265,14 @@
     <string name="widget_description">Hoje e amanhã, do calendário que você está vendo</string>
     <string name="widget_section">Tela inicial</string>
     <string name="widget_add">Adicionar o widget \"Próximos\"</string>
+
+    <!-- The copy in the system calendar. -->
+    <string name="mirror_section">Calendário do sistema</string>
+    <string name="mirror_switch">Mostrar no calendário do sistema</string>
+    <string name="mirror_hint">Uma cópia só de leitura para o widget, o relógio, o Android Auto e outros apps de calendário. Os lembretes continuam vindo só da Local Agenda.</string>
+    <string name="mirror_denied">Sem acesso ao calendário, a cópia fica desligada.</string>
+    <string name="mirror_permission_lost">O acesso ao calendário foi retirado, então a cópia está parada.</string>
+    <string name="mirror_open_app_settings">Abrir os ajustes do app</string>
+    <string name="mirror_which">Calendários na cópia</string>
+    <string name="mirror_add_from_app">Ligue isto na Local Agenda: Ajustes, Calendário do sistema.</string>
 </resources>
