@@ -84,6 +84,17 @@ pub struct LocalApp {
     pub window: WindowSize,
     cache: EntryCache,
     saved: Prefs,
+    /// The plan of reminders and its delivery to the system.
+    pub reminders: crate::remind::window::Reminders,
+    /// What the Reminders dialog shows about the system, read when it opens.
+    pub reminder_status: ReminderStatus,
+}
+
+/// The system's side of the reminders, as last asked (`None`: not asked yet).
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ReminderStatus {
+    pub agent_running: Option<bool>,
+    pub notifications: Option<bool>,
 }
 
 impl LocalApp {
@@ -104,6 +115,11 @@ impl LocalApp {
         }
         let today = clock::today(zone);
         let window = prefs.window.unwrap_or(WindowSize::FIRST);
+        // Tests (no preferences file) never touch the system's notifications or the registry.
+        let live = prefs_file.is_some();
+        if live {
+            crate::remind::window::start(prefs.background);
+        }
         Self {
             updater: Updater::new(&APP, env!("CARGO_PKG_VERSION")),
             pickers: Pickers::default(),
@@ -128,6 +144,8 @@ impl LocalApp {
             had_focus: true,
             window,
             cache: EntryCache::default(),
+            reminders: crate::remind::window::Reminders::new(live),
+            reminder_status: ReminderStatus::default(),
         }
     }
 
@@ -215,6 +233,21 @@ impl LocalApp {
         if closing {
             self.prefs.window = Some(self.window);
         }
+    }
+
+    /// Whether the reminders talk to the system (not in tests).
+    pub fn reminders_live(&self) -> bool {
+        self.prefs_file.is_some()
+    }
+
+    /// Opens File > Reminders, asking the system what the dialog shows about it.
+    pub fn open_reminders(&mut self) {
+        self.reminder_status = if self.reminders_live() {
+            ReminderStatus { agent_running: Some(crate::remind::agent_running()), notifications: Some(crate::remind::notifications_allowed()) }
+        } else {
+            ReminderStatus::default()
+        };
+        self.dialog = Dialog::Reminders;
     }
 
     /// Saves the preferences when they changed.

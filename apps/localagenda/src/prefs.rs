@@ -27,6 +27,11 @@ pub struct Prefs {
     pub sidebar: bool,
     /// The window as it was closed last time (`None` before the first close).
     pub window: Option<WindowSize>,
+    /// Calendar folders whose reminders ring as an alarm instead of a plain notification.
+    pub ring: Vec<PathBuf>,
+    /// The reminders agent runs in the background and starts with the system. The agent reads this
+    /// too: switched off, it quits.
+    pub background: bool,
 }
 
 /// The window's size in points and whether it was maximized. The position is not kept: a monitor
@@ -63,6 +68,8 @@ impl Default for Prefs {
             week_starts_sunday: false,
             sidebar: true,
             window: None,
+            ring: Vec::new(),
+            background: false,
         }
     }
 }
@@ -94,13 +101,17 @@ impl Prefs {
 
 /// The preferences file.
 pub fn prefs_path() -> PathBuf {
+    config_dir().join("prefs.json")
+}
+
+/// The config folder: the preferences, the agent's lock and its record of shown reminders.
+pub fn config_dir() -> PathBuf {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let dir = env("LOCALAGENDA_CONFIG_DIR")
+    env("LOCALAGENDA_CONFIG_DIR")
         .or_else(|| if cfg!(windows) { env("APPDATA").map(|d| d.join("localagenda")) } else { None })
         .or_else(|| env("XDG_CONFIG_HOME").map(|d| d.join("localagenda")))
         .or_else(|| env("HOME").map(|h| h.join(".config").join("localagenda")))
-        .unwrap_or_else(|| PathBuf::from("."));
-    dir.join("prefs.json")
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 #[cfg(test)]

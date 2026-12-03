@@ -109,7 +109,7 @@ pub fn read(path: &Path) -> Result<Box<Snapshot>, String> {
 
 /// A cheap fingerprint of a folder: the names, sizes and modification times of its files and of
 /// its trash. A sync client touching any of them changes it.
-fn fingerprint(path: &Path) -> u64 {
+pub fn fingerprint(path: &Path) -> u64 {
     let mut hasher = DefaultHasher::new();
     for dir in [path.to_path_buf(), path.join(localagenda_core::names::TRASH_DIR)] {
         let mut rows: Vec<(String, u64, Option<std::time::SystemTime>)> = std::fs::read_dir(&dir)

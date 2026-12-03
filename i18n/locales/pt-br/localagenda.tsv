@@ -157,3 +157,29 @@
 	December	dezembro
 	New calendar	Novo calendário
 	Rename or recolor	Renomear ou trocar a cor
+	(no title)	(sem título)
+	A test shows in one minute.	Um teste aparece em um minuto.
+	Calendars switched on ring with a looping sound and stay on screen until you stop or snooze them; the others show a plain reminder.	Os calendários ligados tocam em loop e ficam na tela até você parar ou adiar; os outros mostram um lembrete simples.
+	Could not change the background setting: {error}	Não foi possível mudar a execução em segundo plano: {error}
+	Local Agenda reminders	Lembretes do Local Agenda
+	Next reminders	Próximos lembretes
+	No reminders in the next seven days.	Nenhum lembrete nos próximos sete dias.
+	Notifications from Local Agenda are turned off in the system settings.	As notificações do Local Agenda estão desligadas nas configurações do sistema.
+	On Linux the reminders are shown by the background agent: leave this on to get them.	No Linux, quem mostra os lembretes é o agente em segundo plano: deixe isto ligado para recebê-los.
+	Open Local Agenda	Abrir o Local Agenda
+	Reminders...	Lembretes...
+	Ring as an alarm	Tocar como alarme
+	Run in the background and start with the system	Rodar em segundo plano e iniciar com o sistema
+	Snooze	Adiar
+	Stop reminders	Parar os lembretes
+	Test alarm	Alarme de teste
+	Test alarm in 1 minute	Testar alarme em 1 minuto
+	Test reminder	Lembrete de teste
+	Test reminder in 1 minute	Testar lembrete em 1 minuto
+	The background agent is not running. Switch it off and on to start it.	O agente em segundo plano não está rodando. Desligue e ligue para iniciá-lo.
+	The reminders could not be handed to the system: {error}	Os lembretes não puderam ser entregues ao sistema: {error}
+	The test could not be scheduled: {error}	Não foi possível agendar o teste: {error}
+	Windows shows the reminders even with Local Agenda closed. In the background, the tray icon also picks up changes made while the window is closed (a sync app).	O Windows mostra os lembretes mesmo com o Local Agenda fechado. Em segundo plano, o ícone da bandeja também percebe mudanças feitas com a janela fechada (um app de sincronização).
+	rings	toca
+	{day}, all day	{day}, o dia todo
+	{minutes} minutes	{minutes} minutos

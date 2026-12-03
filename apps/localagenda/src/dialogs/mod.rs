@@ -7,6 +7,7 @@ mod confirm;
 mod event;
 mod fields;
 mod open;
+mod reminders;
 mod task;
 
 use std::path::PathBuf;
@@ -26,6 +27,8 @@ pub enum Dialog {
     Remove(PathBuf),
     /// Empty the trash of a calendar for good.
     EmptyTrash(PathBuf),
+    /// File > Reminders.
+    Reminders,
 }
 
 /// What a dialog's footer decided.
@@ -94,6 +97,7 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
         Dialog::Task(form) => task::show(app, ctx, form),
         Dialog::Remove(path) => confirm::remove(app, ctx, path),
         Dialog::EmptyTrash(path) => confirm::empty_trash(app, ctx, path),
+        Dialog::Reminders => reminders::show(app, ctx),
     };
     // A dialog that was replaced while it was drawn (a menu opened another) wins over the old one.
     if matches!(app.dialog, Dialog::None) && outcome == Outcome::Open {

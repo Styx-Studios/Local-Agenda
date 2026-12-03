@@ -3,13 +3,16 @@
 //! day, week, month, tasks, trash, conflicts); the core and the
 //! command-line tool (`localagenda-cli`) live in `crates/`.
 //!
-//! Usage: `localagenda [--version] [--help]`.
+//! Usage: `localagenda [--agent] [--version] [--help]`. `--agent` runs the reminders agent (no
+//! window; the tray icon on Windows), see [`remind::agent`].
 //!
 //! On Windows, release builds are GUI-subsystem programs: launching the app opens no console
 //! window. Their `--help` / `--version` output then has no console to go to; use a debug build or
 //! a terminal that captures the child's output.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
-#![forbid(unsafe_code)]
+// `unsafe` only in the Windows tray module (`remind::tray`), which calls the Win32 API with a
+// SAFETY note on each block.
+#![deny(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod app;
@@ -28,6 +31,7 @@ mod nav;
 mod pickers;
 mod prefs;
 mod range;
+mod remind;
 mod shell;
 mod sidebar;
 mod status;
@@ -61,6 +65,8 @@ localagenda - calendar, tasks and reminders that work offline
 USAGE: localagenda [OPTIONS]
 
 OPTIONS:
+      --agent      run the reminders agent (no window): it keeps the reminders going in the
+                   background and starts with the system when the Reminders dialog says so
   -h, --help       print this help and exit
       --version    print the version and exit
 
@@ -78,8 +84,10 @@ fn main() -> eframe::Result {
     // Nothing but these flags is accepted: a born app grows its own arguments here (a library
     // directory, files to import, .) and rejects what it does not know.
     let mut unknown = Vec::new();
+    let mut agent = false;
     for arg in std::env::args().skip(1) {
         match arg.as_str() {
+            "--agent" => agent = true,
             "--version" => {
                 println!("{} {}", APP.id, env!("CARGO_PKG_VERSION"));
                 return Ok(());
@@ -97,6 +105,9 @@ fn main() -> eframe::Result {
         }
         eprintln!("\n{HELP}");
         std::process::exit(2);
+    }
+    if agent {
+        std::process::exit(remind::agent::run());
     }
 
     // Who draws the window frame: this is the suite's one decision (the desktop on Windows, macOS
@@ -132,7 +143,7 @@ mod tests {
 
     #[test]
     fn help_documents_the_flags_the_parser_accepts() {
-        for flag in ["-h", "--help", "--version"] {
+        for flag in ["--agent", "-h", "--help", "--version"] {
             assert!(HELP.contains(flag), "{flag} is parsed but not documented");
         }
     }

@@ -30,6 +30,28 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 rfd = { workspace = true }
 
+# Reminders on Windows (phase 4): scheduled toasts through WinRT and the agent's tray icon. `windows`
+# 0.62 is the version wgpu already pulls (one instance in the graph); tray-icon 0.24 is the one Local
+# Keys and Local Utils use; winreg 0.55 already comes with craft-update (autostart, the toast identity).
+[target.'cfg(windows)'.dependencies]
+tray-icon = "0.24"
+winreg = "0.55"
+windows = { version = "0.62", features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "Foundation_Collections",
+    "UI_Notifications",
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Reminders on Linux: desktop notifications over D-Bus, on zbus (already in the graph through rfd's
+# XDG portal). No GTK, no libdbus.
+[target.'cfg(not(windows))'.dependencies]
+notify-rust = { version = "4", default-features = false, features = ["z"] }
+
 [build-dependencies]
 # Icon + VERSIONINFO for localagenda.exe; build.rs only uses it when targeting Windows.
 winresource = "0.1"

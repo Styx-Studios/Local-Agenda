@@ -157,3 +157,29 @@
 	December	diciembre
 	New calendar	Nuevo calendario
 	Rename or recolor	Renombrar o cambiar el color
+	(no title)	(sin título)
+	A test shows in one minute.	Una prueba aparece en un minuto.
+	Calendars switched on ring with a looping sound and stay on screen until you stop or snooze them; the others show a plain reminder.	Los calendarios activados suenan en bucle y quedan en pantalla hasta que los detengas o pospongas; los demás muestran un recordatorio simple.
+	Could not change the background setting: {error}	No se pudo cambiar la ejecución en segundo plano: {error}
+	Local Agenda reminders	Recordatorios de Local Agenda
+	Next reminders	Próximos recordatorios
+	No reminders in the next seven days.	Ningún recordatorio en los próximos siete días.
+	Notifications from Local Agenda are turned off in the system settings.	Las notificaciones de Local Agenda están desactivadas en la configuración del sistema.
+	On Linux the reminders are shown by the background agent: leave this on to get them.	En Linux, los recordatorios los muestra el agente en segundo plano: deja esto activado para recibirlos.
+	Open Local Agenda	Abrir Local Agenda
+	Reminders...	Recordatorios...
+	Ring as an alarm	Sonar como alarma
+	Run in the background and start with the system	Ejecutar en segundo plano e iniciar con el sistema
+	Snooze	Posponer
+	Stop reminders	Detener los recordatorios
+	Test alarm	Alarma de prueba
+	Test alarm in 1 minute	Probar alarma en 1 minuto
+	Test reminder	Recordatorio de prueba
+	Test reminder in 1 minute	Probar recordatorio en 1 minuto
+	The background agent is not running. Switch it off and on to start it.	El agente en segundo plano no se está ejecutando. Desactívalo y actívalo para iniciarlo.
+	The reminders could not be handed to the system: {error}	No se pudieron entregar los recordatorios al sistema: {error}
+	The test could not be scheduled: {error}	No se pudo programar la prueba: {error}
+	Windows shows the reminders even with Local Agenda closed. In the background, the tray icon also picks up changes made while the window is closed (a sync app).	Windows muestra los recordatorios aunque Local Agenda esté cerrado. En segundo plano, el icono de la bandeja también detecta cambios hechos con la ventana cerrada (una app de sincronización).
+	rings	suena
+	{day}, all day	{day}, todo el día
+	{minutes} minutes	{minutes} minutos

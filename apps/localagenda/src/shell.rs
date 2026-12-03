@@ -34,6 +34,11 @@ impl LocalApp {
                     ui.close();
                 }
                 ui.separator();
+                if ui.button(tl!("Reminders...")).clicked() {
+                    self.open_reminders();
+                    ui.close();
+                }
+                ui.separator();
                 if ui.button(tl!("Quit Local Agenda")).clicked() {
                     quit = true;
                     ui.close();
