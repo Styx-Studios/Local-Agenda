@@ -10,8 +10,17 @@ use localagenda_ops::{Agenda, CalMeta};
 
 pub struct Entry {
     pub cal: Calendar,
+    /// Listed for writing (no `--write` list, or in it). A read-only calendar still refuses: see [`Entry::can_write`].
     pub writable: bool,
     canonical: PathBuf,
+}
+
+impl Entry {
+    /// Whether changes to this calendar's items are allowed: listed for writing, and not marked
+    /// read-only nor a subscription in its `calendar.json`.
+    pub fn can_write(&self) -> bool {
+        self.writable && !self.cal.info().read_only && self.cal.info().subscription.is_none()
+    }
 }
 
 pub struct Session {
@@ -87,6 +96,8 @@ impl Agenda for Session {
                 folder: e.cal.dir().display().to_string(),
                 folder_name: e.cal.dir().file_name().map(|n| n.to_string_lossy().into_owned()),
                 writable: e.writable,
+                read_only: e.cal.info().read_only,
+                subscription: e.cal.info().subscription.as_ref().map(|s| s.url.clone()),
             })
             .collect()
     }

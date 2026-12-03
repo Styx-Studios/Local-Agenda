@@ -50,7 +50,8 @@ pub fn calendar_row(app: &LocalApp, ui: &mut egui::Ui, cal: &mut usize, locked: 
     let current = app.name_of(*cal);
     ui.add_enabled_ui(!locked, |ui| {
         let combo = egui::ComboBox::from_id_salt("calendar-pick").selected_text(current).width(220.0).show_ui(ui, |ui| {
-            for index in 0..app.store.slots.len() {
+            // New items go only to calendars that take them.
+            for index in (0..app.store.slots.len()).filter(|&i| !app.is_read_only(i)) {
                 ui.selectable_value(cal, index, app.name_of(index));
             }
         });

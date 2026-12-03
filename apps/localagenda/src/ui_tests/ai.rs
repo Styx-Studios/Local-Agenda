@@ -228,3 +228,17 @@ fn two_changes_to_one_item_in_one_answer_are_refused() {
     assert_eq!(p.planned.len(), 1);
     assert!(p.problems[0].contains("one change per item"), "{:?}", p.problems);
 }
+
+#[test]
+fn a_read_only_calendar_gets_no_proposal() {
+    let cal = fixture("ai-read-only");
+    localagenda_core::Calendar::open(&cal).and_then(|mut c| c.set_read_only(true)).unwrap();
+    let mv = r#"{"tool_calls":[{"name":"move_event","arguments":{"id":"dentist","start":"2026-12-04T15:00"}}]}"#;
+    let (mut h, backend) = with_ai("ai-read-only", &cal, &[mv], 1100.0, 700.0);
+    ask(&mut h, "Move my dentist to Friday 3pm");
+    let sent = backend.calls();
+    assert!(sent[0].iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) if t.contains("read-only)"))), "the context says so");
+    let p = h.state().ai.proposal.as_ref().expect("the refusal is shown");
+    assert!(p.planned.is_empty());
+    assert!(p.problems[0].contains("read-only"), "{:?}", p.problems);
+}

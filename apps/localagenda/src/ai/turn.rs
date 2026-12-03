@@ -71,7 +71,7 @@ pub fn context(planner: &Planner<'_>, today: NaiveDate, range: (NaiveDate, Naive
         format!("Today: {} ({}). Time zone: {}.\nThe window shows {} to {}.\nCalendars:\n", today, today.format("%A"), zone.name(), range.0, last);
     for c in planner.calendars() {
         let default = if target == Some(c.id.as_str()) { ", where new items go unless the user names another" } else { "" };
-        let access = if c.writable { "writable" } else { "read-only" };
+        let access = if c.can_write() { "writable" } else { "read-only" };
         out.push_str(&format!("- {} (id {}, {access}{default})\n", c.name, c.id));
     }
     let mut a: Args = Map::new();

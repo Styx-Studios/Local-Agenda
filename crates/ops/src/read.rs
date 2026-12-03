@@ -18,7 +18,8 @@ pub fn list_calendars(s: &dyn Agenda, _: &Args) -> Out {
         let events = loaded.items.iter().filter(|i| matches!(i, Item::Event(_))).count();
         out.push(json!({
             "id": meta.id, "name": meta.name, "color": meta.color,
-            "folder": meta.folder, "writable": meta.writable,
+            "folder": meta.folder, "writable": meta.can_write(), "read_only": meta.read_only,
+            "subscription": meta.subscription,
             "events": events, "tasks": loaded.items.len() - events,
             "conflicts": loaded.conflicts.len(), "warnings": loaded.warnings.len(),
         }));

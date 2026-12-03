@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use localagenda_core::{Dir, DirEntry, MemDir};
 use localagenda_ffi::{
-    AgendaCalendar, AgendaError, ConflictKindRec, DirCallback, DirEntryRec, DirError, EventRec, ItemRec, TaskRec, is_known_zone, new_uid,
+    AgendaCalendar, AgendaError, ConflictKindRec, DirCallback, DirEntryRec, DirError, EventRec, ItemRec, TaskRec, is_known_zone, max_ics_bytes,
+    new_uid, subscription_url,
 };
 
 /// A callback over a shared `MemDir`; the test keeps a handle to poke at files like a sync tool.
@@ -335,4 +336,58 @@ fn the_index_is_written_and_a_failed_save_is_a_warning() {
     assert_eq!(loaded.items.len(), 1);
     assert!(loaded.warnings.iter().any(|w| w.file == "index"), "{:?}", loaded.warnings);
     std::fs::remove_file(&blocker).expect("cleanup");
+}
+
+#[test]
+fn a_subscription_over_the_callback_is_filled_kept_on_failure_and_read_only() {
+    let mem = Arc::new(MemDir::new());
+    let cal = AgendaCalendar::create_subscription(
+        Arc::new(MemCb(mem.clone())),
+        "holidays".into(),
+        "Holidays".into(),
+        None,
+        "webcal://example.org/h.ics".into(),
+        360,
+        None,
+    )
+    .expect("subscribe");
+    let info = cal.info();
+    assert!(info.read_only);
+    assert_eq!((info.subscription_url.as_deref(), info.refresh_minutes), (Some("https://example.org/h.ics"), 360));
+    assert!(cal.refresh_due(1_796_000_000));
+    let feed = "BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:x
+DTSTART;VALUE=DATE:20261225
+SUMMARY:Christmas
+END:VEVENT
+END:VCALENDAR
+";
+    let report = cal.apply_subscription(feed.into(), 1_796_000_000).expect("refresh");
+    assert_eq!(report.written, ["x.ics"]);
+    assert_eq!(cal.load().expect("load").items.len(), 1);
+    assert!(matches!(cal.apply_subscription("<html>".into(), 1_796_000_100), Err(AgendaError::Invalid { .. })));
+    cal.subscription_failed("offline".into(), 1_796_000_100).expect("note");
+    let status = cal.subscription_status();
+    assert_eq!((status.last_success, status.last_error.as_deref()), (Some(1_796_000_000), Some("offline")));
+    assert_eq!(cal.load().expect("load").items.len(), 1, "the last good copy stays");
+    assert!(matches!(cal.trash("x.ics".into()), Err(AgendaError::Refused { .. })));
+    assert!(matches!(cal.set_read_only(false), Err(AgendaError::Refused { .. })));
+}
+
+#[test]
+fn a_read_only_calendar_refuses_saves_over_the_callback() {
+    let mem = Arc::new(MemDir::new());
+    let cal = AgendaCalendar::create(Arc::new(MemCb(mem)), "shared".into(), "Shared".into(), None, None).expect("create");
+    assert!(cal.set_read_only(true).expect("mark").read_only);
+    let task = task("X");
+    assert!(matches!(cal.save_task(task), Err(AgendaError::Refused { .. })));
+    assert!(!cal.set_read_only(false).expect("unmark").read_only);
+}
+
+#[test]
+fn links_are_checked_the_same_way_as_on_the_desktop() {
+    assert_eq!(subscription_url("webcal://example.org/a.ics".into()).expect("ok"), "https://example.org/a.ics");
+    assert!(matches!(subscription_url("http://example.org/a.ics".into()), Err(AgendaError::Invalid { .. })));
+    assert_eq!(max_ics_bytes(), 8 * 1024 * 1024);
 }

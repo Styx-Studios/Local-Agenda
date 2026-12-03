@@ -5,6 +5,7 @@
 mod ai;
 mod dialogs;
 mod interact;
+mod read_only;
 mod reminders;
 mod rich;
 mod smoke;

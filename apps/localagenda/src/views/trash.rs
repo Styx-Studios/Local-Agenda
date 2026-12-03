@@ -41,15 +41,16 @@ pub fn show(app: &mut LocalApp, ui: &mut egui::Ui) {
             }
             any = true;
             let path = app.store.slots[cal].path.clone();
+            let read_only = app.is_read_only(cal);
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.strong(app.name_of(cal));
-                if ui.button(tl!("Empty the trash")).clicked() {
+                if ui.add_enabled(!read_only, egui::Button::new(tl!("Empty the trash"))).clicked() {
                     empty = Some(path.clone());
                 }
             });
             for trashed in &snapshot.trash {
-                row(app, ui, trashed, &path, &mut restore);
+                ui.add_enabled_ui(!read_only, |ui| row(app, ui, trashed, &path, &mut restore));
             }
         }
         if !any {

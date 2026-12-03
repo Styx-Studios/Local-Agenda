@@ -25,8 +25,18 @@ data class CalendarEntry(
     val conflicts: Int,
     /** Events and tasks in the calendar, for the side panel. */
     val count: Int = 0,
+    /** Its items cannot be changed: marked read-only, or a subscription. */
+    val readOnly: Boolean = false,
+    /** The link of a subscription; `null` for a calendar that is not one. */
+    val subscriptionUrl: String? = null,
+    /** When the subscription was last refreshed (Unix seconds), and why the last try failed. */
+    val lastUpdated: Long? = null,
+    val lastError: String? = null,
 ) {
     val key: String get() = ref.key
+
+    /** New items and changes can go here. */
+    val writable: Boolean get() = available && !readOnly
 
     /** The calendar's color, or a stable one from the palette when it has none (so two calendars never look alike). */
     val shownColor: String get() = color ?: fallbackColor(ref.key)
@@ -58,13 +68,15 @@ data class MainState(
 ) {
     fun colorOf(calendar: String): String? = calendars.firstOrNull { it.key == calendar }?.shownColor
     fun nameOf(calendar: String): String = calendars.firstOrNull { it.key == calendar }?.name.orEmpty()
+    fun isReadOnly(calendar: String): Boolean = calendars.firstOrNull { it.key == calendar }?.readOnly == true
 }
 
 /** One screen of the app besides the main one. */
 sealed interface Screen {
     data object Main : Screen
-    data class EditEvent(val draft: EventDraft, val sourceCalendar: String?, val recurringNote: Boolean) : Screen
-    data class EditTask(val draft: TaskDraft, val sourceCalendar: String?) : Screen
+    /** [readOnly]: the item's calendar takes no changes; the editor only shows it. */
+    data class EditEvent(val draft: EventDraft, val sourceCalendar: String?, val recurringNote: Boolean, val readOnly: Boolean = false) : Screen
+    data class EditTask(val draft: TaskDraft, val sourceCalendar: String?, val readOnly: Boolean = false) : Screen
     data class Trash(val calendar: String) : Screen
     data class Conflicts(val calendar: String) : Screen
     data object Settings : Screen

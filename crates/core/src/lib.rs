@@ -18,6 +18,9 @@
 //! - **Recurrence** is expanded by the `rrule` crate, always with a limit ([`recur`]).
 //! - **Folders sit behind [`Dir`]** (std: [`FsDir`]; memory: [`MemDir`]), so a platform without paths can plug in.
 //! - **The index** ([`Index`]) caches parsed files outside the synced folders and can be rebuilt.
+//! - **Read-only calendars** (`read_only` in `calendar.json`) refuse every change to their items.
+//! - **Subscriptions** ([`subscribe`]) are read-only folders replaced by an `.ics` the app
+//!   downloads; the core itself never touches the network.
 
 mod conflicts;
 pub mod convert;
@@ -34,6 +37,7 @@ mod portable;
 pub mod query;
 pub mod recur;
 mod store;
+pub mod subscribe;
 mod when;
 mod zone;
 
@@ -45,9 +49,10 @@ pub use error::{Error, Result};
 pub use folder::{Calendar, Loaded, Warning};
 pub use ids::new_id;
 pub use index::Index;
-pub use model::{CalendarInfo, Event, Item, Reminder, Task};
+pub use model::{CalendarInfo, Event, Item, Reminder, Subscription, Task};
 pub use names::ConflictKind;
 pub use portable::ImportReport;
 pub use store::Trashed;
+pub use subscribe::{RefreshReport, SubscriptionStatus};
 pub use when::When;
 pub use zone::Zone;

@@ -2,7 +2,8 @@
 //!
 //! Rules: a file is replaced by writing a temporary file and renaming it; an item that did not
 //! change is not rewritten; deleting moves the file to `.lixeira/` (it syncs with the calendar);
-//! emptying the trash is the only way anything is really removed, and it is its own call.
+//! emptying the trash is the only way anything is really removed, and it is its own call. A
+//! read-only calendar (or a subscription) refuses every one of these with [`Error::Refused`].
 
 use std::io;
 
@@ -26,6 +27,7 @@ impl Calendar {
     /// Create or update an item; returns what is on disk afterwards. Nothing is written when
     /// `item` is what the file already says.
     pub fn save(&self, item: &Item) -> Result<Item> {
+        self.check_writable()?;
         let now = When::now();
         let file = match item.file() {
             Some(f) => f.to_string(),
@@ -64,6 +66,7 @@ impl Calendar {
 
     /// Move an item's file to the trash; returns its name there.
     pub fn trash(&self, file: &str) -> Result<String> {
+        self.check_writable()?;
         let name = item_name(file)?;
         if !self.is_file(None, name)? {
             return Err(Error::NotFound(format!("{file} is not in this calendar")));
@@ -96,6 +99,7 @@ impl Calendar {
 
     /// Bring a file back from the trash (under a new name if the old one is taken).
     pub fn restore(&self, trashed: &str) -> Result<String> {
+        self.check_writable()?;
         let from = plain_name(trashed)?;
         if !self.is_file(TRASH, from)? {
             return Err(Error::NotFound(format!("{trashed} is not in the trash")));
@@ -107,6 +111,7 @@ impl Calendar {
 
     /// Delete everything in the trash for good. Returns how many files went.
     pub fn empty_trash(&self) -> Result<usize> {
+        self.check_writable()?;
         let files = self.trash_files()?;
         for name in &files {
             self.dir.remove(TRASH, name).map_err(|e| self.err(TRASH, name, e))?;
@@ -117,6 +122,7 @@ impl Calendar {
     /// Settle a conflict by keeping `keep` (one of its files) as the item. The original file
     /// takes `keep`'s content; everything else, including what the original held, goes to the trash.
     pub fn resolve_conflict(&self, conflict: &Conflict, keep: &str) -> Result<()> {
+        self.check_writable()?;
         let original = conflict.versions.first().ok_or_else(|| Error::Invalid("empty conflict".into()))?.file.clone();
         if !conflict.versions.iter().any(|v| v.file == keep) {
             return Err(Error::Invalid(format!("{keep} is not a version of this conflict")));

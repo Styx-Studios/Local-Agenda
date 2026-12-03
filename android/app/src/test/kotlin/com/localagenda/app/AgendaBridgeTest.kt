@@ -124,6 +124,51 @@ class AgendaBridgeTest {
         }
     }
 
+    @Test
+    fun aSubscriptionIsFilledKeptOnFailureAndReadOnly() {
+        val dir = InMemoryDir()
+        val cal = AgendaCalendar.createSubscription(dir, "tree/Holidays", "Holidays", null, "webcal://example.org/h.ics", 360u, null)
+        val info = cal.info()
+        assertTrue(info.readOnly)
+        assertEquals("https://example.org/h.ics", info.subscriptionUrl)
+        val now = 1_796_000_000L
+        assertTrue(cal.refreshDue(now))
+        cal.applySubscription(ics("xmas", 0, "Christmas"), now)
+        assertEquals(1, cal.load().items.size)
+        assertFalse(cal.refreshDue(now + 60))
+        try {
+            cal.applySubscription("<html>captive portal</html>", now + 60)
+            fail("a page that is not a calendar must be refused")
+        } catch (e: AgendaException.Invalid) {
+            // expected: nothing was touched
+        }
+        cal.subscriptionFailed("offline", now + 60)
+        assertEquals(1, cal.load().items.size)
+        val status = cal.subscriptionStatus()
+        assertEquals(now, status.lastSuccess)
+        assertEquals("offline", status.lastError)
+        try {
+            cal.saveTask(task("Mine"))
+            fail("a subscription takes no changes")
+        } catch (e: AgendaException.Refused) {
+            assertTrue(e.reason.contains("subscription"))
+        }
+    }
+
+    @Test
+    fun aReadOnlyCalendarRefusesChangesUntilItIsWritableAgain() {
+        val cal = AgendaCalendar.create(InMemoryDir(), "tree/Shared", "Shared", null, null)
+        assertTrue(cal.setReadOnly(true).readOnly)
+        try {
+            cal.saveEvent(event("Lunch", "2026-12-02T12:00:00Z"))
+            fail("a read-only calendar takes no changes")
+        } catch (e: AgendaException.Refused) {
+            assertTrue(e.reason.contains("read-only"))
+        }
+        assertFalse(cal.setReadOnly(false).readOnly)
+        assertNotNull(cal.saveEvent(event("Lunch", "2026-12-02T12:00:00Z")).file)
+    }
+
     private fun ics(uid: String, sequence: Int, title: String) =
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\n" +
             "DTSTART:20261203T100000Z\r\nSEQUENCE:$sequence\r\nSUMMARY:$title\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"

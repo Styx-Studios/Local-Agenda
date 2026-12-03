@@ -65,11 +65,11 @@ fun EventEditorScreen(vm: AgendaViewModel, screen: Screen.EditEvent, snackbar: S
                 title = { Text(stringResource(if (screen.draft.original == null) R.string.new_event else R.string.edit_event)) },
                 navigationIcon = { IconButton(onClick = leave) { Icon(Icons.Filled.Close, stringResource(R.string.close)) } },
                 actions = {
-                    if (existing != null && screen.sourceCalendar != null) {
+                    if (existing != null && screen.sourceCalendar != null && !screen.readOnly) {
                         IconButton(onClick = { onShare(screen.sourceCalendar, existing) }) { Icon(Icons.Filled.Share, stringResource(R.string.share)) }
                         IconButton(onClick = { vm.delete(screen.sourceCalendar, existing, draft.title) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
                     }
-                    TextButton(onClick = { vm.saveEvent(draft, screen.sourceCalendar) }, enabled = canSave) { Text(stringResource(R.string.save)) }
+                    TextButton(onClick = { vm.saveEvent(draft, screen.sourceCalendar) }, enabled = !screen.readOnly && (canSave)) { Text(stringResource(R.string.save)) }
                 },
             )
         },
@@ -80,7 +80,7 @@ fun EventEditorScreen(vm: AgendaViewModel, screen: Screen.EditEvent, snackbar: S
                 draft.title, { draft = draft.copy(title = it) }, label = { Text(stringResource(R.string.title)) },
                 textStyle = MaterialTheme.typography.titleLarge, singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
-            EditorRow(AppIcons.Event) { CalendarChips(vm, draft.calendar) { draft = draft.copy(calendar = it) } }
+            if (screen.readOnly) ReadOnlyBanner(vm, draft.calendar) else EditorRow(AppIcons.Event) { CalendarChips(vm, draft.calendar) { draft = draft.copy(calendar = it) } }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             EditorRow(AppIcons.Schedule) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

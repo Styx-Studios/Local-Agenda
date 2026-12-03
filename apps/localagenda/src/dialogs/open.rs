@@ -25,15 +25,24 @@ pub fn new_event(app: &mut LocalApp) {
 pub fn new_event_at(app: &mut LocalApp, at: NaiveDateTime, all_day: bool) {
     match app.target_calendar() {
         Some(cal) => app.dialog = Dialog::Event(Box::new(EventForm::new(cal, at, all_day))),
-        // Nothing to put it in yet: make a calendar first.
-        None => app.dialog = Dialog::Calendar(CalForm::new_calendar()),
+        None => no_writable_calendar(app),
     }
 }
 
 pub fn new_task(app: &mut LocalApp) {
     match app.target_calendar() {
         Some(cal) => app.dialog = Dialog::Task(Box::new(TaskForm::new(cal, None))),
-        None => app.dialog = Dialog::Calendar(CalForm::new_calendar()),
+        None => no_writable_calendar(app),
+    }
+}
+
+/// Nothing to put a new item in: with no calendar, make one first; when every calendar is
+/// read-only, say so.
+fn no_writable_calendar(app: &mut LocalApp) {
+    if app.store.slots.is_empty() {
+        app.dialog = Dialog::Calendar(CalForm::new_calendar());
+    } else {
+        app.toast(crate::tl!("Every calendar here is read-only. Make a new calendar to add events and tasks.").to_string(), None);
     }
 }
 
@@ -71,6 +80,12 @@ pub fn new_event_range(app: &mut LocalApp, start: NaiveDateTime, end: NaiveDateT
 
 /// Applies a drag in the time grid that ended with the pointer at `to`.
 pub fn finish_drag(app: &mut LocalApp, drag: &Drag, geo: &Geo, to: egui::Pos2) {
+    // A drag never changes an event of a read-only calendar (the grid does not start one either).
+    if let Kind::Move(entry) | Kind::Resize(entry) = &drag.kind
+        && app.is_read_only(entry.cal)
+    {
+        return;
+    }
     let target = geo.target(drag, to);
     let midnight = |minutes: i64| geo.days[target.day.min(geo.days.len() - 1)].and_hms_opt(0, 0, 0).unwrap_or_default() + Duration::minutes(minutes);
     let changed = match &drag.kind {

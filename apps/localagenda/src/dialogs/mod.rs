@@ -9,6 +9,7 @@ mod fields;
 mod open;
 mod reminders;
 mod settings;
+mod subscribe;
 mod task;
 
 use std::path::PathBuf;
@@ -18,10 +19,13 @@ use crate::draft::{EventForm, TaskForm};
 
 pub use calendar::CalForm;
 pub use open::{edit_entry, edit_task, finish_drag, new_event, new_event_at, new_task};
+pub use subscribe::SubForm;
 
 pub enum Dialog {
     None,
     Calendar(CalForm),
+    /// File > Subscribe to a calendar by link...
+    Subscribe(SubForm),
     Event(Box<EventForm>),
     Task(Box<TaskForm>),
     /// Remove a folder from the list (the files stay).
@@ -97,6 +101,7 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
     let outcome = match &mut dialog {
         Dialog::None => Outcome::Open,
         Dialog::Calendar(form) => calendar::show(app, ctx, form),
+        Dialog::Subscribe(form) => subscribe::show(app, ctx, form),
         Dialog::Event(form) => event::show(app, ctx, form),
         Dialog::Task(form) => task::show(app, ctx, form),
         Dialog::Remove(path) => confirm::remove(app, ctx, path),
@@ -125,4 +130,14 @@ pub fn buttons_with_delete(ui: &mut egui::Ui, accept: &str, enabled: bool, can_d
         });
     });
     outcome
+}
+
+/// The lock and the reason, at the top of an editor whose calendar is read-only.
+pub fn locked_banner(app: &LocalApp, ui: &mut egui::Ui, cal: usize) {
+    let Some(why) = crate::lock::reason(app, cal) else { return };
+    ui.horizontal_wrapped(|ui| {
+        crate::lock::icon(ui);
+        ui.label(egui::RichText::new(why).color(ui.visuals().warn_fg_color));
+    });
+    ui.add_space(4.0);
 }

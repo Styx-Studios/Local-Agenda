@@ -43,7 +43,8 @@ fun EditorRow(icon: ImageVector?, modifier: Modifier = Modifier, content: @Compo
 fun CalendarChips(vm: AgendaViewModel, selected: String, onSelect: (String) -> Unit) {
     val state by vm.state.collectAsState()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (c in state.calendars.filter { it.available }) {
+        // Only calendars that take changes; a read-only one shows in the editor's banner instead.
+        for (c in state.calendars.filter { it.writable }) {
             FilterChip(
                 selected = c.key == selected, onClick = { onSelect(c.key) },
                 label = { Text(c.name, maxLines = 1) },

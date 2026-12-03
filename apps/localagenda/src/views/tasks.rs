@@ -68,7 +68,7 @@ pub fn show(app: &mut LocalApp, ui: &mut egui::Ui) {
 fn row(app: &LocalApp, ui: &mut egui::Ui, cal: usize, task: &Task, action: &mut Option<Action>) {
     ui.horizontal(|ui| {
         let mut done = task.done;
-        let check = ui.checkbox(&mut done, "");
+        let check = ui.add_enabled(!app.is_read_only(cal), egui::Checkbox::without_text(&mut done));
         check.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, task.done, &task.title));
         if check.on_hover_text(tl!("Done")).changed() {
             *action = Some(Action::Toggle(cal, Box::new(task.clone())));

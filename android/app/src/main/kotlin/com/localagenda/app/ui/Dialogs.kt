@@ -20,6 +20,9 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -53,13 +56,18 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
     )
 }
 
-/** Open a folder that already holds a calendar, or make a new one. */
+/** Open a folder that already holds a calendar, make a new one, or subscribe to one by link. */
 @Composable
-fun AddCalendarDialog(onPick: () -> Unit, onCreate: () -> Unit, onDismiss: () -> Unit) {
+fun AddCalendarDialog(onPick: () -> Unit, onCreate: () -> Unit, onSubscribe: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_calendar)) },
-        text = { Text(stringResource(R.string.add_calendar_text)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.add_calendar_text))
+                TextButton(onClick = onSubscribe) { Text(stringResource(R.string.subscribe_by_link)) }
+            }
+        },
         confirmButton = { TextButton(onClick = onPick) { Text(stringResource(R.string.pick_folder)) } },
         dismissButton = { TextButton(onClick = onCreate) { Text(stringResource(R.string.create_calendar)) } },
     )
@@ -91,6 +99,61 @@ fun CalendarInfoDialog(
         confirmButton = { TextButton(onClick = { onConfirm(name, color) }, enabled = name.isNotBlank()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/**
+ * Subscribe to a calendar by link: the link (`https://` or `webcal://`), a name, a color and how often to fetch it.
+ * The folder is chosen next. A link the core refuses (`http://`, no host, ...) shows why and keeps the dialog open.
+ */
+@Composable
+fun SubscribeDialog(onConfirm: (url: String, name: String, color: String, minutes: UInt) -> Unit, onDismiss: () -> Unit) {
+    var url by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var color by remember { mutableStateOf(CalendarColors[3 % CalendarColors.size]) }
+    var minutes by remember { mutableStateOf(com.localagenda.app.logic.DEFAULT_SUBSCRIPTION_MINUTES) }
+    var bad by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.subscribe_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    url, { url = it; bad = null }, label = { Text(stringResource(R.string.subscribe_link)) }, singleLine = true,
+                    isError = bad != null, supportingText = bad?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                ColorPicker(color) { color = it }
+                Text(stringResource(R.string.refresh_every), style = MaterialTheme.typography.labelLarge)
+                Column {
+                    for (m in com.localagenda.app.logic.SUBSCRIPTION_INTERVALS) {
+                        Row(Modifier.fillMaxWidth().clickable { minutes = m }, verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = minutes == m, onClick = { minutes = m })
+                            Text(stringResource(intervalLabel(m)))
+                        }
+                    }
+                }
+                Text(stringResource(R.string.subscribe_hint), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            val refused = stringResource(R.string.subscribe_bad_link)
+            TextButton(onClick = {
+                try {
+                    onConfirm(com.localagenda.app.ffi.subscriptionUrl(url), name.trim(), color, minutes)
+                } catch (e: com.localagenda.app.ffi.AgendaException) {
+                    bad = refused
+                }
+            }, enabled = url.isNotBlank() && name.isNotBlank()) { Text(stringResource(R.string.choose_folder)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun intervalLabel(minutes: UInt): Int = when (minutes) {
+    60u -> R.string.every_hour
+    720u -> R.string.every_12_hours
+    1440u -> R.string.every_day
+    else -> R.string.every_6_hours
 }
 
 @Composable

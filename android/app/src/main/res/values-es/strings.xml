@@ -274,6 +274,27 @@
     <string name="widget_description">Hoy y mañana, del calendario que estás viendo</string>
     <string name="widget_section">Pantalla de inicio</string>
     <string name="widget_add">Añadir el widget \"Próximos\"</string>
+    <string name="msg_all_read_only">Todos los calendarios aquí son de solo lectura. Crea un calendario nuevo para añadir eventos y tareas.</string>
+    <string name="read_only">Solo lectura</string>
+    <string name="read_only_reason">Solo lectura: este calendario está marcado como de solo lectura, así que sus eventos y tareas no se pueden cambiar aquí.</string>
+    <string name="subscribed_from">Suscrito desde %1$s. Solo lectura: cambia solo cuando se actualiza.</string>
+    <string name="last_updated">Actualizado el %1$s</string>
+    <string name="not_updated_yet">Aún no actualizado</string>
+    <string name="last_refresh_failed">La última actualización falló: %1$s</string>
+    <string name="refresh_failed_short">La última actualización falló</string>
+    <string name="refresh_now">Actualizar ahora</string>
+    <string name="make_read_only">Hacer de solo lectura</string>
+    <string name="make_writable">Permitir cambios</string>
+    <string name="subscribe_by_link">Suscribirse por enlace…</string>
+    <string name="subscribe_title">Suscribirse a un calendario</string>
+    <string name="subscribe_link">Enlace (https:// o webcal://)</string>
+    <string name="subscribe_bad_link">Usa un enlace https:// o webcal://. Se rechaza http:// sin cifrar.</string>
+    <string name="refresh_every">Actualizar</string>
+    <string name="every_hour">Cada hora</string>
+    <string name="every_6_hours">Cada 6 horas</string>
+    <string name="every_12_hours">Cada 12 horas</string>
+    <string name="every_day">Cada día</string>
+    <string name="subscribe_hint">El calendario es de solo lectura y vive en una carpeta nueva que eliges a continuación. Local Agenda descarga el enlace solo para esta suscripción, por una conexión segura.</string>
 
     <!-- The copy in the system calendar. -->
     <string name="mirror_section">Calendario del sistema</string>

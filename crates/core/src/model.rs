@@ -14,6 +14,25 @@ pub struct CalendarInfo {
     /// `#RRGGBB`, if the user picked one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Items cannot be created, changed or deleted (the core refuses; the app shows a lock).
+    /// Always true for a subscription.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub read_only: bool,
+    /// The calendar mirrors an `.ics` published at a link; its items are replaced on each refresh.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<Subscription>,
+}
+
+/// Where a subscribed calendar comes from and how often it is fetched again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Subscription {
+    /// Always `https://` (a `webcal://` link is stored rewritten).
+    pub url: String,
+    pub refresh_minutes: u32,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// An alert this many minutes before the start (negative: after).

@@ -47,7 +47,6 @@
 	Calendars	Calendários
 	All calendars	Todos os calendários
 	Calendar	Calendário
-	Rename or recolor...	Renomear ou trocar a cor...
 	Remove from the list	Remover da lista
 	Remove	Remover
 	Remove {name} from the list? The folder and its files stay where they are.	Remover {name} da lista? A pasta e os arquivos dela continuam onde estão.
@@ -155,7 +154,6 @@
 	November	novembro
 	December	dezembro
 	New calendar	Novo calendário
-	Rename or recolor	Renomear ou trocar a cor
 	(no title)	(sem título)
 	A test shows in one minute.	Um teste aparece em um minuto.
 	Calendars switched on ring with a looping sound and stay on screen until you stop or snooze them; the others show a plain reminder.	Os calendários ligados tocam em loop e ficam na tela até você parar ou adiar; os outros mostram um lembrete simples.
@@ -245,3 +243,24 @@
 	The AI request could not start: {error}	O pedido à IA não pôde começar: {error}
 	The AI kept asking to read; ask again, more precisely.	A IA continuou pedindo para ler; pergunte de novo, com mais precisão.
 	None of the AI's changes could be applied.	Nenhuma mudança da IA pôde ser aplicada.
+	Calendar settings...	Configurações do calendário...
+	Calendar settings	Configurações do calendário
+	Read-only (no changes to its events and tasks)	Somente leitura (sem mudanças nos eventos e tarefas)
+	Refresh now	Atualizar agora
+	Subscribe to a calendar by link...	Assinar um calendário por link...
+	Subscribe to a calendar	Assinar um calendário
+	Subscribe	Assinar
+	Link (https:// or webcal://)	Link (https:// ou webcal://)
+	Use an https:// or webcal:// link. Plain http:// is refused.	Use um link https:// ou webcal://. http:// simples é recusado.
+	Refresh	Atualizar
+	Every hour	A cada hora
+	Every 6 hours	A cada 6 horas
+	Every 12 hours	A cada 12 horas
+	Folder (an empty one)	Pasta (uma vazia)
+	The calendar is read-only. Local Agenda fetches the link only for this subscription, over a secure connection.	O calendário é somente leitura. O Local Agenda busca o link só para esta assinatura, por conexão segura.
+	Read-only: this calendar is marked read-only, so its events and tasks cannot be changed here.	Somente leitura: este calendário está marcado como somente leitura, então os eventos e tarefas dele não podem ser mudados aqui.
+	Subscribed from {url}. Read-only: it changes only when it is refreshed.	Assinado de {url}. Somente leitura: muda só quando é atualizado.
+	Last updated {when}	Atualizado em {when}
+	Not updated yet	Ainda não atualizado
+	The last refresh failed: {reason}	A última atualização falhou: {reason}
+	Every calendar here is read-only. Make a new calendar to add events and tasks.	Todos os calendários aqui são somente leitura. Crie um calendário novo para adicionar eventos e tarefas.

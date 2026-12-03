@@ -70,6 +70,13 @@ fn event(app: &LocalApp, ui: &mut egui::Ui, id: egui::Id, rect: Rect, entry: &En
     } else {
         color
     };
+    // An event of a read-only calendar opens on a click but does not move or resize.
+    if app.is_read_only(entry.cal) {
+        if chip(ui, id, rect, shown, label, Sense::click()).clicked() {
+            *action = Some(Action::Open(Box::new(entry.clone())));
+        }
+        return;
+    }
     let response = chip(ui, id, rect, shown, label, Sense::click_and_drag());
     if response.clicked() {
         *action = Some(Action::Open(Box::new(entry.clone())));

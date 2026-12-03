@@ -93,12 +93,15 @@ class Pickers(
     val addFolder: () -> Unit,
     /** Create a calendar named so, colored so, inside a folder the user picks next. */
     val newCalendar: (name: String, color: String) -> Unit,
+    /** Subscribe to [url] in a new folder inside a folder the user picks next. */
+    val newSubscription: (url: String, name: String, color: String, minutes: UInt) -> Unit = { _, _, _, _ -> },
     val repick: (calendarKey: String) -> Unit,
 )
 
 private sealed interface MainDialog {
     data object AddChoice : MainDialog
     data object NewCalendar : MainDialog
+    data object Subscribe : MainDialog
     data class Edit(val entry: CalendarEntry) : MainDialog
     data class Remove(val entry: CalendarEntry) : MainDialog
 }
@@ -142,6 +145,8 @@ fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostStat
             scope.launch { drawer.close() }
             vm.show(Screen.Conflicts(it.key))
         },
+        onRefresh = { vm.refreshNow(it.key) },
+        onReadOnly = { c, on -> vm.setReadOnly(c.key, on) },
     )
 
     if (s.calendars.isEmpty() && s.loadedOnce) {
@@ -165,6 +170,11 @@ fun MainScreen(vm: AgendaViewModel, pickers: Pickers, snackbar: SnackbarHostStat
         MainDialog.AddChoice -> AddCalendarDialog(
             onPick = { dialog = null; pickers.addFolder() },
             onCreate = { dialog = MainDialog.NewCalendar },
+            onSubscribe = { dialog = MainDialog.Subscribe },
+            onDismiss = { dialog = null },
+        )
+        MainDialog.Subscribe -> SubscribeDialog(
+            onConfirm = { url, name, color, minutes -> dialog = null; pickers.newSubscription(url, name, color, minutes) },
             onDismiss = { dialog = null },
         )
         MainDialog.NewCalendar -> CalendarInfoDialog(

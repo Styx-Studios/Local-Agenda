@@ -8,7 +8,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
-use localagenda_core::{Calendar, CalendarInfo, Conflict, Index, Item, Loaded, Trashed};
+use localagenda_core::{Calendar, CalendarInfo, Conflict, Index, Item, Loaded, SubscriptionStatus, Trashed};
 
 /// Everything the views need of one calendar.
 #[derive(Debug, Clone, PartialEq)]
@@ -16,6 +16,8 @@ pub struct Snapshot {
     pub info: CalendarInfo,
     pub loaded: Loaded,
     pub trash: Vec<Trashed>,
+    /// For a subscription: when it was last refreshed, and why the last try failed.
+    pub status: Option<SubscriptionStatus>,
 }
 
 /// One change of a batch (the AI's proposal, or the undo of one). `previous` is what a saved item
@@ -78,6 +80,19 @@ pub enum Cmd {
         changes: Vec<(PathBuf, Change)>,
         kind: BatchKind,
     },
+    /// Mark a calendar read-only, or writable again.
+    SetReadOnly {
+        path: PathBuf,
+        read_only: bool,
+    },
+    /// Make an empty folder a calendar subscribed to `url` (its items come with the first refresh).
+    Subscribe {
+        path: PathBuf,
+        name: String,
+        color: Option<String>,
+        url: String,
+        refresh_minutes: u32,
+    },
 }
 
 #[derive(Debug)]
@@ -97,6 +112,8 @@ pub enum Reply {
         done: usize,
         kind: BatchKind,
     },
+    /// A subscription was made in this folder: the window lists it.
+    Subscribed(PathBuf),
     /// A command finished: the UI counts these to know when it is idle.
     Finished,
 }
@@ -134,7 +151,8 @@ pub fn read(path: &Path) -> Result<Box<Snapshot>, String> {
     }
     .map_err(|e| e.to_string())?;
     let trash = cal.list_trash().unwrap_or_default();
-    Ok(Box::new(Snapshot { info: cal.info().clone(), loaded, trash }))
+    let status = cal.info().subscription.as_ref().map(|_| cal.subscription_status());
+    Ok(Box::new(Snapshot { info: cal.info().clone(), loaded, trash, status }))
 }
 
 /// A cheap fingerprint of a folder: the names, sizes and modification times of its files and of
@@ -210,6 +228,16 @@ fn handle(cmd: Cmd, seen: &mut HashMap<PathBuf, u64>, out: &mut Vec<Reply>) {
         Cmd::Create { path, name, color } => {
             let result = Calendar::create(&path, &name, color.as_deref()).map(|_| ()).map_err(|e| e.to_string());
             change(seen, path, out, result);
+        }
+        Cmd::SetReadOnly { path, read_only } => {
+            let result = Calendar::open(&path).and_then(|mut c| c.set_read_only(read_only)).map_err(|e| e.to_string());
+            change(seen, path, out, result);
+        }
+        Cmd::Subscribe { path, name, color, url, refresh_minutes } => {
+            match Calendar::create_subscription(&path, &name, color.as_deref(), &url, refresh_minutes) {
+                Ok(_) => out.push(Reply::Subscribed(path)),
+                Err(e) => out.push(Reply::Failed(e.to_string())),
+            }
         }
         Cmd::Batch { changes, kind } => batch(seen, changes, kind, out),
     }

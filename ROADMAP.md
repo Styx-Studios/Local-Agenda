@@ -60,6 +60,13 @@ with `.ics` subscription by link, and BYOK AI on the desktop.
   as the app's views, so every calendar app shows exactly what Local Agenda shows. The copy follows every
   edit, every change a sync tool makes in a folder, and a calendar app's "refresh". Turning it off
   removes the account and everything it put there; so does uninstalling the app.
+- Read-only calendars (since 0.8.0): `"read_only": true` in a calendar's `calendar.json` (Calendar settings on the
+  desktop, the calendar's menu on Android). The core refuses every change to its items (save, move,
+  delete, trash, conflicts, import); the window and the phone show a lock with the reason, and the CLI
+  and MCP tools fail with a clear error. Keys of `calendar.json` the app does not know are kept.
+- Subscription by link (since 0.8.0): an `https://` or `webcal://` link becomes a read-only calendar folder, refreshed
+  every 6 hours by default (desktop: its own thread; Android: the periodic refresh job), replaced item
+  by item from the download, with the last good copy kept when a refresh fails.
 - BYOK AI (desktop): the AI button at the top right (or "AI chat" in the command palette) opens the suite's
   chat panel; the connections form keeps the key in the system keychain. The model gets the MCP server's tools
   (`localagenda-ops`, shared with the CLI) and the visible range's events and open tasks, within a budget. Read
@@ -92,5 +99,9 @@ with `.ics` subscription by link, and BYOK AI on the desktop.
   first date.
 - The CLI knows your time zone only from the `TZ` variable (UTC when unset), also on Windows.
 - No translations of the CLI: its messages are in English.
-- No read-only calendars: a folder another program keeps (one `.ics` per item, rewritten by that program)
-  can be edited in the app, and the program's next rewrite undoes the edit.
+- A folder another program keeps (one `.ics` per item, rewritten by that program) is writable until you
+  mark it read-only; until then the program's next rewrite undoes an edit made in the app.
+- Subscriptions: no editing of the link or the interval after subscribing (subscribe again instead); the
+  CLI and MCP server read a subscription but never refresh it; the desktop refreshes only while its
+  window is open (the reminder agent does not), Android every 15 minutes at most through its refresh job. On Android the first
+  download of a large feed is written slowly through the system's folder access (a few hundred items take minutes).

@@ -12,7 +12,10 @@ use localagenda_core::{Calendar, Index, Item, Loaded, Warning, When};
 
 use crate::AgendaError;
 use crate::dir::{CallbackDir, DirCallback};
-use crate::records::{CalendarInfoRec, ConflictRec, EventRec, ExpansionRec, ImportReportRec, LoadedRec, SlotRec, TaskRec, TrashedRec};
+use crate::records::{
+    CalendarInfoRec, ConflictRec, EventRec, ExpansionRec, ImportReportRec, LoadedRec, RefreshReportRec, SlotRec, SubscriptionStatusRec, TaskRec,
+    TrashedRec,
+};
 use crate::wire::{clock, from_wire, zone};
 
 struct State {
@@ -75,6 +78,52 @@ impl AgendaCalendar {
     ) -> Result<Arc<AgendaCalendar>, AgendaError> {
         let cal = Calendar::create_in(Arc::new(CallbackDir::new(dir)), &label, &name, color.as_deref())?;
         Ok(Arc::new(AgendaCalendar { state: Mutex::new(State { cal, index: make_index(index_path), loaded: None, index_warning: None }) }))
+    }
+
+    /// Make the (empty) folder behind `dir` a calendar subscribed to `url` (`https://` or
+    /// `webcal://`). It is read-only; its items come with the first [`AgendaCalendar::apply_subscription`].
+    #[uniffi::constructor]
+    pub fn create_subscription(
+        dir: Arc<dyn DirCallback>,
+        label: String,
+        name: String,
+        color: Option<String>,
+        url: String,
+        refresh_minutes: u32,
+        index_path: Option<String>,
+    ) -> Result<Arc<AgendaCalendar>, AgendaError> {
+        let cal = Calendar::create_subscription_in(Arc::new(CallbackDir::new(dir)), &label, &name, color.as_deref(), &url, refresh_minutes)?;
+        Ok(Arc::new(AgendaCalendar { state: Mutex::new(State { cal, index: make_index(index_path), loaded: None, index_warning: None }) }))
+    }
+
+    /// Mark the calendar read-only, or writable again (refused for a subscription).
+    pub fn set_read_only(&self, read_only: bool) -> Result<CalendarInfoRec, AgendaError> {
+        let mut st = self.lock();
+        st.cal.set_read_only(read_only)?;
+        Ok(CalendarInfoRec::from(st.cal.info()))
+    }
+
+    /// When the subscription was last refreshed, and why the last try failed.
+    pub fn subscription_status(&self) -> SubscriptionStatusRec {
+        self.lock().cal.subscription_status().into()
+    }
+
+    /// Whether the subscription should be fetched at `now` (Unix seconds).
+    pub fn refresh_due(&self, now: i64) -> bool {
+        self.lock().cal.refresh_due(now)
+    }
+
+    /// Replace the items with those of a downloaded `.ics`; refused (nothing touched) when it is
+    /// too big or not a calendar.
+    pub fn apply_subscription(&self, text: String, now: i64) -> Result<RefreshReportRec, AgendaError> {
+        let mut st = self.lock();
+        st.changed();
+        Ok(st.cal.apply_subscription(&text, now)?.into())
+    }
+
+    /// Note a failed refresh (the items stay as they were).
+    pub fn subscription_failed(&self, why: String, now: i64) -> Result<(), AgendaError> {
+        Ok(self.lock().cal.subscription_failed(&why, now)?)
     }
 
     pub fn info(&self) -> CalendarInfoRec {

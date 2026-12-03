@@ -32,13 +32,17 @@ files you own, works with no network, and lets you sync with whatever you alread
   layout as `khal` and `vdirsyncer`, so those tools can read it too (and `vdirsyncer` can bridge to
   Google or Nextcloud if you want that).
 - **Sync is the folder's job.** Put the folder where Syncthing, OneDrive, Google Drive or any other
-  tool keeps it in sync. The app never talks to a calendar server.
+  tool keeps it in sync. The app never talks to a calendar server; the one exception is a calendar
+  you subscribe to by link, which it only downloads (see [Network and privacy](#network-and-privacy)).
 - **Conflicts are per item.** If two devices change the same event, your sync tool leaves a copy
   (Syncthing `sync-conflict`, OneDrive `-<MACHINE>`, Drive `(1)`). Local Agenda recognizes these,
   shows both versions and never throws one away.
 - **Careful writes.** A file is written to a temporary name and renamed; items that did not change
   are not rewritten; properties the app does not know are kept as they are. Other files in the
   folder (notes, `.stversions`, temporary sync files) are ignored.
+- **Read-only calendars.** Mark a calendar read-only (`"read_only": true` in its `calendar.json`) and
+  nothing in it can be changed: by you, by the app, or by an agent. A subscribed calendar (an `.ics` link
+  from a school, a team or a holidays site) is read-only too, and shows when it was last updated.
 - **Delete goes to a trash.** Removed items move to `<calendar>/.lixeira/` and stay until you empty it.
 - **Recurrence** follows RFC 5545 (`RRULE`, `EXDATE`), expanded with a limit.
 - **Agents are marked.** An item created or changed by an agent carries `X-LOCALAGENDA-ORIGEM`, so
@@ -89,8 +93,19 @@ but never by itself:
   conversation and what the window shows (the events of the visible range and your open tasks, cut to
   a budget) go to the provider you chose, and so do the results of the read tools the model calls.
 - The desktop window asks GitHub for a newer version when it starts, like the other Local apps.
-- The Android app uses the network only for its updater, which is off by default (Settings): it asks
-  GitHub for the latest release and checks the APK against the release's `SHA256SUMS.txt`.
+- The Android app's updater is off by default (Settings): when on, it asks GitHub for the latest
+  release and checks the APK against the release's `SHA256SUMS.txt`.
+- Calendar subscriptions are the only other use of the network, and only for links you subscribed to
+  yourself (File > Subscribe to a calendar by link... on the desktop, Add calendar > Subscribe by link
+  on Android). Each one is fetched every 6 hours unless you pick another interval, and when you ask for
+  "Refresh now". The request goes over HTTPS only (`webcal://` is read as `https://`, `http://` is
+  refused, redirects too), carries no cookies and nothing about you, gives up after a time limit or five
+  redirects, and refuses a calendar larger than 8 MiB. The desktop uses the same HTTPS client and TLS as
+  its updater; Android uses the system's. Refreshing runs in the background (the window's own thread on
+  the desktop, the periodic refresh job on Android), never while you wait.
+- A subscription is a read-only folder: each refresh replaces its items with the downloaded ones (one
+  file per item, written whole and only when it changed). A refresh that fails keeps the last good copy,
+  and the calendar says when it was last updated and why the last try failed.
 
 ## Build from source
 

@@ -101,8 +101,9 @@ private fun TaskRow(vm: AgendaViewModel, s: MainState, t: TaskItem, today: Local
         val state = rememberSwipeToDismissBoxState(confirmValueChange = {
             if (it == SwipeToDismissBoxValue.StartToEnd) { vm.setTaskDone(t, !t.rec.done); true } else false
         })
+        val locked = s.isReadOnly(t.calendar)
         SwipeToDismissBox(
-            state, modifier = modifier, enableDismissFromEndToStart = false,
+            state, modifier = modifier, enableDismissFromStartToEnd = !locked, enableDismissFromEndToStart = false,
             backgroundContent = {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer).padding(start = 20.dp), contentAlignment = Alignment.CenterStart) {
                     Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -117,7 +118,7 @@ private fun TaskContent(vm: AgendaViewModel, s: MainState, t: TaskItem, today: L
     val due = t.dueDate()
     val title = t.rec.title.ifBlank { stringResource(R.string.no_title) }
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).clickable { vm.openTask(t) }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(t.rec.done, { vm.setTaskDone(t, it) })
+        Checkbox(t.rec.done, { vm.setTaskDone(t, it) }, enabled = !s.isReadOnly(t.calendar))
         Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 title, style = MaterialTheme.typography.bodyLarge,

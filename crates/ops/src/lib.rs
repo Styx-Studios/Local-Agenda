@@ -39,7 +39,19 @@ pub struct CalMeta {
     pub folder: String,
     /// The name of the folder itself, which also picks the calendar.
     pub folder_name: Option<String>,
+    /// May this agenda write it (the CLI: listed with `--write`, or no `--write` list at all).
     pub writable: bool,
+    /// Marked read-only in its `calendar.json`: nothing in it may change, whoever asks.
+    pub read_only: bool,
+    /// The link of a subscribed calendar (read-only too: only its refresh changes it).
+    pub subscription: Option<String>,
+}
+
+impl CalMeta {
+    /// Whether changes to this calendar's items are allowed.
+    pub fn can_write(&self) -> bool {
+        self.writable && !self.read_only && self.subscription.is_none()
+    }
 }
 
 /// The calendars the operations work on. Calendars are addressed by their position in

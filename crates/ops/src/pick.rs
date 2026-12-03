@@ -40,8 +40,12 @@ pub fn writable(s: &dyn Agenda, name: Option<&str>) -> Result<usize, String> {
 
 pub fn check_writable(s: &dyn Agenda, cal: usize) -> Result<(), String> {
     match s.calendars().get(cal) {
-        Some(c) if c.writable => Ok(()),
-        Some(c) => Err(format!("calendar `{}` is read-only{}", c.name, s.read_only_reason())),
+        Some(c) if c.subscription.is_some() => {
+            Err(format!("calendar `{}` is a subscription (read-only): it changes only when the app refreshes it from its link", c.name))
+        }
+        Some(c) if c.read_only => Err(format!("calendar `{}` is read-only (marked in its calendar.json); nothing in it can be changed", c.name)),
+        Some(c) if !c.writable => Err(format!("calendar `{}` is read-only{}", c.name, s.read_only_reason())),
+        Some(_) => Ok(()),
         None => Err("no such calendar".into()),
     }
 }

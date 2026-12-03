@@ -71,6 +71,7 @@ impl LocalApp {
             Command::new("file.new_task", tl!("New task"), file),
             Command::new("file.new_calendar", tl!("New calendar..."), file),
             Command::new("file.add_folder", tl!("Add a calendar folder..."), file).enabled(!self.pickers.busy()),
+            Command::new("file.subscribe", tl!("Subscribe to a calendar by link..."), file),
             Command::new("file.reminders", tl!("Reminders..."), file),
         ];
         for (n, v) in View::ALL.into_iter().enumerate() {
@@ -110,6 +111,7 @@ impl LocalApp {
                 self.pick_for = Some(PickFor::Add);
                 self.pickers.ask_folder(ctx, tl!("Add a calendar folder..."), None);
             }
+            "file.subscribe" => self.dialog = Dialog::Subscribe(dialogs::SubForm::new()),
             "file.reminders" => self.open_reminders(),
             "file.quit" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             "view.tasks" => self.page = Page::Tasks,

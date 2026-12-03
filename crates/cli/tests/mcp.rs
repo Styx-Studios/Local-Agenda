@@ -213,3 +213,22 @@ fn a_weekly_event_expands_and_a_cancelled_one_leaves_the_list() {
     assert_eq!(listed["events"].as_array().map(Vec::len), Some(4));
     assert_eq!(listed["events"][3]["start"], "2026-12-28T09:00:00-03:00");
 }
+
+#[test]
+fn read_only_calendars_and_subscriptions_refuse_writes_over_mcp() {
+    let tmp = tempfile::tempdir().expect("tmp");
+    let shared = tmp.path().join("shared");
+    let holidays = tmp.path().join("holidays");
+    Calendar::create(&shared, "Shared", None).expect("create").set_read_only(true).expect("read-only");
+    Calendar::create_subscription(&holidays, "Holidays", None, "webcal://example.org/h.ics", 360).expect("subscribe");
+    let (s, h) = (shared.display().to_string(), holidays.display().to_string());
+    let mut m = Mcp::start(&tmp.path().join("cache"), &["--calendar", &s, &h]);
+    let cals = m.ok("list_calendars", json!({}));
+    let listed = cals["calendars"].as_array().expect("calendars");
+    assert!(listed.iter().all(|c| c["writable"] == false && c["read_only"] == true), "{cals}");
+    assert!(listed.iter().any(|c| c["subscription"] == "https://example.org/h.ics"), "{cals}");
+    let (err, text) = m.tool("create_event", json!({"calendar": "Shared", "title": "X", "start": "2026-12-02T09:00"}));
+    assert!(err && text.as_str().unwrap_or_default().contains("read-only (marked in its calendar.json)"), "{text}");
+    let (err, text) = m.tool("create_task", json!({"calendar": "Holidays", "title": "X"}));
+    assert!(err && text.as_str().unwrap_or_default().contains("is a subscription"), "{text}");
+}

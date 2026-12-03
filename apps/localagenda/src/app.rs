@@ -38,6 +38,8 @@ pub enum PickFor {
     Add,
     /// The folder a new calendar is made in (the open dialog takes the answer).
     NewCalendar,
+    /// The folder a subscription is made in (the open dialog takes the answer).
+    Subscription,
 }
 
 /// What the "Undo" of the line at the bottom takes back.
@@ -180,9 +182,15 @@ impl LocalApp {
         }
     }
 
-    /// The calendar new items go to: the selected one, else the first.
+    /// The calendar new items go to: the selected one, else the first; never a read-only one.
     pub fn target_calendar(&self) -> Option<usize> {
-        self.selected().or(if self.store.slots.is_empty() { None } else { Some(0) })
+        self.selected().filter(|&i| !self.is_read_only(i)).or_else(|| (0..self.store.slots.len()).find(|&i| !self.is_read_only(i)))
+    }
+
+    /// Whether the calendar at `index` refuses changes (marked read-only, or a subscription).
+    /// A calendar not read yet counts as writable: the core refuses anyway if it is not.
+    pub fn is_read_only(&self, index: usize) -> bool {
+        self.store.slots.get(index).and_then(|s| s.snapshot.as_ref()).is_some_and(|s| s.info.read_only || s.info.subscription.is_some())
     }
 
     pub fn color_of(&self, index: usize) -> Color32 {

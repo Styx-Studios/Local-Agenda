@@ -14,8 +14,19 @@ use crate::{i18n, tl};
 pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut EventForm) -> Outcome {
     let existing = form.original.is_some();
     let title = if existing { tl!("Edit event") } else { tl!("New event") };
-    let outcome = frame(ctx, title, |ui| body(app, ui, form), |ui| super::buttons_with_delete(ui, tl!("Save"), true, existing));
+    // An item of a read-only calendar opens to be read: the fields are disabled, Save and Delete too.
+    let locked = existing && app.is_read_only(form.cal);
+    let outcome = frame(
+        ctx,
+        title,
+        |ui| {
+            super::locked_banner(app, ui, form.cal);
+            ui.add_enabled_ui(!locked, |ui| body(app, ui, form));
+        },
+        |ui| super::buttons_with_delete(ui, tl!("Save"), !locked, existing && !locked),
+    );
     match outcome {
+        Outcome::Accept | Outcome::Delete if locked => Outcome::Cancel,
         Outcome::Accept => match form.build(app.zone) {
             Ok(ev) => {
                 if let Some(slot) = app.store.slots.get(form.cal) {

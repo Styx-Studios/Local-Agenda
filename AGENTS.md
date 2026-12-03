@@ -31,6 +31,8 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
   `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema e vista; `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
   `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
+  `subscriptions.rs` (thread própria que atualiza as assinaturas vencidas; `fetch.rs` = a única rede de calendário,
+  ureq/rustls do craft-update, só https, teto de 8 MiB), `lock.rs` (cadeado e motivo de calendário somente leitura),
   `prefs.rs` (JSON da lista de pastas, do idioma, do tema, da vista, do tamanho da janela, dos calendários que tocam e do
   agente ligado, em `%APPDATA%\localagenda`), `remind/` (fase 4: `plan` = regras do planejador do Android,
   `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
@@ -45,11 +47,14 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
 - `crates/core` (`localagenda-core`) — o núcleo, sem UI nem i18n, tipos simples (pronto para UniFFI): modelo,
   vdir, `.ics` tolerante (`ics/`), conversão modelo↔árvore com escrita que só toca o que mudou (`convert/`),
-  conflitos, lixeira, origem, recorrência (`rrule`), índice local, importar/exportar `.ics`
+  conflitos, lixeira, origem, recorrência (`rrule`), índice local, importar/exportar `.ics`, somente leitura
+  (`read_only` no `calendar.json`, recusado no caminho de escrita) e assinatura por link (`subscribe`: o núcleo não
+  usa rede; aplica o texto baixado, um arquivo por UID, e guarda o estado em `.subscription.json`)
 - `crates/ffi` (`localagenda-ffi`) — ponte UniFFI do núcleo para o Android, workspace próprio (o UniFFI é MPL e só
   entra no `.so`): callback `DirCallback` (a pasta do SAF), objeto `AgendaCalendar`, horários em texto (doc no `lib.rs`)
 - `android/` — app Android (Kotlin + Compose): `saf/SafDir` (pasta pelo `DocumentsContract`, escrita por temporário +
-  rename), `alarm/` (agenda dos próximos lembretes no armazenamento protegido, receivers de boot/hora/fuso, serviço
+  rename), `work/` (`RefreshWorker` de 15 min, que também atualiza as assinaturas por `Subscriptions` +
+  `SubscriptionNet`, só https), `alarm/` (agenda dos próximos lembretes no armazenamento protegido, receivers de boot/hora/fuso, serviço
   que toca), tela "Saúde dos lembretes", `mirror/` (cópia opt-in, num sentido só, no calendário do sistema: conta
   própria sem rede com autenticador e sync adapter, escrita como sync adapter; o diff puro mora em `logic/Mirror.kt`). Build local (SDK e emulador `agenda35` em `C:\Android`, ver `MEMORY.md` do dev-notes, máquina Windows): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
   (`-PagendaAbis=x86_64` limita as ABIs no dia a dia). CI próprio: `android-ci.yml`; o APK assinado sai no job

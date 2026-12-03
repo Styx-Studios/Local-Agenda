@@ -17,7 +17,7 @@ impl Handler for Agenda {
     }
 
     fn instructions(&self) -> String {
-        let write = self.session.entries.iter().filter(|e| e.writable).count();
+        let write = self.session.entries.iter().filter(|e| e.can_write()).count();
         format!(
             "Local Agenda: calendars are folders of .ics files. {} calendar(s) open, {write} writable; times are in {} unless they carry an offset. \
              Changes you make are marked as made by `{}` and cancelling only moves to a trash folder. Item ids come from the list tools.",

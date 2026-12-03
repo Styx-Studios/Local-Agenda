@@ -78,7 +78,17 @@ impl Agenda for Planner<'_> {
                     Some(s) => (s.info.id.clone(), s.info.name.clone(), s.info.color.clone()),
                     None => (path.display().to_string(), folder_name.clone().unwrap_or_default(), None),
                 };
-                CalMeta { id, name, color, folder: path.display().to_string(), folder_name, writable: snapshot.is_some() }
+                CalMeta {
+                    id,
+                    name,
+                    color,
+                    folder: path.display().to_string(),
+                    folder_name,
+                    // A calendar not read yet cannot be written: there is nothing to plan against.
+                    writable: snapshot.is_some(),
+                    read_only: snapshot.is_some_and(|s| s.info.read_only),
+                    subscription: snapshot.and_then(|s| s.info.subscription.as_ref().map(|x| x.url.clone())),
+                }
             })
             .collect()
     }

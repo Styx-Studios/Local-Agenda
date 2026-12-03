@@ -8,12 +8,12 @@ use localagenda_core::{Event, Item, Reminder, Task, When, Zone};
 
 use super::{app_with, fixture, harness, shot};
 use crate::app::LocalApp;
-use crate::dialogs::{CalForm, Dialog};
+use crate::dialogs::{CalForm, Dialog, SubForm};
 use crate::draft::{EventForm, TaskForm};
 
 const WIDTH: f32 = 340.0;
 const HEIGHT: f32 = 420.0;
-const CHROME: [&str; 9] = ["Save", "Cancel", "Create", "Remove", "Empty the trash", "Delete", "Title", "Edit event", "Close"];
+const CHROME: [&str; 10] = ["Save", "Cancel", "Create", "Remove", "Empty the trash", "Delete", "Title", "Edit event", "Close", "Subscribe"];
 
 fn long_event() -> Event {
     let at = When::parse_input("2026-12-02T09:00", Zone::UTC).unwrap();
@@ -34,14 +34,23 @@ fn open_each(app: &mut LocalApp, which: usize, dir: &Path) {
         4 => Dialog::Remove(dir.to_path_buf()),
         5 => Dialog::EmptyTrash(dir.to_path_buf()),
         6 => Dialog::Reminders,
-        _ => Dialog::Settings,
+        7 => Dialog::Settings,
+        8 => {
+            let mut form = SubForm::new();
+            form.url = format!("webcal://calendars.example.org/{}", "very/long/path/".repeat(8));
+            form.name = "Public holidays and school breaks".into();
+            form.folder = Some(dir.join("a folder with a rather long name for a subscription"));
+            form.bad_link = true;
+            Dialog::Subscribe(form)
+        }
+        _ => Dialog::Calendar(CalForm::edit(dir.to_path_buf(), "Work".into(), egui::Color32::RED, Some(true))),
     };
 }
 
 #[test]
 fn every_dialog_fits_a_narrow_window_with_its_buttons_in_view() {
     let dir = fixture("dialogs-fit");
-    for which in 0..8 {
+    for which in 0..10 {
         let mut app = app_with("dialogs-fit", &[&dir]);
         open_each(&mut app, which, &dir);
         let mut harness = harness(app, WIDTH, HEIGHT);

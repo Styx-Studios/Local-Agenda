@@ -34,6 +34,10 @@ impl LocalApp {
                     self.pickers.ask_folder(ui.ctx(), tl!("Add a calendar folder..."), None);
                     ui.close();
                 }
+                if ui.button(tl!("Subscribe to a calendar by link...")).clicked() {
+                    self.dialog = Dialog::Subscribe(crate::dialogs::SubForm::new());
+                    ui.close();
+                }
                 ui.separator();
                 if ui.button(tl!("Reminders...")).clicked() {
                     self.open_reminders();

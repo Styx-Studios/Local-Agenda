@@ -49,3 +49,16 @@ pub fn new_uid() -> String {
 pub fn is_known_zone(name: String) -> bool {
     localagenda_core::Zone::named(&name).is_some()
 }
+
+/// The link a subscription fetches: `https://` only (`webcal://` rewritten); an error says why a
+/// link is refused (`http://`, no host, credentials in it, ...).
+#[uniffi::export]
+pub fn subscription_url(input: String) -> Result<String, AgendaError> {
+    Ok(localagenda_core::subscribe::subscription_url(&input)?)
+}
+
+/// The largest `.ics` the app downloads or reads, in bytes.
+#[uniffi::export]
+pub fn max_ics_bytes() -> u32 {
+    u32::try_from(localagenda_core::subscribe::MAX_ICS_BYTES).unwrap_or(u32::MAX)
+}
