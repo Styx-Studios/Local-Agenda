@@ -1,7 +1,7 @@
 //! Single-file `.ics`: bring items in from another app (or an agent's `criar_calendario`), and
 //! write a calendar or one item out to share.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -23,45 +23,18 @@ impl Calendar {
     /// Add the events and tasks of an `.ics` text as one file per `UID`. An item whose `UID` the
     /// calendar already has is skipped. `origin` marks the new items as made by an agent.
     pub fn import_ics(&self, text: &str, origin: Option<&str>) -> Result<ImportReport> {
-        let (top, warnings) = ics::parse(text);
+        self.check_writable()?;
+        let (docs, warnings) = split_ics(text, origin);
         let mut report = ImportReport { warnings, ..ImportReport::default() };
         let known: Vec<String> = self.load(None)?.items.iter().map(|i| i.uid().to_string()).collect();
-        for cal in top.iter().filter(|c| c.name == "VCALENDAR") {
-            let zones: Vec<&Component> = cal.children_named("VTIMEZONE").collect();
-            let mut groups: BTreeMap<String, Vec<Component>> = BTreeMap::new();
-            for c in cal.children.iter().filter(|c| c.name == "VEVENT" || c.name == "VTODO") {
-                let mut c = c.clone();
-                let uid = match c.text("UID").filter(|u| !u.trim().is_empty()) {
-                    Some(u) => u,
-                    None => {
-                        let u = ids::new_id();
-                        c.set(Prop::new("UID", u.clone()));
-                        u
-                    }
-                };
-                if let Some(o) = origin {
-                    c.set(Prop::new(ORIGIN_PROP, escape_text(o)));
-                }
-                groups.entry(uid).or_default().push(c);
+        for (uid, root) in docs {
+            if known.contains(&uid) {
+                report.skipped.push(uid);
+                continue;
             }
-            for (uid, parts) in groups {
-                if known.contains(&uid) {
-                    report.skipped.push(uid);
-                    continue;
-                }
-                let mut root = Component::new("VCALENDAR");
-                root.props.push(cal.prop("VERSION").cloned().unwrap_or_else(|| Prop::new("VERSION", "2.0")));
-                root.props.push(cal.prop("PRODID").cloned().unwrap_or_else(|| Prop::new("PRODID", "-//Local Agenda//EN")));
-                root.children.extend(zones.iter().map(|z| (*z).clone()));
-                root.children.extend(parts);
-                if crate::convert::read_item(&root).is_none() {
-                    report.warnings.push(format!("{uid}: no usable start, not imported"));
-                    continue;
-                }
-                let file = self.free_name(&uid)?;
-                self.put(None, crate::folder::item_name(&file)?, ics::to_string(&root).as_bytes())?;
-                report.created.push(file);
-            }
+            let file = self.free_name(&uid)?;
+            self.put(None, crate::folder::item_name(&file)?, ics::to_string(&root).as_bytes())?;
+            report.created.push(file);
         }
         Ok(report)
     }
@@ -92,4 +65,49 @@ impl Calendar {
         out.children.extend(parts);
         Ok(ics::to_string(&out))
     }
+}
+
+/// The items of an `.ics` text, one document per `UID` (an event with its overrides stays one),
+/// each with the time zones of its calendar. Items without a `UID` get one; `origin` marks every
+/// item. Items without a usable start become warnings. The same `UID` in two `VCALENDAR`s of
+/// one file: the first wins.
+pub(crate) fn split_ics(text: &str, origin: Option<&str>) -> (Vec<(String, Component)>, Vec<String>) {
+    let (top, mut warnings) = ics::parse(text);
+    let mut docs: Vec<(String, Component)> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for cal in top.iter().filter(|c| c.name == "VCALENDAR") {
+        let zones: Vec<&Component> = cal.children_named("VTIMEZONE").collect();
+        let mut groups: BTreeMap<String, Vec<Component>> = BTreeMap::new();
+        for c in cal.children.iter().filter(|c| c.name == "VEVENT" || c.name == "VTODO") {
+            let mut c = c.clone();
+            let uid = match c.text("UID").filter(|u| !u.trim().is_empty()) {
+                Some(u) => u,
+                None => {
+                    let u = ids::new_id();
+                    c.set(Prop::new("UID", u.clone()));
+                    u
+                }
+            };
+            if let Some(o) = origin {
+                c.set(Prop::new(ORIGIN_PROP, escape_text(o)));
+            }
+            groups.entry(uid).or_default().push(c);
+        }
+        for (uid, parts) in groups {
+            if !seen.insert(uid.clone()) {
+                continue;
+            }
+            let mut root = Component::new("VCALENDAR");
+            root.props.push(cal.prop("VERSION").cloned().unwrap_or_else(|| Prop::new("VERSION", "2.0")));
+            root.props.push(cal.prop("PRODID").cloned().unwrap_or_else(|| Prop::new("PRODID", "-//Local Agenda//EN")));
+            root.children.extend(zones.iter().map(|z| (*z).clone()));
+            root.children.extend(parts);
+            if crate::convert::read_item(&root).is_none() {
+                warnings.push(format!("{uid}: no usable start, not imported"));
+                continue;
+            }
+            docs.push((uid, root));
+        }
+    }
+    (docs, warnings)
 }

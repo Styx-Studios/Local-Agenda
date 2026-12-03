@@ -6,22 +6,33 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use crate::conflicts::{Conflict, group};
 use crate::dir::{Dir, FsDir};
 use crate::index::{Index, Parsed, Stamp};
 use crate::names::{Kind, META_FILE, classify};
-use crate::{CalendarInfo, Error, Item, Result, convert, ics, ids};
+use crate::{CalendarInfo, Error, Item, Result, Subscription, convert, ics, ids};
 
-/// `calendar.json` as read: every field may be missing.
-#[derive(Debug, Default, Deserialize)]
-struct PartialInfo {
-    #[serde(default)]
-    id: Option<String>,
-    #[serde(default)]
-    name: Option<String>,
-    #[serde(default)]
-    color: Option<String>,
+/// `calendar.json` as an object, or an empty one when it is missing or not JSON.
+fn read_meta(dir: &dyn Dir) -> Map<String, Value> {
+    match dir.read(None, META_FILE).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+        Some(Value::Object(map)) => map,
+        _ => Map::new(),
+    }
+}
+
+/// A string field of `calendar.json`, if it is one and not blank.
+fn text_field(meta: &Map<String, Value>, key: &str) -> Option<String> {
+    meta.get(key).and_then(Value::as_str).filter(|s| !s.trim().is_empty()).map(str::to_string)
+}
+
+/// The `subscription` object, read field by field (a broken one is no subscription).
+fn subscription_field(meta: &Map<String, Value>) -> Option<Subscription> {
+    let sub = meta.get("subscription")?.as_object()?;
+    let url = sub.get("url")?.as_str()?.to_string();
+    let minutes = sub.get("refresh_minutes").and_then(Value::as_u64).and_then(|m| u32::try_from(m).ok());
+    Some(Subscription { url, refresh_minutes: crate::subscribe::clamp_refresh(minutes.unwrap_or(crate::subscribe::DEFAULT_REFRESH_MINUTES)) })
 }
 
 /// A problem with one file that did not stop the calendar from loading.
@@ -57,12 +68,14 @@ impl Calendar {
     /// Open a calendar folder reached through any [`Dir`]; `label` names it in messages.
     pub fn open_in(dir: Arc<dyn Dir>, label: &str) -> Result<Calendar> {
         // Another program may write a partial `calendar.json` (a name, no id): what it lacks comes
-        // from the folder name.
-        let meta = dir.read(None, META_FILE).ok().and_then(|b| serde_json::from_slice::<PartialInfo>(&b).ok()).unwrap_or_default();
+        // from the folder name. Each field is read on its own, so one odd value spoils nothing else.
+        let meta = read_meta(dir.as_ref());
         let folder = Path::new(label).file_name().map_or_else(|| "Calendar".to_string(), |n| n.to_string_lossy().into_owned());
-        let name = meta.name.filter(|n| !n.trim().is_empty()).unwrap_or(folder);
-        let id = meta.id.filter(|i| !i.trim().is_empty()).unwrap_or_else(|| format!("folder-{}", slug(&name)));
-        let info = CalendarInfo { id, name, color: meta.color };
+        let name = text_field(&meta, "name").unwrap_or(folder);
+        let id = text_field(&meta, "id").unwrap_or_else(|| format!("folder-{}", slug(&name)));
+        let subscription = subscription_field(&meta);
+        let read_only = subscription.is_some() || meta.get("read_only").and_then(Value::as_bool).unwrap_or(false);
+        let info = CalendarInfo { id, name, color: text_field(&meta, "color"), read_only, subscription };
         Ok(Calendar { dir, label: label.to_string(), info })
     }
 
@@ -73,7 +86,8 @@ impl Calendar {
 
     /// Make the folder behind `dir` a calendar by writing `calendar.json`.
     pub fn create_in(dir: Arc<dyn Dir>, label: &str, name: &str, color: Option<&str>) -> Result<Calendar> {
-        let info = CalendarInfo { id: ids::new_id(), name: name.trim().to_string(), color: color.map(str::to_string) };
+        let info =
+            CalendarInfo { id: ids::new_id(), name: name.trim().to_string(), color: color.map(str::to_string), read_only: false, subscription: None };
         let cal = Calendar { dir, label: label.to_string(), info };
         cal.save_info()?;
         Ok(cal)
@@ -95,8 +109,40 @@ impl Calendar {
         self.save_info()
     }
 
-    fn save_info(&self) -> Result<()> {
-        let bytes = serde_json::to_vec_pretty(&self.info).map_err(|e| Error::Invalid(e.to_string()))?;
+    /// Mark the calendar read-only, or writable again (rewrites `calendar.json`). A subscription
+    /// stays read-only: its items are replaced on every refresh.
+    pub fn set_read_only(&mut self, read_only: bool) -> Result<()> {
+        if !read_only && self.info.subscription.is_some() {
+            return Err(Error::Refused(format!("calendar `{}` is a subscription: it stays read-only", self.info.name)));
+        }
+        self.info.read_only = read_only;
+        self.save_info()
+    }
+
+    /// Refuse a change to the items of a read-only calendar.
+    pub(crate) fn check_writable(&self) -> Result<()> {
+        match (&self.info.subscription, self.info.read_only) {
+            (Some(_), _) => Err(Error::Refused(format!(
+                "calendar `{}` is a subscription (read-only): it changes only when it is refreshed from its link",
+                self.info.name
+            ))),
+            (None, true) => Err(Error::Refused(format!("calendar `{}` is read-only (marked in its calendar.json)", self.info.name))),
+            (None, false) => Ok(()),
+        }
+    }
+
+    /// Writes `calendar.json`: the fields the app knows over what is there, so keys another
+    /// program (or a newer version) wrote survive.
+    pub(crate) fn save_info(&self) -> Result<()> {
+        let mut meta = read_meta(self.dir.as_ref());
+        let known = serde_json::to_value(&self.info).map_err(|e| Error::Invalid(e.to_string()))?;
+        for key in ["id", "name", "color", "read_only", "subscription"] {
+            meta.remove(key);
+        }
+        if let Value::Object(fields) = known {
+            meta.extend(fields);
+        }
+        let bytes = serde_json::to_vec_pretty(&Value::Object(meta)).map_err(|e| Error::Invalid(e.to_string()))?;
         self.put(None, META_FILE, &bytes)
     }
 
