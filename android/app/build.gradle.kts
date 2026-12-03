@@ -101,7 +101,7 @@ android {
         applicationId = "com.localagenda.app"
         minSdk = 26
         targetSdk = 35
-        versionName = "0.9.1"
+        versionName = "0.10.0"
         // Grows with every release (X*10000 + Y*100 + Z): the installer only accepts an update with a higher code.
         versionCode = (versionName ?: "0.0.0").split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it[2] }
 
