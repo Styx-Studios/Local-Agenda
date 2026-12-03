@@ -122,6 +122,12 @@ impl When {
         if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
             return Some(When::from_instant(dt.with_timezone(&Utc), zone));
         }
+        // RFC 3339 wants seconds; "2026-12-31T14:30Z" and "…T14:30-03:00" are fine too.
+        if let Some((minute, offset)) = s.split_at_checked(16).filter(|(_, o)| o.starts_with(['Z', 'z', '+', '-']))
+            && let Ok(dt) = DateTime::parse_from_rfc3339(&format!("{minute}:00{offset}"))
+        {
+            return Some(When::from_instant(dt.with_timezone(&Utc), zone));
+        }
         let local = NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S").or_else(|_| NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")).ok()?;
         Some(if zone == Zone::UTC { When::Utc(local) } else { When::Zoned { local, tzid: zone.name().to_string() } })
     }
@@ -136,5 +142,21 @@ fn resolve(tz: Tz, local: NaiveDateTime) -> DateTime<Utc> {
             let shifted = local + Duration::hours(1);
             tz.from_local_datetime(&shifted).earliest().map_or_else(|| local.and_utc(), |t| t.with_timezone(&Utc))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_time_with_an_offset_needs_no_seconds() {
+        let at = |s: &str| When::parse_input(s, Zone::UTC).map(|w| w.instant(Zone::UTC));
+        let want = at("2026-12-31T14:30:00Z");
+        assert!(want.is_some());
+        assert_eq!(at("2026-12-31T14:30Z"), want);
+        assert_eq!(at("2026-12-31T11:30-03:00"), want);
+        assert_eq!(at("2026-12-31T16:30+02:00"), want);
+        assert_eq!(at("2026-12-31T14:30Zjunk"), None);
     }
 }
