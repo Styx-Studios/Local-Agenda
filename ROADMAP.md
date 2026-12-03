@@ -47,16 +47,25 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 
 ## Phase 5: extras
 
-- Read-only calendars: `"read_only": true` in a calendar's `calendar.json` (Calendar settings on the
+Three extras: the read-only mirror into the Android system calendar (opt-in), read-only calendars
+with `.ics` subscription by link, and BYOK AI on the desktop.
+
+- System calendar (Android, since 0.7.0): Settings > System calendar copies the calendars, one way, into the phone's
+  calendar, so the calendar widget, the watch, Android Auto and other calendar apps show the events. The
+  calendar permission is asked only then. Each calendar becomes a read-only system calendar with its name
+  and color, under a "Local Agenda" account that talks to no server; a calendar can be left out. No
+  reminders are copied: the app's own alarms stay the only ones. A repeating event goes in as its
+  occurrences (60 days back to a year ahead, moved forward every 15 minutes), laid out by the same core
+  as the app's views, so every calendar app shows exactly what Local Agenda shows. The copy follows every
+  edit, every change a sync tool makes in a folder, and a calendar app's "refresh". Turning it off
+  removes the account and everything it put there; so does uninstalling the app.
+- Read-only calendars (since 0.8.0): `"read_only": true` in a calendar's `calendar.json` (Calendar settings on the
   desktop, the calendar's menu on Android). The core refuses every change to its items (save, move,
   delete, trash, conflicts, import); the window and the phone show a lock with the reason, and the CLI
   and MCP tools fail with a clear error. Keys of `calendar.json` the app does not know are kept.
-- Subscription by link: an `https://` or `webcal://` link becomes a read-only calendar folder, refreshed
+- Subscription by link (since 0.8.0): an `https://` or `webcal://` link becomes a read-only calendar folder, refreshed
   every 6 hours by default (desktop: its own thread; Android: the periodic refresh job), replaced item
   by item from the download, with the last good copy kept when a refresh fails.
-
-Still to come in this phase: read-only mirror into the Android system calendar (opt-in) and BYOK AI on
-the desktop.
 
 ## Known gaps today
 
@@ -66,6 +75,8 @@ the desktop.
   desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user
   service yet), and with "Run in the background" off there are no reminders. Uninstalling does not
   remove the autostart entry: switch it off first.
+- Android system calendar copy: it is read-only (edit in Local Agenda), events carry no link back to the
+  app, and an occurrence further than a year ahead appears once the window reaches it.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's
@@ -84,4 +95,5 @@ the desktop.
   mark it read-only; until then the program's next rewrite undoes an edit made in the app.
 - Subscriptions: no editing of the link or the interval after subscribing (subscribe again instead); the
   CLI and MCP server read a subscription but never refresh it; the desktop refreshes only while its
-  window is open (the reminder agent does not), Android every 15 minutes at most through its refresh job.
+  window is open (the reminder agent does not), Android every 15 minutes at most through its refresh job. On Android the first
+  download of a large feed is written slowly through the system's folder access (a few hundred items take minutes).

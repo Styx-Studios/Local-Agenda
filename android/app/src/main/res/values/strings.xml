@@ -290,4 +290,16 @@
     <string name="every_12_hours">Every 12 hours</string>
     <string name="every_day">Every day</string>
     <string name="subscribe_hint">The calendar is read-only and lives in a new folder you choose next. Local Agenda fetches the link only for this subscription, over a secure connection.</string>
+
+    <!-- The copy in the system calendar. -->
+    <string name="mirror_section">System calendar</string>
+    <string name="mirror_switch">Show in the system calendar</string>
+    <string name="mirror_hint">A read-only copy for the widget, the watch, Android Auto and other calendar apps. Reminders still come only from Local Agenda.</string>
+    <string name="mirror_denied">Without calendar access the copy stays off.</string>
+    <string name="mirror_permission_lost">Calendar access was taken away, so the copy is paused.</string>
+    <string name="mirror_open_app_settings">Open app settings</string>
+    <string name="mirror_which">Calendars in the copy</string>
+    <string name="mirror_add_from_app">Turn this on in Local Agenda: Settings, System calendar.</string>
+    <!-- The account the copy is filed under: one fixed name, so a change of language does not orphan it. -->
+    <string name="app_name_account" translatable="false">Local Agenda</string>
 </resources>

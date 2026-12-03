@@ -295,4 +295,14 @@
     <string name="every_12_hours">Cada 12 horas</string>
     <string name="every_day">Cada día</string>
     <string name="subscribe_hint">El calendario es de solo lectura y vive en una carpeta nueva que eliges a continuación. Local Agenda descarga el enlace solo para esta suscripción, por una conexión segura.</string>
+
+    <!-- The copy in the system calendar. -->
+    <string name="mirror_section">Calendario del sistema</string>
+    <string name="mirror_switch">Mostrar en el calendario del sistema</string>
+    <string name="mirror_hint">Una copia de solo lectura para el widget, el reloj, Android Auto y otras apps de calendario. Los recordatorios siguen llegando solo de Local Agenda.</string>
+    <string name="mirror_denied">Sin acceso al calendario, la copia queda desactivada.</string>
+    <string name="mirror_permission_lost">Se quitó el acceso al calendario, así que la copia está en pausa.</string>
+    <string name="mirror_open_app_settings">Abrir los ajustes de la app</string>
+    <string name="mirror_which">Calendarios en la copia</string>
+    <string name="mirror_add_from_app">Actívalo en Local Agenda: Ajustes, Calendario del sistema.</string>
 </resources>

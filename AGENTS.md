@@ -51,7 +51,8 @@ lixeira e conflitos. Nascido de `local-app-template`.
 - `android/` — app Android (Kotlin + Compose): `saf/SafDir` (pasta pelo `DocumentsContract`, escrita por temporário +
   rename), `work/` (`RefreshWorker` de 15 min, que também atualiza as assinaturas por `Subscriptions` +
   `SubscriptionNet`, só https), `alarm/` (agenda dos próximos lembretes no armazenamento protegido, receivers de boot/hora/fuso, serviço
-  que toca), tela "Saúde dos lembretes". Build local (SDK e emulador `agenda35` em `C:\Android`, ver `MEMORY.md` do dev-notes, máquina Windows): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
+  que toca), tela "Saúde dos lembretes", `mirror/` (cópia opt-in, num sentido só, no calendário do sistema: conta
+  própria sem rede com autenticador e sync adapter, escrita como sync adapter; o diff puro mora em `logic/Mirror.kt`). Build local (SDK e emulador `agenda35` em `C:\Android`, ver `MEMORY.md` do dev-notes, máquina Windows): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
   (`-PagendaAbis=x86_64` limita as ABIs no dia a dia). CI próprio: `android-ci.yml`; o APK assinado sai no job
   `android` do `release.yml` (secrets `KEYSTORE_*`; sem eles a release sai sem APK). `versionName` = versão da tag.
 - `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` e `mcp` (stdio, `craft-mcp`);

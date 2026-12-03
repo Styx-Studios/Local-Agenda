@@ -45,6 +45,9 @@ data class CalendarEntry(
 
 enum class Tab { CALENDAR, TASKS }
 
+/** The copy in the system calendar: whether the user turned it on, and the calendars left out of it. */
+data class MirrorUi(val on: Boolean, val skipped: Set<String>)
+
 data class TaskItem(val calendar: String, val rec: TaskRec)
 
 data class MainState(

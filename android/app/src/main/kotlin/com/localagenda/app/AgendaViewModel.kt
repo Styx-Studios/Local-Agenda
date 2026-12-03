@@ -11,6 +11,9 @@ import com.localagenda.app.alarm.HealthState
 import com.localagenda.app.alarm.ReminderStore
 import com.localagenda.app.alarm.Scheduler
 import com.localagenda.app.logic.withRing
+import com.localagenda.app.mirror.OpenedCalendar
+import com.localagenda.app.mirror.SystemMirror
+import com.localagenda.app.mirror.mirrorAfterRead
 import com.localagenda.app.alarm.collectSources
 import com.localagenda.app.data.CalendarRef
 import com.localagenda.app.data.CalendarStore
@@ -206,6 +209,40 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
         store.saveCalendars(entries.map { it.ref })
         _state.value = _state.value.copy(calendars = entries)
         reschedule(entries, results)
+        mirror()
+    }
+
+    /** Bring the copy in the system calendar up to date from what was just read (when it is on). Under the mutex. */
+    private fun mirror() {
+        val opened = loaded.mapNotNull { (key, rec) -> sessions[key]?.let { key to OpenedCalendar(it, rec.items) } }.toMap()
+        mirrorAfterRead(context, store, _state.value.calendars.map { it.ref }, opened, zone.id, System.currentTimeMillis())
+    }
+
+    // ── The copy in the system calendar ──────────────────────────────────────────────────────────
+
+    private val _mirror = MutableStateFlow(MirrorUi(store.mirrorOn, store.mirrorSkipped))
+    val mirrorUi: StateFlow<MirrorUi> = _mirror.asStateFlow()
+
+    /**
+     * Turn the copy on (the activity already holds the calendar permission) or off; off removes the
+     * account and everything it put in the system calendar.
+     */
+    fun setMirror(on: Boolean) {
+        _mirror.value = _mirror.value.copy(on = on)
+        op {
+            store.mirrorOn = on
+            if (on) mirror() else SystemMirror.clear(context)
+        }
+    }
+
+    /** Leave one calendar out of the copy, or take it back in. */
+    fun setMirrored(key: String, mirrored: Boolean) {
+        val skipped = if (mirrored) _mirror.value.skipped - key else _mirror.value.skipped + key
+        _mirror.value = _mirror.value.copy(skipped = skipped)
+        op {
+            store.mirrorSkipped = skipped
+            mirror()
+        }
     }
 
     /** Plan the reminders of the next days from what was just read and hand them to the alarm chain. */

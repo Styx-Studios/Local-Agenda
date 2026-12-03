@@ -106,6 +106,7 @@ fun SettingsScreen(vm: AgendaViewModel) {
             )
             UpdatesSection(vm)
             WidgetSection()
+            MirrorSection(vm)
             SectionTitle(stringResource(R.string.about))
             ListItem(headlineContent = { Text(stringResource(R.string.app_name)) }, supportingContent = { Text(stringResource(R.string.version, BuildConfig.VERSION_NAME)) })
         }
@@ -113,7 +114,7 @@ fun SettingsScreen(vm: AgendaViewModel) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
 }
 

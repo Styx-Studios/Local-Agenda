@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The calendar folder is reached only through the Storage Access Framework (the user picks it;
          the grant is persisted) and nothing here uses the network. The rest is for reminders. -->
@@ -17,6 +18,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only to ask whether the user let the alarm channel bypass Do Not Disturb; the app never changes the policy. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Only for the opt-in copy in the system calendar, asked when the user turns it on in Settings. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <application
         android:allowBackup="false"
@@ -90,6 +94,18 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_widget_info" />
         </receiver>
+
+        <!-- The no-network account the system-calendar copy is filed under. The account and sync
+             services are bound by the system, so they are exported (the platform's own pattern). -->
+        <service android:name=".mirror.MirrorAuthenticatorService" android:exported="true" tools:ignore="ExportedService">
+            <intent-filter><action android:name="android.accounts.AccountAuthenticator" /></intent-filter>
+            <meta-data android:name="android.accounts.AccountAuthenticator" android:resource="@xml/authenticator" />
+        </service>
+        <!-- Its calendar sync adapter: calendar apps open only the events of accounts that have one. -->
+        <service android:name=".mirror.MirrorSyncService" android:exported="true" tools:ignore="ExportedService">
+            <intent-filter><action android:name="android.content.SyncAdapter" /></intent-filter>
+            <meta-data android:name="android.content.SyncAdapter" android:resource="@xml/syncadapter" />
+        </service>
 
         <!-- The result of an update install session (only our PendingIntent reaches it). -->
         <receiver android:name=".update.UpdateInstallReceiver" android:exported="false" />

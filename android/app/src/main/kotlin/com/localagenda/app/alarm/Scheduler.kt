@@ -22,6 +22,8 @@ import com.localagenda.app.logic.planReminders
 import com.localagenda.app.logic.snoozed
 import com.localagenda.app.logic.taskSources
 import com.localagenda.app.ffi.ItemRec
+import com.localagenda.app.mirror.OpenedCalendar
+import com.localagenda.app.mirror.mirrorAfterRead
 import com.localagenda.app.logic.splitDue
 import java.util.UUID
 
@@ -52,11 +54,13 @@ object Scheduler {
         val now = System.currentTimeMillis()
         val sources = ArrayList<ReminderSource>()
         val widgetCals = ArrayList<com.localagenda.app.widget.WidgetCal>()
+        val opened = HashMap<String, OpenedCalendar>()
         for (ref in calStore.calendars()) {
             if (!CalendarSource.hasGrant(context, ref.tree)) continue
             try {
                 val cal = CalendarSource.open(context, ref)
                 val items = cal.load().items
+                opened[ref.key] = OpenedCalendar(cal, items)
                 widgetCals += com.localagenda.app.widget.WidgetCal(ref.key, ref.color ?: com.localagenda.app.logic.fallbackColor(ref.key), cal)
                 sources += collectSources(cal, items, ref.key, ref.name, ref.key in ring, zone, now)
                 sources += taskSources(items.mapNotNull { (it as? ItemRec.Task)?.task }, ref.key, ref.name, ref.key in ring, deviceZone())
@@ -67,6 +71,7 @@ object Scheduler {
         }
         update(context, planReminders(sources, now))
         com.localagenda.app.widget.NextUpdater.refresh(context, widgetCals, calStore.selected)
+        mirrorAfterRead(context, calStore, calStore.calendars(), opened, zone, now)
     }
 
     /** Fire what is due, drop what is too old, arm the next one. Safe to call at any time. */
