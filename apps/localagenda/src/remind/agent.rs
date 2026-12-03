@@ -64,6 +64,8 @@ pub fn run() -> i32 {
     );
     let _keep_open = tx;
     let mut state = State::new();
+    // The first plan at once: a sign-in or a switch-on must not wait a tick.
+    state.tick(&prefs);
     loop {
         match rx.recv_timeout(TICK) {
             Ok(TrayCmd::Open) => open_window(),

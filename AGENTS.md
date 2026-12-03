@@ -31,7 +31,11 @@ lixeira e conflitos. Nascido de `local-app-template`.
   `dialogs/` (editores, calendário, confirmações; `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
   `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
-  `prefs.rs` (JSON da lista de pastas, do idioma, da vista e do tamanho da janela, em `%APPDATA%\localagenda`), `i18n.rs`, `i18n_guard.rs`,
+  `prefs.rs` (JSON da lista de pastas, do idioma, da vista, do tamanho da janela, dos calendários que tocam e do
+  agente ligado, em `%APPDATA%\localagenda`), `remind/` (fase 4: `plan` = regras do planejador do Android,
+  `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
+  `agent.lock` e tique de 15 s, `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =
+  replanejar ao mudar e entregar numa thread; `unsafe` só no `tray`), `i18n.rs`, `i18n_guard.rs`,
   `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo), `ui_tests/` (kittest; com
   `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` grava PNGs em `target/qa/`),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)

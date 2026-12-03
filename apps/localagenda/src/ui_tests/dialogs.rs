@@ -13,7 +13,7 @@ use crate::draft::{EventForm, TaskForm};
 
 const WIDTH: f32 = 340.0;
 const HEIGHT: f32 = 420.0;
-const CHROME: [&str; 8] = ["Save", "Cancel", "Create", "Remove", "Empty the trash", "Delete", "Title", "Edit event"];
+const CHROME: [&str; 9] = ["Save", "Cancel", "Create", "Remove", "Empty the trash", "Delete", "Title", "Edit event", "Close"];
 
 fn long_event() -> Event {
     let at = When::parse_input("2026-12-02T09:00", Zone::UTC).unwrap();
@@ -32,14 +32,15 @@ fn open_each(app: &mut LocalApp, which: usize, dir: &Path) {
         2 => Dialog::Task(Box::new(TaskForm::from_task(0, &Task::new("t", "Buy milk"), Zone::UTC))),
         3 => Dialog::Calendar(CalForm::new_calendar()),
         4 => Dialog::Remove(dir.to_path_buf()),
-        _ => Dialog::EmptyTrash(dir.to_path_buf()),
+        5 => Dialog::EmptyTrash(dir.to_path_buf()),
+        _ => Dialog::Reminders,
     };
 }
 
 #[test]
 fn every_dialog_fits_a_narrow_window_with_its_buttons_in_view() {
     let dir = fixture("dialogs-fit");
-    for which in 0..6 {
+    for which in 0..7 {
         let mut app = app_with("dialogs-fit", &[&dir]);
         open_each(&mut app, which, &dir);
         let mut harness = harness(app, WIDTH, HEIGHT);

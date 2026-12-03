@@ -115,8 +115,8 @@ impl LocalApp {
         }
         let today = clock::today(zone);
         let window = prefs.window.unwrap_or(WindowSize::FIRST);
-        // Tests (no preferences file) never touch the system's notifications or the registry.
-        let live = prefs_file.is_some();
+        // Tests never touch the system's notifications, the registry or the autostart.
+        let live = prefs_file.is_some() && !cfg!(test);
         if live {
             crate::remind::window::start(prefs.background);
         }
@@ -237,7 +237,7 @@ impl LocalApp {
 
     /// Whether the reminders talk to the system (not in tests).
     pub fn reminders_live(&self) -> bool {
-        self.prefs_file.is_some()
+        self.prefs_file.is_some() && !cfg!(test)
     }
 
     /// Opens File > Reminders, asking the system what the dialog shows about it.

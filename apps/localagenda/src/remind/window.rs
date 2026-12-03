@@ -101,12 +101,35 @@ impl Reminders {
             return;
         }
         let (plan, tx) = (self.plan.clone(), self.tx.clone());
-        let spawned = std::thread::Builder::new().name("reminders-sync".into()).spawn(move || {
+        let spawned = spawn_in_language("reminders-sync", move || {
             let _ = tx.send(super::deliver(&plan, zone));
         });
         match spawned {
             Ok(_) => self.delivering = true,
             Err(e) => self.error = Some(e.to_string()),
         }
+    }
+}
+
+/// A thread that speaks the caller's language: the language is per thread, and the notifications'
+/// words must be the window's.
+fn spawn_in_language<T: Send + 'static>(name: &str, f: impl FnOnce() -> T + Send + 'static) -> std::io::Result<std::thread::JoinHandle<T>> {
+    let lang = crate::i18n::current();
+    std::thread::Builder::new().name(name.into()).spawn(move || {
+        crate::i18n::set_lang(lang);
+        f()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_delivery_thread_writes_in_the_windows_language() {
+        crate::i18n::set_language("pt-br");
+        let words = spawn_in_language("t", || crate::tl!("Snooze").to_string()).unwrap().join().unwrap();
+        crate::i18n::set_language("en");
+        assert_eq!(words, "Adiar");
     }
 }

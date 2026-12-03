@@ -19,7 +19,7 @@ file picker, one calendar at a time in a side panel, month/week/day/list/tasks v
 survive Doze, reboots and time-zone changes, and a "reminder health" screen (exact alarms,
 notifications, battery, full-screen, Do Not Disturb, and the Xiaomi auto-start setting).
 
-## Phase 3: desktop (Windows, Linux)
+## Phase 3: desktop (Windows, Linux; released in 0.4.1)
 
 The egui window: the calendar side panel (folders you add or create, one calendar or all at a time,
 rename and recolor), agenda, day, week and month views with keyboard shortcuts, event and task editors
@@ -31,8 +31,15 @@ occurrence of a repeating event, import and export from the window, Japanese.
 
 ## Phase 4: desktop reminders
 
-A background mode (`--agent`) in the tray: native notifications on Windows and Linux, autostart and
-a systemd user service.
+File > Reminders turns on the background agent (`localagenda --agent`, started with the system), picks
+which calendars ring as an alarm, lists the next reminders and sends a test in one minute.
+
+- Windows: the next seven days of reminders become scheduled notifications, so Windows shows them
+  with Local Agenda closed. Snooze and Dismiss are the system's own buttons; a ringing calendar uses
+  the alarm style (looping sound, stays on screen). The agent sits in the tray (a glyph drawn for each
+  tray size, dark or light with the taskbar) and re-plans when a sync app changes a calendar.
+- Linux: the agent shows each reminder as a desktop notification (Snooze, Dismiss; critical and with
+  the alarm sound for a ringing calendar) and starts from an XDG autostart entry.
 
 ## Phase 5: extras
 
@@ -41,8 +48,12 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
 
 ## Known gaps today
 
-- Desktop: no reminders while the window is closed (phase 4), and editing a repeating
-  event changes the whole series.
+- Desktop: editing a repeating event changes the whole series.
+- Desktop reminders: when Windows notifications are off for the whole system (Settings > System >
+  Notifications), none show; the Reminders dialog says so. On Linux a ringing reminder plays the
+  desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user
+  service yet), and with "Run in the background" off there are no reminders. Uninstalling does not
+  remove the autostart entry: switch it off first.
 - Android: a reminder rings as an alarm per calendar (a switch on the phone), not per reminder; editing one
   occurrence of a recurring event changes the whole series.
 - Android on Xiaomi/HyperOS: turn on "Autostart" and battery "No restrictions" from the app's
@@ -57,4 +68,3 @@ summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscriptio
   first date.
 - The CLI knows your time zone only from the `TZ` variable (UTC when unset), also on Windows.
 - No translations of the CLI: its messages are in English.
-- The app icon is a placeholder.

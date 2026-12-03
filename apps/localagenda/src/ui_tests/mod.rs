@@ -4,6 +4,7 @@
 
 mod dialogs;
 mod interact;
+mod reminders;
 mod rich;
 mod smoke;
 
