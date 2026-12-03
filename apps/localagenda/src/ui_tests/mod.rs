@@ -7,6 +7,7 @@ mod interact;
 mod reminders;
 mod rich;
 mod smoke;
+mod suite;
 
 use std::path::{Path, PathBuf};
 
@@ -51,14 +52,17 @@ pub fn app_with(name: &str, calendars: &[&Path]) -> LocalApp {
 
 /// A window of `width` x `height` that draws `app` like the real one (minus the update check).
 pub fn harness(app: LocalApp, width: f32, height: f32) -> Harness<'static, LocalApp> {
-    Harness::builder().with_size(egui::vec2(width, height)).with_step_dt(1.0 / 60.0).build_ui_state(
+    let harness = Harness::builder().with_size(egui::vec2(width, height)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut LocalApp| {
             crate::i18n::set_language(&app.prefs.language);
             app.store.poll();
             app.draw(ui);
         },
         app,
-    )
+    );
+    // The suite's icons are SVGs, loaded as at start.
+    egui_extras::install_image_loaders(&harness.ctx);
+    harness
 }
 
 /// Saves what the harness shows to `target/qa/<name>.png` when `LOCALAGENDA_QA_RENDER` is set.

@@ -88,6 +88,8 @@ pub struct LocalApp {
     pub reminders: crate::remind::window::Reminders,
     /// What the Reminders dialog shows about the system, read when it opens.
     pub reminder_status: ReminderStatus,
+    /// The suite's command palette (Ctrl+K and the search icon).
+    pub palette: craft_palette::Palette,
 }
 
 /// The system's side of the reminders, as last asked (`None`: not asked yet).
@@ -109,6 +111,9 @@ impl LocalApp {
     pub fn with(ctx: &egui::Context, frame: craft_window::Frame, prefs_file: Option<PathBuf>, zone: Zone) -> Self {
         let prefs = prefs_file.as_deref().map(Prefs::load_from).unwrap_or_default();
         i18n::set_language(&prefs.language);
+        // The suite's icons are SVGs; the theme is the saved mode (Automatic follows the OS).
+        egui_extras::install_image_loaders(ctx);
+        ctx.set_theme(crate::suite::preference(prefs.mode()));
         let mut store = Store::new(ctx);
         for path in &prefs.calendars {
             store.add(path.clone());
@@ -146,6 +151,7 @@ impl LocalApp {
             cache: EntryCache::default(),
             reminders: crate::remind::window::Reminders::new(live),
             reminder_status: ReminderStatus::default(),
+            palette: craft_palette::Palette::default(),
         }
     }
 

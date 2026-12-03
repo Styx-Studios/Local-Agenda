@@ -36,6 +36,7 @@ mod shell;
 mod sidebar;
 mod status;
 mod store;
+mod suite;
 mod suite_entry;
 mod taskgroups;
 #[cfg(test)]

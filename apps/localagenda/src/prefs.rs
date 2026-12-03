@@ -17,6 +17,8 @@ use crate::i18n;
 pub struct Prefs {
     /// [`i18n::AUTO`] or a code from [`i18n::LANGUAGES`].
     pub language: String,
+    /// `system` (follow the OS), `light` or `dark`: the ids of `craft_icons::ThemeMode`.
+    pub theme: String,
     /// The calendar folders, in the order the side panel lists them.
     pub calendars: Vec<PathBuf>,
     /// The folder shown alone in the views; `None` is "All calendars".
@@ -62,6 +64,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             language: i18n::AUTO.to_string(),
+            theme: craft_icons::ThemeMode::System.id().to_string(),
             calendars: Vec::new(),
             selected: None,
             view: "agenda".into(),
@@ -75,6 +78,11 @@ impl Default for Prefs {
 }
 
 impl Prefs {
+    /// The theme mode; an unknown id is Automatic.
+    pub fn mode(&self) -> craft_icons::ThemeMode {
+        craft_icons::ThemeMode::from_id(&self.theme)
+    }
+
     pub fn load_from(path: &Path) -> Prefs {
         let mut prefs: Prefs = std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
         let known = prefs.language == i18n::AUTO || i18n::LANGUAGES.iter().any(|l| l.code == prefs.language);

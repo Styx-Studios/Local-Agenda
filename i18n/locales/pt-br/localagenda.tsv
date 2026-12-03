@@ -23,7 +23,6 @@
 	version {version}	versão {version}
 	You are on the newest version.	Você está na versão mais recente.
 	checking for updates failed: {reason}	falha ao verificar atualizações: {reason}
-	(following the system)	(seguindo o sistema)
 	Minimize	Minimizar
 	Maximize	Maximizar
 	Close	Fechar
@@ -183,3 +182,12 @@
 	rings	toca
 	{day}, all day	{day}, o dia todo
 	{minutes} minutes	{minutes} minutos
+	Automatic	Automático
+	Dark	Escuro
+	Light	Claro
+	No command matches.	Nenhum comando encontrado.
+	Search commands	Buscar comandos
+	Search commands ({shortcut})	Buscar comandos ({shortcut})
+	Settings	Configurações
+	Theme	Tema
+	Theme: {mode}	Tema: {mode}

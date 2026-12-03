@@ -18,8 +18,11 @@ repository = "https://github.com/Styx-Studios/Local-Agenda"
 # Vendored craft libs (libs/craft-libs). `crates/update` comes from the suite's single source,
 # Anon5T4R/local-libs: the copy here is a mirror, never edited in place.
 # Not wired while nothing uses them (an unused workspace dependency is a cargo warning):
-# `craft-ui` (widgets/icons/theme), `egui_extras` (tables/images/svg), `serde`/`serde_json` (the
-# app's own settings). Add the line back when the first crate needs it.
+# `craft-ui` (widgets/icons/theme). Add the line back when the first crate needs it.
+# The suite's icons for shared concepts (theme, settings, search) and the theme button. Source: local-libs.
+craft-icons = { path = "libs/craft-libs/crates/icons/", features = ["egui"] }
+# The suite's command palette (Ctrl+K and the search icon). Source: local-libs.
+craft-palette = { path = "libs/craft-libs/crates/palette/" }
 craft-i18n = { path = "libs/craft-libs/crates/i18n/" }
 # Linux: the desktop's light/dark choice reaches `ctx.system_theme()` (winit reports none there);
 # source of truth in local-libs, vendored here and replicated by its sync.ps1.
@@ -47,6 +50,8 @@ eframe = { version = "0.37", default-features = false }
 # never `default-features = false` - the mold is local-pdf, see the docs in `src/pickers.rs`).
 rfd = "0.17"
 pollster = "1"
+# The SVG loader for the suite's icons (craft-icons): resvg, pure Rust. Vendored fork via [patch].
+egui_extras = { version = "0.37", default-features = false, features = ["svg"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

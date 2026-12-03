@@ -26,12 +26,12 @@ lixeira e conflitos. Nascido de `local-app-template`.
 
 ## Estrutura
 - `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (estado), `frame.rs` (o quadro: painéis,
-  `logic`), `shell.rs` (menus, About com update), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
+  `logic`), `shell.rs` (menus, About com update), `suite.rs` (lupa, tema e engrenagem da barra; comandos da paleta Ctrl+K), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
   `status.rs` (aviso com Desfazer), `views/` (agenda, grade dia/semana, mês, tarefas, lixeira, conflitos),
-  `dialogs/` (editores, calendário, confirmações; `frame` garante caber na janela com botões sempre visíveis),
+  `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema e vista; `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
   `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
-  `prefs.rs` (JSON da lista de pastas, do idioma, da vista, do tamanho da janela, dos calendários que tocam e do
+  `prefs.rs` (JSON da lista de pastas, do idioma, do tema, da vista, do tamanho da janela, dos calendários que tocam e do
   agente ligado, em `%APPDATA%\localagenda`), `remind/` (fase 4: `plan` = regras do planejador do Android,
   `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
   `agent.lock` e tique de 15 s, `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =

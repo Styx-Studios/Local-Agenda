@@ -65,6 +65,7 @@ impl LocalApp {
             Page::Trash => views::trash(self, ui),
             Page::Conflicts => views::conflicts(self, ui),
         });
+        self.palette_step(ui.ctx());
         nav::shortcuts(self, ui.ctx());
         dialogs::show(self, ui.ctx());
         if self.about_open {

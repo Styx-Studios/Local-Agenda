@@ -8,6 +8,7 @@ mod event;
 mod fields;
 mod open;
 mod reminders;
+mod settings;
 mod task;
 
 use std::path::PathBuf;
@@ -29,6 +30,8 @@ pub enum Dialog {
     EmptyTrash(PathBuf),
     /// File > Reminders.
     Reminders,
+    /// The gear: language, theme and how the calendar is shown.
+    Settings,
 }
 
 /// What a dialog's footer decided.
@@ -64,7 +67,8 @@ pub fn frame(ctx: &egui::Context, title: &str, body: impl FnOnce(&mut egui::Ui),
             egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, body);
             ui.add_space(6.0);
             ui.separator();
-            outcome = footer(ui);
+            // One row: a right-to-left layout straight in the window would take its whole free height.
+            outcome = ui.horizontal(|ui| footer(ui)).inner;
         });
     let _ = response;
     if outcome == Outcome::Open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -98,6 +102,7 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context) {
         Dialog::Remove(path) => confirm::remove(app, ctx, path),
         Dialog::EmptyTrash(path) => confirm::empty_trash(app, ctx, path),
         Dialog::Reminders => reminders::show(app, ctx),
+        Dialog::Settings => settings::show(app, ctx),
     };
     // A dialog that was replaced while it was drawn (a menu opened another) wins over the old one.
     if matches!(app.dialog, Dialog::None) && outcome == Outcome::Open {

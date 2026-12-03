@@ -33,14 +33,15 @@ fn open_each(app: &mut LocalApp, which: usize, dir: &Path) {
         3 => Dialog::Calendar(CalForm::new_calendar()),
         4 => Dialog::Remove(dir.to_path_buf()),
         5 => Dialog::EmptyTrash(dir.to_path_buf()),
-        _ => Dialog::Reminders,
+        6 => Dialog::Reminders,
+        _ => Dialog::Settings,
     };
 }
 
 #[test]
 fn every_dialog_fits_a_narrow_window_with_its_buttons_in_view() {
     let dir = fixture("dialogs-fit");
-    for which in 0..7 {
+    for which in 0..8 {
         let mut app = app_with("dialogs-fit", &[&dir]);
         open_each(&mut app, which, &dir);
         let mut harness = harness(app, WIDTH, HEIGHT);

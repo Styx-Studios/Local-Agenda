@@ -20,10 +20,18 @@
 	About Local Agenda	Local Agenda について
 	Local Agenda	Local Agenda
 	Language	言語
-	(following the system)	(システムに従う)
 	version {version}	バージョン {version}
 	You are on the newest version.	最新バージョンです。
 	checking for updates failed: {reason}	アップデートの確認に失敗しました: {reason}
 	Minimize	最小化
 	Maximize	最大化
 	Close	閉じる
+	Automatic	自動
+	Dark	ダーク
+	Light	ライト
+	No command matches.	一致するコマンドはありません。
+	Search commands	コマンドを検索
+	Search commands ({shortcut})	コマンドを検索 ({shortcut})
+	Settings	設定
+	Theme	テーマ
+	Theme: {mode}	テーマ: {mode}

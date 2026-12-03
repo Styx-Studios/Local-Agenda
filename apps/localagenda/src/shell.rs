@@ -1,5 +1,6 @@
 //! The frame the suite shares: the menu bar, the app-drawn header bar (when the desktop leaves the
-//! frame to the app), the About window that fronts the update check, and the language picker.
+//! frame to the app), and the About window that fronts the update check. The gear, theme and search are in
+//! [`crate::suite`].
 
 use craft_update::updater::Status;
 
@@ -38,6 +39,10 @@ impl LocalApp {
                     self.open_reminders();
                     ui.close();
                 }
+                if ui.button(tl!("Settings")).clicked() {
+                    self.dialog = Dialog::Settings;
+                    ui.close();
+                }
                 ui.separator();
                 if ui.button(tl!("Quit Local Agenda")).clicked() {
                     quit = true;
@@ -46,6 +51,11 @@ impl LocalApp {
             });
             self.view_menu(ui);
             self.help_menu(ui);
+            // With the desktop's frame the suite's buttons close the menu strip; the app-drawn
+            // header bar puts them before the window buttons instead.
+            if matches!(self.frame, craft_window::Frame::Desktop) {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.shell_buttons(ui));
+            }
         });
         if quit {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -75,8 +85,6 @@ impl LocalApp {
             }
             ui.checkbox(&mut self.prefs.sidebar, tl!("Show the calendar list"));
             ui.checkbox(&mut self.prefs.week_starts_sunday, tl!("Week starts on Sunday"));
-            ui.separator();
-            self.language_menu(ui);
         });
     }
 
@@ -91,26 +99,6 @@ impl LocalApp {
             if ui.button(tl!("About Local Agenda")).clicked() {
                 self.about_open = true;
                 ui.close();
-            }
-        });
-    }
-
-    /// The interface language, straight from [`i18n::LANGUAGES`].
-    fn language_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button(tl!("Language"), |ui| {
-            let current = i18n::code();
-            let auto = self.prefs.language == i18n::AUTO;
-            if ui.selectable_label(auto, tl!("(following the system)")).clicked() {
-                self.prefs.language = i18n::AUTO.to_string();
-                i18n::set_language(i18n::AUTO);
-                ui.close();
-            }
-            for (code, name) in i18n::languages() {
-                if ui.selectable_label(!auto && code == current, name).clicked() {
-                    self.prefs.language = code.to_string();
-                    i18n::set_lang(i18n::resolve(code));
-                    ui.close();
-                }
             }
         });
     }
@@ -166,6 +154,7 @@ impl LocalApp {
                     for button in layout.right.iter().rev() {
                         window_button(ui, *button);
                     }
+                    self.shell_buttons(ui);
                 });
             });
         });

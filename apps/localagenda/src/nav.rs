@@ -75,7 +75,7 @@ pub fn toolbar(app: &mut LocalApp, ui: &mut egui::Ui) {
 /// the task list), Ctrl+Z (Cmd+Z) the bottom bar's Undo. They do not fire while a text field has the
 /// keyboard or a dialog is open.
 pub fn shortcuts(app: &mut LocalApp, ctx: &egui::Context) {
-    if ctx.egui_wants_keyboard_input() || !matches!(app.dialog, dialogs::Dialog::None) || app.about_open {
+    if ctx.egui_wants_keyboard_input() || !matches!(app.dialog, dialogs::Dialog::None) || app.about_open || app.palette.is_open() {
         return;
     }
     if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z)) {

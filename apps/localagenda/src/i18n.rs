@@ -86,6 +86,7 @@ pub fn tr(source: &str) -> &str {
 }
 
 /// The code of the current language (`en`, `pt-br`).
+#[cfg(test)]
 pub fn code() -> &'static str {
     I18N.code(current())
 }

@@ -23,7 +23,6 @@
 	version {version}	versión {version}
 	You are on the newest version.	Estás en la versión más reciente.
 	checking for updates failed: {reason}	no se pudieron buscar actualizaciones: {reason}
-	(following the system)	(según el sistema)
 	Minimize	Minimizar
 	Maximize	Maximizar
 	Close	Cerrar
@@ -183,3 +182,12 @@
 	rings	suena
 	{day}, all day	{day}, todo el día
 	{minutes} minutes	{minutes} minutos
+	Automatic	Automático
+	Dark	Oscuro
+	Light	Claro
+	No command matches.	Ningún comando coincide.
+	Search commands	Buscar comandos
+	Search commands ({shortcut})	Buscar comandos ({shortcut})
+	Settings	Configuración
+	Theme	Tema
+	Theme: {mode}	Tema: {mode}
