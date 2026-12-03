@@ -51,6 +51,12 @@ allow = ["MPL-2.0"]
 crate = "webpki-root-certs"
 allow = ["CDLA-Permissive-2.0"]
 
+# The same CA list as data (CDLA-Permissive-2.0), through ureq: the root bundle of the BYOK client
+# (local-ai) and of craft-update.
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
 [bans]
 multiple-versions = "allow"
 wildcards = "deny"
