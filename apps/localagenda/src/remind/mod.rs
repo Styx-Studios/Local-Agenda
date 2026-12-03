@@ -14,7 +14,9 @@ pub mod firing;
 pub mod linux;
 pub mod plan;
 pub mod text;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod toast;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub mod tray;
 pub mod window;
 #[cfg(windows)]
@@ -64,6 +66,7 @@ pub fn plan_folders(prefs: &Prefs, zone: Zone, now: DateTime<Utc>) -> (Vec<Alarm
 }
 
 /// The words of the Snooze picker ("10 minutes"), with `{minutes}` left for each choice.
+#[cfg(windows)]
 fn snooze_label() -> String {
     tl!("{minutes} minutes").to_string()
 }
