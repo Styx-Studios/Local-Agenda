@@ -5,6 +5,7 @@
   <a href="#status">Status</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#the-command-line-tool-and-the-mcp-server">CLI and MCP</a> ·
+  <a href="#ai-with-your-own-key">AI</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
@@ -65,9 +66,28 @@ phones running Termux) are attached to each release, signed with
 A text in an event or a message can try to make an agent create things you did not ask for. That is
 why agent changes are marked and nothing is ever deleted for real.
 
+## AI with your own key
+
+The desktop window has an AI chat (the AI button at the top right, or "AI chat" in the command
+palette). It works with a provider and a key you bring (Gemini, OpenAI, Groq, OpenRouter, OpenCode or
+any OpenAI-compatible address); there is no Local Agenda server in between. The key stays in your
+operating system's keychain.
+
+The model gets the same tools as the MCP server, so "move my dentist to Friday 3pm" really moves it,
+but never by itself:
+
+- What the model wants to change is shown first, one line per change, with Apply and Discard. Nothing
+  is written until you apply.
+- Applied changes go through the same path as your own edits, carry the connection's name in
+  `X-LOCALAGENDA-ORIGEM`, and one Undo (the button, or Ctrl+Z while the bottom bar offers it) takes
+  them all back. Nothing is deleted for real: a cancelled event goes to the trash.
+
 ## Network and privacy
 
 - No account, analytics or crash reporting. The CLI and the MCP server use no network.
+- The AI chat sends nothing until you save a connection and ask something. Then the question, the
+  conversation and what the window shows (the events of the visible range and your open tasks, cut to
+  a budget) go to the provider you chose, and so do the results of the read tools the model calls.
 - The desktop window asks GitHub for a newer version when it starts, like the other Local apps.
 - The Android app uses the network only for its updater, which is off by default (Settings): it asks
   GitHub for the latest release and checks the APK against the release's `SHA256SUMS.txt`.

@@ -32,6 +32,7 @@ impl LocalApp {
         self.updater.check_at_start(ctx);
         self.updater.tick(ctx);
         self.store.poll();
+        self.ai_tick(ctx);
         for picked in self.pickers.take() {
             let Picked::Folder(path) = picked;
             self.picked(path);
@@ -59,6 +60,7 @@ impl LocalApp {
         if self.prefs.sidebar {
             sidebar::show(self, ui);
         }
+        crate::ai::chat_panel(self, ui);
         egui::CentralPanel::default_margins().show(ui, |ui| match self.page {
             Page::Calendar => views::calendar(self, ui),
             Page::Tasks => views::tasks(self, ui),
@@ -68,6 +70,7 @@ impl LocalApp {
         self.palette_step(ui.ctx());
         nav::shortcuts(self, ui.ctx());
         dialogs::show(self, ui.ctx());
+        crate::ai::settings_dialog(self, ui.ctx());
         if self.about_open {
             self.about(ui);
         }

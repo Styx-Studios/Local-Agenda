@@ -1,4 +1,4 @@
-//! The suite's controls: search, theme and gear at the right of the menu bar, the command palette,
+//! The suite's controls: search, AI, theme and gear at the right of the menu bar, the command palette,
 //! and the Settings dialog.
 
 use craft_icons::ThemeMode;
@@ -11,11 +11,12 @@ use crate::app::{LocalApp, Page};
 use crate::dialogs::Dialog;
 use crate::prefs::{Prefs, WindowSize};
 
-const SEARCH: usize = 0;
-const THEME: usize = 1;
-const GEAR: usize = 2;
+pub const SEARCH: usize = 0;
+pub const AI: usize = 1;
+const THEME: usize = 2;
+const GEAR: usize = 3;
 
-/// The three icon buttons at the right of the menu bar, left to right.
+/// The four icon buttons at the right of the menu bar, left to right.
 fn bar_buttons(harness: &Harness<'_, LocalApp>) -> Vec<egui::Rect> {
     let middle = harness.ctx.content_rect().center().x;
     let mut rects: Vec<egui::Rect> = harness
@@ -37,20 +38,20 @@ fn click_at(harness: &mut Harness<'_, LocalApp>, pos: egui::Pos2) {
     harness.run_steps(2);
 }
 
-fn click_bar(harness: &mut Harness<'_, LocalApp>, index: usize) {
+pub fn click_bar(harness: &mut Harness<'_, LocalApp>, index: usize) {
     let rects = bar_buttons(harness);
-    assert_eq!(rects.len(), 3, "the menu bar ends with search, theme and gear: {rects:?}");
+    assert_eq!(rects.len(), 4, "the menu bar ends with search, AI, theme and gear: {rects:?}");
     click_at(harness, rects[index].center());
 }
 
-fn press(harness: &mut Harness<'_, LocalApp>, key: egui::Key, modifiers: egui::Modifiers) {
+pub fn press(harness: &mut Harness<'_, LocalApp>, key: egui::Key, modifiers: egui::Modifiers) {
     for pressed in [true, false] {
         harness.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
     }
     harness.run_steps(2);
 }
 
-fn ready(name: &str) -> Harness<'static, LocalApp> {
+pub fn ready(name: &str) -> Harness<'static, LocalApp> {
     let cal = fixture(name);
     let mut h = harness(app_with(name, &[&cal]), 1100.0, 700.0);
     // The language list names each language in its own script (日本語): the app's fonts, as at start.
@@ -150,6 +151,6 @@ fn settings_fits_the_smallest_window() {
         assert!(window.contains_rect(rect), "{label} at {rect:?} leaves the {w}x{hgt} window");
     }
     shot(&mut h, "suite-settings-small");
-    // The three bar buttons still fit next to the menus at the smallest width.
-    assert_eq!(bar_buttons(&h).len(), 3);
+    // The four bar buttons still fit next to the menus at the smallest width.
+    assert_eq!(bar_buttons(&h).len(), 4);
 }

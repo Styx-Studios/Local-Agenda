@@ -13,6 +13,7 @@ default-run = "localagenda"
 workspace = true
 
 [dependencies]
+craft-ai-ui = { workspace = true }
 craft-desktop-theme = { workspace = true }
 craft-icons = { workspace = true }
 craft-palette = { workspace = true }
@@ -29,6 +30,8 @@ pollster = { workspace = true }
 chrono = { workspace = true }
 iana-time-zone = "0.1"
 localagenda-core = { path = "../../crates/core" }
+localagenda-ops = { path = "../../crates/ops" }
+local-ai = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 rfd = { workspace = true }

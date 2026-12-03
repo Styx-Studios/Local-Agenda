@@ -18,6 +18,24 @@ pub struct Snapshot {
     pub trash: Vec<Trashed>,
 }
 
+/// One change of a batch (the AI's proposal, or the undo of one). `previous` is what a saved item
+/// was before, so the batch can be undone; `None` means the item is new.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Change {
+    Save { item: Box<Item>, previous: Option<Box<Item>> },
+    Trash { file: String },
+    Restore { file: String },
+}
+
+/// What a batch was, for the line at the bottom.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BatchKind {
+    /// Changes the AI proposed and the user applied.
+    Ai,
+    /// The undo of such a batch.
+    Undo,
+}
+
 #[derive(Debug)]
 pub enum Cmd {
     /// Read the calendar now.
@@ -54,6 +72,12 @@ pub enum Cmd {
         name: String,
         color: Option<String>,
     },
+    /// Several changes in order, through the same calls as the single ones; the reply carries
+    /// the changes that undo them.
+    Batch {
+        changes: Vec<(PathBuf, Change)>,
+        kind: BatchKind,
+    },
 }
 
 #[derive(Debug)]
@@ -66,6 +90,12 @@ pub enum Reply {
         path: PathBuf,
         trashed: String,
         title: String,
+    },
+    /// A batch ran: `undo` takes back what was done (in order), `done` is how many changes it made.
+    Applied {
+        undo: Vec<(PathBuf, Change)>,
+        done: usize,
+        kind: BatchKind,
     },
     /// A command finished: the UI counts these to know when it is idle.
     Finished,
@@ -181,6 +211,47 @@ fn handle(cmd: Cmd, seen: &mut HashMap<PathBuf, u64>, out: &mut Vec<Reply>) {
             let result = Calendar::create(&path, &name, color.as_deref()).map(|_| ()).map_err(|e| e.to_string());
             change(seen, path, out, result);
         }
+        Cmd::Batch { changes, kind } => batch(seen, changes, kind, out),
+    }
+}
+
+/// Applies one change; returns the change that takes it back.
+fn apply(path: &Path, change: Change) -> Result<Change, String> {
+    let cal = Calendar::open(path).map_err(|e| e.to_string())?;
+    match change {
+        Change::Save { item, previous } => {
+            let saved = cal.save(&item).map_err(|e| e.to_string())?;
+            Ok(match previous {
+                Some(before) => Change::Save { item: before, previous: Some(Box::new(saved)) },
+                None => Change::Trash { file: saved.file().unwrap_or_default().to_string() },
+            })
+        }
+        Change::Trash { file } => cal.trash(&file).map(|trashed| Change::Restore { file: trashed }).map_err(|e| e.to_string()),
+        Change::Restore { file } => cal.restore(&file).map(|back| Change::Trash { file: back }).map_err(|e| e.to_string()),
+    }
+}
+
+/// Runs a batch in order and stops at the first failure: what was done stays undoable.
+fn batch(seen: &mut HashMap<PathBuf, u64>, changes: Vec<(PathBuf, Change)>, kind: BatchKind, out: &mut Vec<Reply>) {
+    let mut undo = Vec::new();
+    let mut touched: Vec<PathBuf> = Vec::new();
+    for (path, change) in changes {
+        if !touched.contains(&path) {
+            touched.push(path.clone());
+        }
+        match apply(&path, change) {
+            Ok(back) => undo.push((path, back)),
+            Err(message) => {
+                out.push(Reply::Failed(message));
+                break;
+            }
+        }
+    }
+    let done = undo.len();
+    undo.reverse();
+    out.push(Reply::Applied { undo, done, kind });
+    for path in touched {
+        load(seen, path, out);
     }
 }
 

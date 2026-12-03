@@ -48,7 +48,13 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 ## Phase 5: extras
 
 Read-only mirror into the Android system calendar (opt-in), automations (weekly summary, daily
-summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link, BYOK AI.
+summary, recurring tasks, overdue reminder), notes with tags, `.ics` subscription by link.
+
+- BYOK AI in the desktop window: the suite's chat panel and connections form. The model uses the MCP
+  server's tools (`localagenda-ops`, shared with the CLI): read tools run at once and go back to the
+  model; write tools become a proposal the user applies or discards. Applied changes are marked with
+  the connection's name and undone in one step. The context is the visible range's events and the
+  open tasks, within a budget.
 
 ## Known gaps today
 

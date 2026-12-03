@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use localagenda_core::Item;
 
-use crate::worker::{self, Cmd, Reply, Snapshot};
+use crate::worker::{self, BatchKind, Change, Cmd, Reply, Snapshot};
 
 /// How often the folders are looked at for changes made by a sync tool.
 pub const POLL_EVERY: Duration = Duration::from_secs(10);
@@ -27,6 +27,13 @@ pub struct Trashed {
     pub title: String,
 }
 
+/// A batch that just ran, so the app can offer to undo it.
+pub struct Applied {
+    pub undo: Vec<(PathBuf, Change)>,
+    pub done: usize,
+    pub kind: BatchKind,
+}
+
 pub struct Store {
     pub slots: Vec<Slot>,
     tx: Sender<Cmd>,
@@ -37,6 +44,7 @@ pub struct Store {
     /// Bumped whenever a read replaced a snapshot: views cache what they derive from it.
     pub generation: u64,
     pub last_trashed: Option<Trashed>,
+    pub last_applied: Option<Applied>,
     /// The latest failure of a change, for the status line.
     pub failure: Option<String>,
 }
@@ -59,6 +67,7 @@ impl Store {
             last_check: Instant::now(),
             generation: 0,
             last_trashed: None,
+            last_applied: None,
             failure: None,
         }
     }
@@ -122,6 +131,7 @@ impl Store {
                 }
                 Reply::Failed(message) => self.failure = Some(message),
                 Reply::Trashed { path, trashed, title } => self.last_trashed = Some(Trashed { path, trashed, title }),
+                Reply::Applied { undo, done, kind } => self.last_applied = Some(Applied { undo, done, kind }),
                 Reply::Finished => self.pending = self.pending.saturating_sub(1),
             }
         }

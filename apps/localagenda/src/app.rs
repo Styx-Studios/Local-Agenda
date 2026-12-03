@@ -40,10 +40,19 @@ pub enum PickFor {
     NewCalendar,
 }
 
-/// A line at the bottom, with an optional "Undo" that brings back an item sent to the trash.
+/// What the "Undo" of the line at the bottom takes back.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Undo {
+    /// An item sent to the trash (calendar folder, its name in the trash).
+    Restore(PathBuf, String),
+    /// A batch of changes the AI made, as the changes that take it back.
+    Batch(Vec<(PathBuf, crate::worker::Change)>),
+}
+
+/// A line at the bottom, with an optional "Undo".
 pub struct Toast {
     pub text: String,
-    pub undo: Option<(PathBuf, String)>,
+    pub undo: Option<Undo>,
     pub until: Instant,
 }
 
@@ -90,6 +99,8 @@ pub struct LocalApp {
     pub reminder_status: ReminderStatus,
     /// The suite's command palette (Ctrl+K and the search icon).
     pub palette: craft_palette::Palette,
+    /// The AI chat and its connection (nothing is read or sent until the user opens it).
+    pub ai: crate::ai::Ai,
 }
 
 /// The system's side of the reminders, as last asked (`None`: not asked yet).
@@ -152,6 +163,7 @@ impl LocalApp {
             reminders: crate::remind::window::Reminders::new(live),
             reminder_status: ReminderStatus::default(),
             palette: craft_palette::Palette::default(),
+            ai: crate::ai::Ai::default(),
         }
     }
 

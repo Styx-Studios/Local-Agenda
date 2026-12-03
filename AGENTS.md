@@ -3,7 +3,7 @@
 App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
 (um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
 `docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP), 2 (Android) e 3 (janela desktop) lançadas; a janela mostra agenda, dia, semana, mês, tarefas,
-lixeira e conflitos. Nascido de `local-app-template`.
+lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-template`.
 
 ## Regras
 - **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
@@ -13,7 +13,7 @@ lixeira e conflitos. Nascido de `local-app-template`.
   `Cargo.lock` da raiz e o de `libs/craft-libs`). Tudo vem do crates.io (pinado pelo lock) ou de
   `libs/` (vendored).
 - **egui/winit/craft-libs do fork vendored**, nunca do crates.io; nunca `lab-ui`.
-- **craft-update e craft-mcp têm fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/{update,mcp}`
+- **craft-update, craft-mcp e craft-ai-ui têm fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/{update,mcp,ai-ui}`
   é espelho — mudança se faz na fonte e replica com `scripts/sync.ps1 -Mode push`.
 - **Never-crash:** nada de `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` fora de testes (o clippy
   barra), `unsafe` proibido. Toda entrada (caminho, arquivo, argumento) é hostil até prova em
@@ -26,7 +26,7 @@ lixeira e conflitos. Nascido de `local-app-template`.
 
 ## Estrutura
 - `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (estado), `frame.rs` (o quadro: painéis,
-  `logic`), `shell.rs` (menus, About com update), `suite.rs` (lupa, tema e engrenagem da barra; comandos da paleta Ctrl+K), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
+  `logic`), `shell.rs` (menus, About com update), `suite.rs` (lupa, IA, tema e engrenagem da barra; comandos da paleta Ctrl+K), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
   `status.rs` (aviso com Desfazer), `views/` (agenda, grade dia/semana, mês, tarefas, lixeira, conflitos),
   `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema e vista; `frame` garante caber na janela com botões sempre visíveis),
   `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
@@ -36,6 +36,10 @@ lixeira e conflitos. Nascido de `local-app-template`.
   `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
   `agent.lock` e tique de 15 s, `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =
   replanejar ao mudar e entregar numa thread; `unsafe` só no `tray`), `i18n.rs`, `i18n_guard.rs`,
+  `ai/` (IA BYOK: `mod` = estado, envio, rodadas de leitura e Aplicar; `turn` = prompt com as ferramentas do MCP, contexto da
+  faixa visível, leitura de `tool_calls`; `planner` = `Agenda` do `localagenda-ops` sobre as leituras da janela, que
+  grava `Change`s em vez de escrever; `panel` = painel do `craft-ai-ui` com a proposta, e o formulário de conexões;
+  `backend` = `local-ai`, trocado por respostas prontas nos testes), `worker::Cmd::Batch` (lote com o inverso para desfazer),
   `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo), `ui_tests/` (kittest; com
   `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` grava PNGs em `target/qa/`),
   `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
@@ -49,10 +53,13 @@ lixeira e conflitos. Nascido de `local-app-template`.
   que toca), tela "Saúde dos lembretes". Build local (SDK e emulador `agenda35` em `C:\Android`, ver `MEMORY.md` do dev-notes, máquina Windows): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
   (`-PagendaAbis=x86_64` limita as ABIs no dia a dia). CI próprio: `android-ci.yml`; o APK assinado sai no job
   `android` do `release.yml` (secrets `KEYSTORE_*`; sem eles a release sai sem APK). `versionName` = versão da tag.
+- `crates/ops` (`localagenda-ops`, camada 1) — as ferramentas (nome, descrição, esquema, `call`) e as operações em JSON
+  sobre o trait `Agenda`: a sessão da CLI grava na hora; o `ai::planner` da janela só registra para o usuário aplicar
 - `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` e `mcp` (stdio, `craft-mcp`);
-  as ferramentas e os subcomandos chamam as mesmas funções de `ops/`
+  as ferramentas e os subcomandos chamam as mesmas funções de `localagenda-ops`
 - Camadas registradas em `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps
-- `libs/` — forks vendored: `craft-libs` (com `crates/update` espelhado do `local-libs`),
+- `libs/` — forks vendored: `craft-libs` (com `crates/update` e `crates/ai-ui` espelhados do `local-libs`), `local-ai`
+  (espelho do `Styx-Studios-Crates/local-ai`, cliente BYOK; mesmos bytes que os irmãos vendorizam),
   `egui` 6d518fc, `winit` a517b38, `winprint.rs`, `rustls-rustcrypto`
 - `assets/` — `app-icon/` (the calendar icon; the Android adaptive icon redraws it as vectors), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`

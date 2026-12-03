@@ -191,3 +191,46 @@
 	Settings	Configurações
 	Theme	Tema
 	Theme: {mode}	Tema: {mode}
+	AI	IA
+	AI chat	Chat com a IA
+	AI connections	Conexões de IA
+	API key	Chave da API
+	Apply	Aplicar
+	Ask about your calendar, or ask for a change: nothing changes until you apply it.	Pergunte sobre a sua agenda ou peça uma mudança: nada muda até você aplicar.
+	Base URL	URL base
+	Change: {title}	Alterar: {title}
+	Choose a model first (Fetch models lists them).	Escolha um modelo primeiro (Buscar modelos lista os disponíveis).
+	Choose a provider or type its address first.	Escolha um provedor ou digite o endereço dele primeiro.
+	Clear conversation	Limpar conversa
+	Discard	Descartar
+	Done: {title}	Concluir: {title}
+	Empty uses the provider's own address.	Vazio usa o endereço do próprio provedor.
+	Fetch models	Buscar modelos
+	Here is what I propose.	Esta é a minha proposta.
+	Message the AI…	Mensagem para a IA…
+	Model	Modelo
+	Move: {title} to {when}	Mover: {title} para {when}
+	New event: {title} · {when} · {calendar}	Novo evento: {title} · {when} · {calendar}
+	New task: {title} · due {due} · {calendar}	Nova tarefa: {title} · prazo {due} · {calendar}
+	New task: {title} · {calendar}	Nova tarefa: {title} · {calendar}
+	No AI connection yet	Nenhuma conexão de IA ainda
+	No AI connection yet. Open the AI settings and add one.	Nenhuma conexão de IA ainda. Abra as configurações da IA e adicione uma.
+	Not possible: {reason}	Não foi possível: {reason}
+	Nothing changes until you apply.	Nada muda até você aplicar.
+	Paste the API key first: this provider asks for one.	Cole a chave da API primeiro: este provedor pede uma.
+	Proposed changes	Mudanças propostas
+	Provider	Provedor
+	Reopen: {title}	Reabrir: {title}
+	Retry	Tentar de novo
+	Send	Enviar
+	Set up	Configurar
+	Stop	Parar
+	The AI's changes were applied: {count}	Mudanças da IA aplicadas: {count}
+	The AI's changes were undone: {count}	Mudanças da IA desfeitas: {count}
+	The AI's last changes are applied.	As últimas mudanças da IA estão aplicadas.
+	The key stays in the operating system's keychain. Your calendar leaves this computer only when you ask the model something.	A chave fica no chaveiro do sistema operacional. A sua agenda só sai deste computador quando você pergunta algo ao modelo.
+	To the end	Ir ao fim
+	To the trash: {title}	Para a lixeira: {title}
+	reading: {label} · {sent} of {total} chars · {turns} of {kept} turns	lendo: {label} · {sent} de {total} caracteres · {turns} de {kept} turnos
+	the calendar on screen	a agenda na tela
+	Copy the answer	Copiar a resposta

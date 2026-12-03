@@ -40,7 +40,7 @@ impl LocalApp {
     }
 
     /// The suite's controls at the right of the top bar. Called inside a right-to-left layout, so
-    /// the gear is drawn first and ends up rightmost, then the theme, then the search.
+    /// the gear is drawn first and ends up rightmost, then the theme, the AI, then the search.
     pub fn shell_buttons(&mut self, ui: &mut egui::Ui) {
         ui.add_space(8.0);
         if craft_icons::ui::button(ui, Icon::Settings, tl!("Settings")).clicked() {
@@ -51,6 +51,10 @@ impl LocalApp {
         let tooltip = i18n::tr_fmt("Theme: {mode}", &[("mode", mode_name(mode))]);
         if craft_icons::ui::theme_button(ui, &mut mode, &tooltip) {
             self.set_mode(ui.ctx(), mode);
+        }
+        ui.add_space(6.0);
+        if craft_icons::ui::button(ui, Icon::Ai, tl!("AI chat")).clicked() {
+            self.toggle_ai();
         }
         ui.add_space(6.0);
         let search = i18n::tr_fmt("Search commands ({shortcut})", &[("shortcut", &palette_shortcut(ui.ctx()))]);
@@ -80,6 +84,8 @@ impl LocalApp {
             Command::new("view.sidebar", tl!("Show the calendar list"), view),
             Command::new("view.week_sunday", tl!("Week starts on Sunday"), view),
             Command::new("settings.open", tl!("Settings"), settings),
+            Command::new("ai.chat", tl!("AI chat"), tl!("AI")),
+            Command::new("ai.connections", tl!("AI connections"), tl!("AI")),
         ]);
         for mode in ThemeMode::EVERY {
             let label = i18n::tr_fmt("Theme: {mode}", &[("mode", mode_name(mode))]);
@@ -116,6 +122,8 @@ impl LocalApp {
             "view.sidebar" => self.prefs.sidebar = !self.prefs.sidebar,
             "view.week_sunday" => self.prefs.week_starts_sunday = !self.prefs.week_starts_sunday,
             "settings.open" => self.dialog = Dialog::Settings,
+            "ai.chat" => self.toggle_ai(),
+            "ai.connections" => self.open_ai_settings(),
             "help.updates" => {
                 self.about_open = true;
                 self.updater.check_now(ctx);

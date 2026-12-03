@@ -32,6 +32,12 @@ craft-atomic = { path = "libs/craft-libs/crates/atomic/" }
 # MCP stdio server skeleton; source of truth in local-libs, vendored here.
 craft-mcp = { path = "libs/craft-libs/crates/mcp/" }
 craft-window = { path = "libs/craft-libs/crates/window/", features = ["egui"] }
+# The suite's AI surface (connections form, chat panel). Source: local-libs, mirrored here.
+craft-ai-ui = { path = "libs/craft-libs/crates/ai-ui/" }
+# BYOK AI shared by the suite: the user's own key, one OpenAI-compatible client for every provider.
+# The copy under `libs/local-ai` is a mirror of `Styx-Studios/local-ai` (same bytes the sibling apps
+# vendor); its TLS is the suite's `rustls-rustcrypto` fork, wired by `[patch.crates-io]`.
+local-ai = { path = "libs/local-ai" }
 
 # foundation
 log = "0.4"

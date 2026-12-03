@@ -3,15 +3,15 @@
 
 use std::time::{Duration, Instant};
 
-use crate::app::{LocalApp, Toast};
-use crate::worker::Cmd;
+use crate::app::{LocalApp, Toast, Undo};
+use crate::worker::{BatchKind, Cmd};
 use crate::{i18n, tl};
 
 /// How long a toast stays.
 const TOAST_FOR: Duration = Duration::from_secs(10);
 
 impl LocalApp {
-    pub fn toast(&mut self, text: String, undo: Option<(std::path::PathBuf, String)>) {
+    pub fn toast(&mut self, text: String, undo: Option<Undo>) {
         self.toast = Some(Toast { text, undo, until: Instant::now() + TOAST_FOR });
     }
 }
@@ -19,17 +19,43 @@ impl LocalApp {
 /// Brings back what the bar offers to undo (its button, or Ctrl+Z / Cmd+Z); nothing when it offers
 /// nothing.
 pub fn undo(app: &mut LocalApp) {
-    if let Some((path, file)) = app.toast.as_ref().and_then(|t| t.undo.clone()) {
-        app.toast = None;
-        app.send(Cmd::Restore { path, file });
+    match app.toast.as_ref().and_then(|t| t.undo.clone()) {
+        Some(Undo::Restore(path, file)) => {
+            app.toast = None;
+            app.send(Cmd::Restore { path, file });
+        }
+        Some(Undo::Batch(_)) => undo_ai(app),
+        None => {}
     }
+}
+
+/// Takes back the AI's last applied batch, in one step (the bar's Undo, Ctrl+Z, or the chat's
+/// own Undo). Nothing when there is none.
+pub fn undo_ai(app: &mut LocalApp) {
+    let Some(changes) = app.ai.applied.take() else { return };
+    if app.toast.as_ref().is_some_and(|t| matches!(t.undo, Some(Undo::Batch(_)))) {
+        app.toast = None;
+    }
+    app.send(Cmd::Batch { changes, kind: BatchKind::Undo });
 }
 
 /// Turns the trash notice the worker left into a toast with "Undo".
 pub fn take_notices(app: &mut LocalApp) {
     if let Some(t) = app.store.last_trashed.take() {
         let text = i18n::tr_fmt("Moved to the trash: {title}", &[("title", t.title.as_str())]);
-        app.toast(text, Some((t.path, t.trashed)));
+        app.toast(text, Some(Undo::Restore(t.path, t.trashed)));
+    }
+    if let Some(applied) = app.store.last_applied.take() {
+        let done = applied.done.to_string();
+        match applied.kind {
+            BatchKind::Ai => {
+                let text = i18n::tr_fmt("The AI's changes were applied: {count}", &[("count", done.as_str())]);
+                let undo = (!applied.undo.is_empty()).then(|| Undo::Batch(applied.undo.clone()));
+                app.ai.applied = (!applied.undo.is_empty()).then_some(applied.undo);
+                app.toast(text, undo);
+            }
+            BatchKind::Undo => app.toast(i18n::tr_fmt("The AI's changes were undone: {count}", &[("count", done.as_str())]), None),
+        }
     }
 }
 

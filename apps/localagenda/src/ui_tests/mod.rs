@@ -2,6 +2,7 @@
 //! view renders, dialogs fit the window. With `LOCALAGENDA_QA_RENDER=1` each test also saves a
 //! PNG of what it drew under `target/qa/` (look at them after a visual change).
 
+mod ai;
 mod dialogs;
 mod interact;
 mod reminders;
