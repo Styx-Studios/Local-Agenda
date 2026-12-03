@@ -13,6 +13,17 @@ use crate::index::{Index, Parsed, Stamp};
 use crate::names::{Kind, META_FILE, classify};
 use crate::{CalendarInfo, Error, Item, Result, convert, ics, ids};
 
+/// `calendar.json` as read: every field may be missing.
+#[derive(Debug, Default, Deserialize)]
+struct PartialInfo {
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    color: Option<String>,
+}
+
 /// A problem with one file that did not stop the calendar from loading.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Warning {
@@ -45,11 +56,13 @@ impl Calendar {
 
     /// Open a calendar folder reached through any [`Dir`]; `label` names it in messages.
     pub fn open_in(dir: Arc<dyn Dir>, label: &str) -> Result<Calendar> {
-        let from_json = dir.read(None, META_FILE).ok().and_then(|b| serde_json::from_slice::<CalendarInfo>(&b).ok());
-        let info = from_json.unwrap_or_else(|| {
-            let name = Path::new(label).file_name().map_or_else(|| "Calendar".to_string(), |n| n.to_string_lossy().into_owned());
-            CalendarInfo { id: format!("folder-{}", slug(&name)), name, color: None }
-        });
+        // Another program may write a partial `calendar.json` (a name, no id): what it lacks comes
+        // from the folder name.
+        let meta = dir.read(None, META_FILE).ok().and_then(|b| serde_json::from_slice::<PartialInfo>(&b).ok()).unwrap_or_default();
+        let folder = Path::new(label).file_name().map_or_else(|| "Calendar".to_string(), |n| n.to_string_lossy().into_owned());
+        let name = meta.name.filter(|n| !n.trim().is_empty()).unwrap_or(folder);
+        let id = meta.id.filter(|i| !i.trim().is_empty()).unwrap_or_else(|| format!("folder-{}", slug(&name)));
+        let info = CalendarInfo { id, name, color: meta.color };
         Ok(Calendar { dir, label: label.to_string(), info })
     }
 

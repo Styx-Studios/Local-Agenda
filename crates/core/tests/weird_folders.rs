@@ -118,3 +118,48 @@ fn five_thousand_items_load_and_the_index_makes_the_second_read_cheap() {
     assert!(rebuilt.is_empty());
     assert_eq!(cal.load(Some(&mut rebuilt)).expect("load").items.len(), 5000);
 }
+
+/// A folder kept by another program (the server assistant writes one `.ics` per item, named after
+/// its uid with `@`, plus `calendar.json`): events in UTC with a relative alarm and tasks due on a
+/// date are read with their reminders.
+#[test]
+fn a_folder_written_by_another_program_loads_with_reminders_and_dated_tasks() {
+    use localagenda_core::{Item, When};
+    let tmp = tempfile::tempdir().expect("tmp");
+    write(tmp.path(), "calendar.json", r#"{"id":"hame","name":"Hame"}"#);
+    write(
+        tmp.path(),
+        "0b9f3c1e-7d2a-5e4b-9c8d-1a2b3c4d5e6f@taylorserver.ics",
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Hame//PT\r\nBEGIN:VEVENT\r\nUID:0b9f3c1e-7d2a-5e4b-9c8d-1a2b3c4d5e6f@taylorserver\r\nDTSTAMP:20261203T040000Z\r\nDTSTART:20261204T123000Z\r\nDTEND:20261204T133000Z\r\nSUMMARY:Dentista\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Dentista\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+    );
+    write(
+        tmp.path(),
+        "7c1d2e3f-0000-5000-8000-abcdefabcdef@taylorserver.ics",
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Hame//PT\r\nBEGIN:VTODO\r\nUID:7c1d2e3f-0000-5000-8000-abcdefabcdef@taylorserver\r\nDTSTAMP:20261203T040000Z\r\nDUE;VALUE=DATE:20261205\r\nSUMMARY:Pagar boleto\r\nEND:VTODO\r\nEND:VCALENDAR\r\n",
+    );
+    let cal = Calendar::open(tmp.path()).expect("open");
+    assert_eq!(cal.info().name, "Hame");
+    let loaded = cal.load(None).expect("load");
+    assert!(loaded.warnings.is_empty() && loaded.conflicts.is_empty(), "{:?} {:?}", loaded.warnings, loaded.conflicts);
+    assert_eq!(loaded.items.len(), 2);
+    for item in &loaded.items {
+        match item {
+            Item::Event(e) => {
+                assert_eq!(e.title, "Dentista");
+                assert_eq!(e.reminders.iter().map(|r| r.minutes_before).collect::<Vec<_>>(), [15]);
+            }
+            Item::Task(t) => {
+                assert_eq!(t.title, "Pagar boleto");
+                assert!(matches!(t.due, Some(When::Date(d)) if d.to_string() == "2026-12-05"), "{:?}", t.due);
+            }
+        }
+    }
+}
+
+/// A `calendar.json` with only a name (no id) still names the calendar.
+#[test]
+fn a_calendar_json_with_only_a_name_is_read() {
+    let tmp = tempfile::tempdir().expect("tmp");
+    write(tmp.path(), "calendar.json", r#"{"name":"Hame"}"#);
+    assert_eq!(Calendar::open(tmp.path()).expect("open").info().name, "Hame");
+}
