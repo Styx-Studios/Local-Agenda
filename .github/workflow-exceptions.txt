@@ -59,7 +59,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +          ok=0
 +          for try in 1 2 3 4 5; do
 +            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
-+            echo "apt: tentativa $try falhou — repetindo em 20s (blip de mirror do runner)"
++            echo "apt: attempt $try failed - retrying in 20s (runner mirror blip)"
 +            sleep 20
 +          done
 +          [ "$ok" = 1 ]
@@ -71,8 +71,8 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +        run: RUN=qemu-aarch64 scripts/smoke-cli.sh target/aarch64-unknown-linux-musl/dist/localagenda-cli
 
 @@ release.yml | describes the CLI assets this release also ships
- # Tag vX.Y.Z -> builda Windows (MSI + portable) e Linux (AppImage, deb, rpm, tar.gz),
--# empacota o Arch a partir do tarball e publica tudo na GitHub Release da tag.
+ # Tag vX.Y.Z -> builds Windows (MSI + portable) and Linux (AppImage, deb, rpm, tar.gz),
+-# packages Arch from the tarball and publishes everything to the tag's GitHub Release.
 +# empacota o Arch a partir do tarball, builda a ferramenta de linha de comando (Windows, Linux x86_64
 +# e ARM64 estáticos) e publica tudo na GitHub Release da tag.
  #

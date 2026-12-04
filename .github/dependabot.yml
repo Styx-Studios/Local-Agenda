@@ -1,13 +1,13 @@
 version: 2
 updates:
-  # Updates de cargo ficam FORA do Dependabot: com as libs vendorizadas em libs/ (excluded do
-  # workspace raiz) ele falha a coleta de arquivos (`/libs/craft-libs/crates/a11y/Cargo.toml not
-  # found`). Regra da suíte: dependências mudam via `cargo update` manual, sempre com Cargo.lock +
-  # entrada no local-deps/DEPENDENCIES.md.
+  # Cargo updates stay OUT of Dependabot: with the libraries vendored in libs/ (excluded from the
+  # root workspace) it fails to collect the files (`/libs/craft-libs/crates/a11y/Cargo.toml not
+  # found`). Suite rule: dependencies change through a manual `cargo update`, always with Cargo.lock +
+  # an entry in local-deps/DEPENDENCIES.md.
 
   # Maintain GitHub Actions workflows
   - package-ecosystem: "github-actions"
-    # "/" cobre .github/workflows; a action composta do Android mora em .github/actions.
+    # "/" covers .github/workflows; the Android composite action lives in .github/actions.
     directories: ["/", "/.github/actions/*"]
     schedule:
       interval: "daily"
