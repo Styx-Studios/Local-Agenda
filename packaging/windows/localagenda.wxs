@@ -187,7 +187,7 @@
         <RegistryValue Root="HKLM" Key="Software\Local Agenda" Name="InstallFolder" Value="[INSTALLFOLDER]" Type="string" />
         <!-- Suite convention (craft-update's `install_dir`): `InstallDir` under the app's own key. -->
         <RegistryValue Root="HKLM" Key="Software\Local Agenda" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Anon5T4R\LocalApp" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Anon5T4R\LocalAgenda" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
       <!-- Desktop shortcut, the suite's standard: a plain shortcut (not advertised, so it works

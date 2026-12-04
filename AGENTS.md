@@ -1,103 +1,136 @@
 # AGENTS.md — Local Agenda
 
-App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
-(um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
-`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP), 2 (Android) e 3 (janela desktop) lançadas; a janela mostra agenda, dia, semana, mês, tarefas,
-lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-template`.
+Craft app of the Local suite: offline calendar, tasks and reminders, no account, synced by folder
+(one calendar = one folder of `.ics` files). Pure Rust + forked egui. Design and decisions:
+`docs/planos/local-agenda.md` in dev-notes; phases 1 to 5 released (core + CLI/MCP, Android, desktop window, desktop reminders and extras); the window shows
+agenda, day, week, month, tasks, trash and conflicts, with the BYOK AI chat. Status of each phase: `ROADMAP.md`. Born from `local-app-template`.
 
-## Regras
-- **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
-  linha no inventário do repo `Styx-Studios/local-deps` (regra completa em
-  `local-deps/WORKFLOW.md`). PR sem isso não mergea.
-- **Sem fontes git:** nenhuma dependência pode apontar para `git+` (o CI valida; vale para
-  `Cargo.lock` da raiz e o de `libs/craft-libs`). Tudo vem do crates.io (pinado pelo lock) ou de
+## How work reaches `main` (common to every Local app)
+
+This repository is one of the Local apps. The suite-wide rules live in the maintainer's private
+`dev-notes` repository (`AGENTS.md`, `MEMORY.md`, `docs/git-protocol.md`, `docs/planos/padrao-craft.md`).
+**If you are an agent and that repository is not on this machine, stop and ask the maintainer before
+changing anything:** the rules below are the summary, not the whole.
+
+- **Never in the main checkout.** Work in a worktree `<root>/worktree-claude/<repo>-<topic>` on a
+  branch `claude/<topic>`, created from an up-to-date `origin/main`; push the branch. The main
+  checkout stays clean on `main`. Nothing is committed directly to `main`.
+- **Commits:** in Portuguese, one intent per commit, no `Co-Authored-By`. Everything published in the
+  repository (README, ROADMAP, docs, code comments, this file) is in English.
+- **Local gate before every push:** `cargo xtask ci` (format, clippy with `-D warnings`, build, unit
+  and kittest tests, the app's own checks, `cargo deny`, the `local-libs` mirror check). Never
+  `cargo fmt --all`: it reformats the vendored code in `libs/`. Changed `packaging/`? The gate still
+  runs: tests read the `.wxs`, `.desktop` and metainfo files.
+- **Release only through `release.sh`** (`Styx-Studios-Crates/scripts/release.sh <app> <branch> <X.Y.Z>`
+  in `dev-notes`): it merges the green branch, bumps the version, waits for CI on `main` and pushes
+  the tag; GitHub Actions builds and publishes. Never create a tag or a release by hand. Changes that
+  do not alter the binary (docs, this file, README, workflows, `deny.toml`) need no release: open a
+  pull request from the `claude/<topic>` branch, wait for green CI and merge it; no version bump, no tag.
+- **Delivery standard** for code and UI:
+  - a clean-context review of each unit before the next one;
+  - a test that fails without the change for every bug, and a test for every new function;
+    `cargo test` never reads or writes the user's real settings, files or AI connections;
+  - UI: a visual pass in light and dark, at the window's minimum width and at about 1100 px, using
+    mouse **and** keyboard;
+  - accessibility: every new or touched control has a name, the right role and works from the
+    keyboard (visible focus, Tab order, Enter/Space, Esc), with an automatic kittest check on the
+    AccessKit tree;
+  - docs that the change made false (README, ROADMAP, this file) fixed in the same change.
+- **Dependencies:** every added, removed or updated dependency needs the committed `Cargo.lock` and a
+  line in the `Styx-Studios/local-deps` inventory. No git dependencies.
+- **Shared code** (`craft-update`, `craft-mcp`, `craft-ai-ui`, `craft-icons`, `craft-palette` under
+  `libs/craft-libs/crates/`, the fonts under `assets/craft-fonts/`, and `libs/local-ai/` where the app
+  has it): these are mirrors of `Styx-Studios/local-libs` and `Styx-Studios/local-ai`. Change them at
+  the source and sync; `scripts/check-mirror.sh` fails otherwise.
+- **Secrets:** never read, copy or print keys, keystores, passphrases or `.env` files.
+
+## Rules
+- **No git sources:** no dependency may point to `git+` (CI checks it; this applies to the root
+  `Cargo.lock` and to the one in `libs/craft-libs`). Everything comes from crates.io (pinned by the lock) or from
   `libs/` (vendored).
-- **egui/winit/craft-libs do fork vendored**, nunca do crates.io; nunca `lab-ui`.
-- **craft-update, craft-mcp e craft-ai-ui têm fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/{update,mcp,ai-ui}`
-  é espelho — mudança se faz na fonte e replica com `scripts/sync.ps1 -Mode push`.
-- **Never-crash:** nada de `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` fora de testes (o clippy
-  barra), `unsafe` proibido. Toda entrada (caminho, arquivo, argumento) é hostil até prova em
-  contrário.
-- **Commit:** mensagem em português, sem Co-Authored-By (o idioma é o do repo: os apps da suíte).
-- **Release:** `cargo xtask version set X.Y.Z` **antes** de toda tag (o binário é quem reporta a versão
-  ao updater) → tag `vX.Y.Z` → o Actions builda e publica. Mínimo local.
-- **Disco:** no workspace do João vale a política de `target/` do dev-notes (`MEMORY.md` §4 — limpa o que
-  está frio ou feito, mantém durante iteração ativa); fora dele, `cargo clean` ao terminar. Builds pesados são do CI.
+- **egui/winit/craft-libs from the vendored fork**, never from crates.io; never `lab-ui`.
+- **craft-update, craft-mcp and craft-ai-ui have a single source** (`Styx-Studios/local-libs`): the copy in `libs/craft-libs/crates/{update,mcp,ai-ui}`
+  is a mirror — changes are made at the source and replicated with `scripts/sync.ps1 -Mode push`.
+- **Never-crash:** no `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` outside tests (clippy
+  blocks them), `unsafe` forbidden outside `remind::tray` (Win32, with a `SAFETY` note on each block; the rest of the app has
+  `#![deny(unsafe_code)]`). Every input (path, file, argument) is hostile until proven
+  otherwise.
+- **Disk:** on the maintainer's workstation the `target/` policy of `dev-notes` (`MEMORY.md` §4) applies; elsewhere, `cargo clean` when done.
 
-## Estrutura
-- `apps/localagenda` — o app: `main.rs` (args, ícone, janela), `app.rs` (estado), `frame.rs` (o quadro: painéis,
-  `logic`), `shell.rs` (menus, About com update), `suite.rs` (lupa, IA, tema e engrenagem da barra; comandos da paleta Ctrl+K), `nav.rs` (barra de ferramentas e atalhos), `sidebar.rs`,
-  `status.rs` (aviso com Desfazer), `views/` (agenda, grade dia/semana, mês, tarefas, lixeira, conflitos),
-  `dialogs/` (editores, calendário, confirmações, `settings` = idioma, tema, vista e o agente em segundo plano; `background` = o interruptor "Run in the background", o mesmo em Settings e em Reminders, que chama `autostart::Switch` (`Record` nos testes: nunca toca o HKCU); `frame` garante caber na janela com botões sempre visíveis),
-  `draft/` (formulários puros), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (regras puras, com teste),
-  `store.rs` + `worker.rs` (a thread que lê e escreve as pastas; a UI só manda `Cmd` e desenha `Reply`),
-  `subscriptions.rs` (thread própria que atualiza as assinaturas vencidas; `fetch.rs` = a única rede de calendário,
-  ureq/rustls do craft-update, só https, teto de 8 MiB), `lock.rs` (cadeado e motivo de calendário somente leitura),
-  `prefs.rs` (JSON da lista de pastas, do idioma, do tema, da vista, do tamanho da janela, dos calendários que tocam e do
-  agente ligado, em `%APPDATA%\localagenda`), `remind/` (fase 4: `plan` = regras do planejador do Android,
-  `windows` = toasts agendados por WinRT + AUMID no HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` com trava
-  `agent.lock` e tique de 15 s, `restart` = o agente segue as atualizações (programa trocado no disco → relança o
-  novo e sai; `agent.version` ao lado da trava; a janela pede `agent.restart` a um agente mais velho e para o da 0.9, que
-  não escreve versão: `LocalApp::old_agent` grava o segundo plano desligado no disco até ele sair, sem mexer no valor da janela), `tray` = bandeja do Utils com o glifo `icons/tray/` de `styx/tray-icons`, `window` =
-  replanejar ao mudar e entregar numa thread; `unsafe` só no `tray`), `i18n.rs`, `i18n_guard.rs`,
-  `ai/` (IA BYOK: `mod` = estado, envio, rodadas de leitura e Aplicar; `turn` = prompt com as ferramentas do MCP, contexto da
-  faixa visível, leitura de `tool_calls`; `planner` = `Agenda` do `localagenda-ops` sobre as leituras da janela, que
-  grava `Change`s em vez de escrever; `panel` = painel do `craft-ai-ui` com a proposta, e o formulário de conexões;
-  `backend` = `local-ai`, trocado por respostas prontas nos testes), `worker::Cmd::Batch` (lote com o inverso para desfazer),
-  `pickers.rs`, `fonts.rs`, `suite_entry.rs` (entrada do app no catálogo), `ui_tests/` (kittest; com
-  `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` grava PNGs em `target/qa/`),
-  `build.rs` (ícone/VERSIONINFO, catálogos i18n, fontes)
-- `crates/core` (`localagenda-core`) — o núcleo, sem UI nem i18n, tipos simples (pronto para UniFFI): modelo,
-  vdir, `.ics` tolerante (`ics/`), conversão modelo↔árvore com escrita que só toca o que mudou (`convert/`),
-  conflitos, lixeira, origem, recorrência (`rrule`), índice local, importar/exportar `.ics`, somente leitura
-  (`read_only` no `calendar.json`, recusado no caminho de escrita) e assinatura por link (`subscribe`: o núcleo não
-  usa rede; aplica o texto baixado, um arquivo por UID, e guarda o estado em `.subscription.json`)
-- `crates/ffi` (`localagenda-ffi`) — ponte UniFFI do núcleo para o Android, workspace próprio (o UniFFI é MPL e só
-  entra no `.so`): callback `DirCallback` (a pasta do SAF), objeto `AgendaCalendar`, horários em texto (doc no `lib.rs`)
-- `android/` — app Android (Kotlin + Compose): `saf/SafDir` (pasta pelo `DocumentsContract`, escrita por temporário +
-  rename), `work/` (`RefreshWorker` de 15 min, que também atualiza as assinaturas por `Subscriptions` +
-  `SubscriptionNet`, só https), `alarm/` (agenda dos próximos lembretes no armazenamento protegido, receivers de boot/hora/fuso, serviço
-  que toca), tela "Saúde dos lembretes", `mirror/` (cópia opt-in, num sentido só, no calendário do sistema: conta
-  própria sem rede com autenticador e sync adapter, escrita como sync adapter; o diff puro mora em `logic/Mirror.kt`). Build local (SDK e emulador `agenda35` em `C:\Android`, ver `MEMORY.md` do dev-notes, máquina Windows): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
-  (`-PagendaAbis=x86_64` limita as ABIs no dia a dia). CI próprio: `android-ci.yml`; o APK assinado sai no job
-  `android` do `release.yml` (secrets `KEYSTORE_*`; sem eles a release sai sem APK). `versionName` = versão da tag.
-- `crates/ops` (`localagenda-ops`, camada 1) — as ferramentas (nome, descrição, esquema, `call`) e as operações em JSON
-  sobre o trait `Agenda`: a sessão da CLI grava na hora; o `ai::planner` da janela só registra para o usuário aplicar
-- `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` e `mcp` (stdio, `craft-mcp`);
-  as ferramentas e os subcomandos chamam as mesmas funções de `localagenda-ops`
-- Camadas registradas em `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` cobra registro e direção das deps
-- `libs/` — forks vendored: `craft-libs` (com `crates/update` e `crates/ai-ui` espelhados do `local-libs`), `local-ai`
-  (espelho do `Styx-Studios-Crates/local-ai`, cliente BYOK; mesmos bytes que os irmãos vendorizam),
+## Structure
+- `apps/localagenda` — the app: `main.rs` (args, icon, window), `app.rs` (state), `frame.rs` (the frame: panels,
+  `logic`), `shell.rs` (menus, About with update), `suite.rs` (search, AI, theme and gear in the bar; Ctrl+K palette commands), `nav.rs` (toolbar and shortcuts), `sidebar.rs`,
+  `status.rs` (notice with Undo), `views/` (agenda, day/week grid, month, tasks, trash, conflicts),
+  `dialogs/` (editors, calendar, confirmations, `settings` = language, theme, view and the background agent; `background` = the "Run in the background" switch, the same one in Settings and in Reminders, which calls `autostart::Switch` (`Record` in tests: never touches HKCU); `frame` makes sure it fits in the window with buttons always visible),
+  `draft/` (pure forms), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (pure rules, with tests),
+  `store.rs` + `worker.rs` (the thread that reads and writes the folders; the UI only sends `Cmd` and draws `Reply`),
+  `subscriptions.rs` (its own thread that refreshes expired subscriptions; `fetch.rs` = the only calendar network access,
+  ureq/rustls from craft-update, https only, 8 MiB cap), `lock.rs` (lock and reason for a read-only calendar),
+  `prefs.rs` (JSON with the folder list, language, theme, view, window size, the calendars that ring and
+  whether the agent is on, in `%APPDATA%\localagenda`), `remind/` (phase 4: `plan` = the Android planner's rules,
+  `windows` = scheduled toasts via WinRT + AUMID in HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` with lock
+  `agent.lock` and a 15 s tick, `restart` = the agent follows updates (program replaced on disk → relaunches the
+  new one and exits; `agent.version` next to the lock; the window asks an older agent for `agent.restart` and stops the 0.9 one, which
+  does not write a version: `LocalApp::old_agent` writes background-off to disk until it exits, without touching the window's value), `tray` = the Utils tray with the `icons/tray/` glyph from `styx/tray-icons`, `window` =
+  replan on change and deliver on a thread; `unsafe` only in `tray`), `i18n.rs`, `i18n_guard.rs`,
+  `ai/` (BYOK AI: `mod` = state, sending, read rounds and Apply; `turn` = prompt with the MCP tools, context of the
+  visible range, reading `tool_calls`; `planner` = `Agenda` from `localagenda-ops` over the window's reads, which
+  records `Change`s instead of writing; `panel` = the `craft-ai-ui` panel with the proposal, and the connections form;
+  `backend` = `local-ai`, replaced by canned replies in tests), `worker::Cmd::Batch` (batch with its inverse for undo),
+  `pickers.rs`, `fonts.rs`, `suite_entry.rs` (the app's entry in the catalogue), `ui_tests/` (kittest; with
+  `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` writes PNGs to `target/qa/`),
+  `build.rs` (icon/VERSIONINFO, i18n catalogues, fonts)
+- `crates/core` (`localagenda-core`) — the core, no UI or i18n, simple types (ready for UniFFI): model,
+  vdir, tolerant `.ics` (`ics/`), model↔tree conversion with writes that only touch what changed (`convert/`),
+  conflicts, trash, origin, recurrence (`rrule`), local index, `.ics` import/export, read-only
+  (`read_only` in `calendar.json`, refused on the write path) and subscription by link (`subscribe`: the core does not
+  use the network; it applies the downloaded text, one file per UID, and keeps the state in `.subscription.json`)
+- `crates/ffi` (`localagenda-ffi`) — UniFFI bridge from the core to Android, its own workspace (UniFFI is MPL and only
+  goes into the `.so`): callback `DirCallback` (the SAF folder), object `AgendaCalendar`, times as text (doc in `lib.rs`)
+- `android/` — Android app (Kotlin + Compose): `saf/SafDir` (folder through `DocumentsContract`, writes via temp file +
+  rename), `work/` (15-min `RefreshWorker`, which also refreshes subscriptions through `Subscriptions` +
+  `SubscriptionNet`, https only), `alarm/` (schedule of the next reminders in protected storage, boot/time/timezone receivers, service
+  that rings), "Reminder health" screen, `mirror/` (opt-in, one-way copy into the system calendar: its own
+  account with no network, with an authenticator and sync adapter, written as a sync adapter; the pure diff lives in `logic/Mirror.kt`). Local build (SDK and the `agenda35` emulator in `C:\Android`, see `MEMORY.md` in dev-notes, Windows machine): `cd android && ANDROID_HOME=C:/Android ./gradlew testDebugUnitTest assembleDebug`
+  (`-PagendaAbis=x86_64` limits the ABIs day to day). Own CI: `android-ci.yml`; the signed APK comes out of the
+  `android` job of `release.yml` (secrets `KEYSTORE_*`; without them the release goes out without an APK). `versionName` = tag version.
+- `crates/ops` (`localagenda-ops`, layer 1) — the tools (name, description, schema, `call`) and the JSON operations
+  over the `Agenda` trait: the CLI session writes immediately; the window's `ai::planner` only records them for the user to apply
+- `crates/cli` (`localagenda-cli`) — `list`/`add`/`import`/`export`/`conflicts` and `mcp` (stdio, `craft-mcp`);
+  the tools and the subcommands call the same functions from `localagenda-ops`
+- Layers registered in `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` enforces registration and dependency direction
+- `libs/` — vendored forks: `craft-libs` (with `crates/update` and `crates/ai-ui` mirrored from `local-libs`), `local-ai`
+  (mirror of `Styx-Studios-Crates/local-ai`, BYOK client; same bytes the sibling apps vendor),
   `egui` 6d518fc, `winit` a517b38, `winprint.rs`, `rustls-rustcrypto`
 - `assets/` — `app-icon/` (the calendar icon; the Android adaptive icon redraws it as vectors), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`
-- `i18n/locales/` — catálogos TSV `context⇥fonte EN⇥tradução`, embutidos pelo `build.rs`
+- `i18n/locales/` — TSV catalogues `context⇥EN source⇥translation`, embedded by `build.rs`
 - `packaging/` — Windows (WiX/MSI), Linux (AppImage/deb/rpm/tar), Arch (PKGBUILD)
-- `scripts/` — `nascer-app.ps1` (renomeação paramétrica do molde); `smoke-cli.sh` (fumaça do `localagenda-cli`,
-  com `RUN=qemu-aarch64` roda o binário ARM64; usada no CI e na release)
+- `scripts/` — `nascer-app.ps1` (parametric renaming of the template); `smoke-cli.sh` (smoke test of `localagenda-cli`,
+  with `RUN=qemu-aarch64` it runs the ARM64 binary; used in CI and in the release)
 - `xtask/` — `ci`, `fmt`, `assets`, `layers`, `version`, `ico`
-- `scripts/check-mirror.sh` — confere as crates e os assets (`craft-fonts`) espelhados do `local-libs` contra a fonte (CI e `xtask ci`)
+- `scripts/check-mirror.sh` — checks the crates and assets (`craft-fonts`) mirrored from `local-libs` against the source (CI and `xtask ci`)
 
 ## Build
 ```
 cargo build --locked          # debug
-cargo test --locked           # as fontes vendored entram sempre (.cargo/config.toml), igual ao CI
-cargo xtask ci                # o gate local: o mesmo que o CI (fmt, clippy, build, assets, layers,
-                              # testes, cargo-deny, espelhos do local-libs)
+cargo test --locked           # the vendored sources are always used (.cargo/config.toml), same as CI
+cargo xtask ci                # the local gate: the same as CI (fmt, clippy, build, assets, layers,
+                              # tests, cargo-deny, local-libs mirrors)
 packaging/windows/package.ps1 # MSI + portable (Windows)
 packaging/linux/package.sh    # AppImage/deb/rpm/tar (Linux)
 ```
 
 ## Assets
-- Nenhum asset de produto proprietário (Adobe e afins). Só trabalho próprio, domínio público/CC0,
-  CC-BY com atribuição, OFL ou permissivo (MIT/Apache).
-- Todo asset tem linha em `assets/ATTRIBUTION.md` no mesmo commit (`cargo xtask assets` valida;
-  `libs/` é árvore vendored e carrega a atribuição de origem).
-- Fontes fora do que o egui embute vivem no craft-fonts (vendored em `assets/craft-fonts`).
+- No proprietary product assets (Adobe and the like). Only own work, public domain/CC0,
+  CC-BY with attribution, OFL or permissive (MIT/Apache).
+- Every asset has a line in `assets/ATTRIBUTION.md` in the same commit (`cargo xtask assets` checks it;
+  `libs/` is a vendored tree and carries the attribution of its origin).
+- Fonts beyond what egui embeds live in craft-fonts (vendored in `assets/craft-fonts`).
 
-## Upstream e a pasta `C:\Dev\storytold`
+## Upstream and the `C:\Dev\storytold` folder
 
-Menções a `storytold/*` em código, comentários, docs e atribuições (NOTICE/ATTRIBUTION) são
-referência histórica e obrigação de licença. **Nada** é lido de `C:\Dev\storytold` em build, teste
-ou release: tudo vem do próprio repo (crates.io pinado pelo lock + `libs/`/`assets/craft-fonts`
-vendored). Essa pasta existe somente como referência local para a skill `sync-upstream`.
+Mentions of `storytold/*` in code, comments, docs and attributions (NOTICE/ATTRIBUTION) are
+historical reference and a license obligation. **Nothing** is read from `C:\Dev\storytold` in build, test
+or release: everything comes from the repository itself (crates.io pinned by the lock + `libs/`/`assets/craft-fonts`
+vendored). That folder exists only as a local reference for the `sync-upstream` skill.
