@@ -4,7 +4,7 @@ name: CI
 # Autossuficiente: não depende de workflows de outra organização.
 on:
   push:
-    branches: [main, master, "claude/**", "opencode/**"]
+    branches: [main, master, "claude/**"]
     # The Android app (android/) has its own CI, android-ci.yml.
     paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
   pull_request:
@@ -26,7 +26,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       # O antivírus em tempo real escaneia cada .rlib/.o que o rustc grava: no runner efêmero só custa tempo.
       - name: Defender sem varredura em tempo real (Windows)
@@ -55,12 +55,13 @@ jobs:
             sleep 20
           done
           [ "$ok" = 1 ]
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (2026-11-15)
         with:
+          toolchain: stable
           components: rustfmt, clippy
       # Só a main grava o cache; branches e PRs leem o da main (não enchem a cota de 10 GB com caches
       # de vida curta, que despejariam o cache bom).
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Formatação (só os membros do workspace — libs/ e assets/craft-fonts mantêm o estilo de origem)
@@ -89,42 +90,10 @@ jobs:
         if: runner.os == 'Windows'
         run: cargo test --locked -p localagenda-core -p localagenda-cli --no-fail-fast
 
-  # O binário do MCP que o Hermes roda (Debian ARM64 num proot, sem toolchain): estático, musl, ligado
-  # pelo rust-lld embutido no rustc (`.cargo/config.toml`), e executado de verdade no qemu-user.
-  cli-arm64:
-    name: CLI ARM64 estático (qemu-user)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-unknown-linux-musl
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: cli-aarch64
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: qemu-user
-        run: |
-          ok=0
-          for try in 1 2 3 4 5; do
-            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
-            echo "apt: tentativa $try falhou — repetindo em 20s (blip de mirror do runner)"
-            sleep 20
-          done
-          [ "$ok" = 1 ]
-      - name: Build ARM64 (musl)
-        run: |
-          cargo build --profile dist --locked -p localagenda-cli --target aarch64-unknown-linux-musl
-          file target/aarch64-unknown-linux-musl/dist/localagenda-cli | tee /dev/stderr | grep -Eq 'ARM aarch64.*statically linked'
-      - name: Fumaça no qemu-aarch64 (--help, list numa pasta de fixture, MCP)
-        run: RUN=qemu-aarch64 scripts/smoke-cli.sh target/aarch64-unknown-linux-musl/dist/localagenda-cli
-
   arch:
     name: Arch Linux (makepkg)
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     container:
       image: archlinux:base-devel
     steps:
@@ -144,30 +113,10 @@ jobs:
           sudo -u builder makepkg --printsrcinfo > /dev/null
           echo "PKGBUILD parseia e gera .SRCINFO"
 
-  deny:
-    name: cargo-deny (licenças, bans, fontes, advisories)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check bans licenses sources advisories
-
-  mirror:
-    name: Espelhos do local-libs
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Crates espelhadas iguais a uma versão da fonte (erro se editadas, aviso se antigas)
-        run: bash scripts/check-mirror.sh
-
   git-sources:
     name: Sem dependências git remotas
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -191,3 +140,60 @@ jobs:
               print("Dependências git encontradas (proibido):", *sorted(bad), sep="\n")
               sys.exit(1)
           PY
+
+  deny:
+    name: cargo-deny (licenças, bans, fontes, advisories)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check bans licenses sources advisories
+
+  mirror:
+    name: Espelhos do local-libs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Crates espelhadas iguais a uma versão da fonte (erro se editadas, aviso se antigas)
+        run: bash scripts/check-mirror.sh
+
+  # O binário do MCP que o Hermes roda (Debian ARM64 num proot, sem toolchain): estático, musl, ligado
+  # pelo rust-lld embutido no rustc (`.cargo/config.toml`), e executado de verdade no qemu-user.
+  cli-arm64:
+    name: CLI ARM64 estático (qemu-user)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master (2026-11-15)
+        with:
+          toolchain: stable
+          targets: aarch64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: cli-aarch64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: qemu-user
+        run: |
+          ok=0
+          for try in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
+            echo "apt: tentativa $try falhou — repetindo em 20s (blip de mirror do runner)"
+            sleep 20
+          done
+          [ "$ok" = 1 ]
+      - name: Build ARM64 (musl)
+        run: |
+          cargo build --profile dist --locked -p localagenda-cli --target aarch64-unknown-linux-musl
+          file target/aarch64-unknown-linux-musl/dist/localagenda-cli | tee /dev/stderr | grep -Eq 'ARM aarch64.*statically linked'
+      - name: Fumaça no qemu-aarch64 (--help, list numa pasta de fixture, MCP)
+        run: RUN=qemu-aarch64 scripts/smoke-cli.sh target/aarch64-unknown-linux-musl/dist/localagenda-cli
