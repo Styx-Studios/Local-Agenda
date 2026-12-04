@@ -2,8 +2,8 @@
 
 App craft da suíte Local: agenda, tarefas e lembretes offline, sem conta, sincronizados por pasta
 (um calendário = uma pasta de `.ics`). Rust puro + egui forkado. Desenho e decisões:
-`docs/planos/local-agenda.md` no dev-notes; fases 1 (núcleo + CLI/MCP), 2 (Android) e 3 (janela desktop) lançadas; a janela mostra agenda, dia, semana, mês, tarefas,
-lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-template`.
+`docs/planos/local-agenda.md` no dev-notes; fases 1 a 5 lançadas (núcleo + CLI/MCP, Android, janela desktop, lembretes no desktop e extras); a janela mostra
+agenda, dia, semana, mês, tarefas, lixeira e conflitos, com o chat de IA BYOK. Estado de cada fase: `ROADMAP.md`. Nascido de `local-app-template`.
 
 ## Regras
 - **Dependências:** toda dep que entra/sai/atualiza exige `Cargo.lock` commitado +
@@ -16,7 +16,8 @@ lixeira e conflitos, com o chat de IA BYOK (fase 5). Nascido de `local-app-templ
 - **craft-update, craft-mcp e craft-ai-ui têm fonte única** (`Anon5T4R/local-libs`): a cópia em `libs/craft-libs/crates/{update,mcp,ai-ui}`
   é espelho — mudança se faz na fonte e replica com `scripts/sync.ps1 -Mode push`.
 - **Never-crash:** nada de `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` fora de testes (o clippy
-  barra), `unsafe` proibido. Toda entrada (caminho, arquivo, argumento) é hostil até prova em
+  barra), `unsafe` proibido fora do `remind::tray` (Win32, com nota `SAFETY` em cada bloco; o resto do app tem
+  `#![deny(unsafe_code)]`). Toda entrada (caminho, arquivo, argumento) é hostil até prova em
   contrário.
 - **Commit:** mensagem em português, sem Co-Authored-By (o idioma é o do repo: os apps da suíte).
 - **Release:** `cargo xtask version set X.Y.Z` **antes** de toda tag (o binário é quem reporta a versão
