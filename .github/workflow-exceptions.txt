@@ -8,6 +8,8 @@ subst com.localapp.app => com.localagenda.app
 subst localapp => localagenda
 subst LOCALAPP => LOCALAGENDA
 subst Local App => Local Agenda
+extra .github/workflows/android-ci.yml | the Android app (android/) has its own CI
+extra .github/actions/android-native/action.yml | builds the Rust core for Android, shared by the Android workflows
 
 @@ ci.yml | the Android app has its own CI (android-ci.yml)
      branches: [main, master, "claude/**"]
