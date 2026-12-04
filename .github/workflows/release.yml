@@ -240,11 +240,11 @@ jobs:
           persist-credentials: false
       # Rust + cargo-ndk: Gradle builds the core (crates/ffi) for each ABI before the APK.
       - uses: ./.github/actions/android-native
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: versionName bate com a tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -283,7 +283,7 @@ jobs:
           certs=$("$signer" verify --print-certs out/*.apk)
           echo "$certs" | grep "certificate DN"
           if echo "$certs" | grep -q "CN=Android Debug"; then echo "::error::APK assinado com a chave de debug"; exit 1; fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: steps.ks.outputs.ok == 'true'
         with:
           name: android
