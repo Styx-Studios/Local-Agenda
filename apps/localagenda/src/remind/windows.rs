@@ -22,9 +22,14 @@ use super::toast;
 
 /// The toasts' AppUserModelID: the app id, as the MSI and the Linux `.desktop` name it.
 pub const AUMID: &str = crate::APP_ID;
-/// The planned reminders. Tests go to another group, so a sync never removes one.
-const GROUP_PLAN: &str = "plan";
+/// A test reminder goes to its own group, so a sync never removes one.
 const GROUP_TEST: &str = "test";
+
+/// The group of the planned reminders: `plan`, or one of its own for a run with
+/// `LOCALAGENDA_CONFIG_DIR` set (see [`toast::plan_group`]).
+fn group_plan() -> String {
+    toast::plan_group(std::env::var_os("LOCALAGENDA_CONFIG_DIR").as_deref())
+}
 /// Windows refuses a scheduled toast whose time has passed; one this close is left out.
 const MIN_LEAD: Duration = Duration::seconds(5);
 
@@ -98,13 +103,14 @@ fn scheduled(ready: &Ready, group: &str) -> Result<ScheduledToastNotification, S
 /// moved, renamed or deleted) and adds the missing ones. Toasts already in place are left alone.
 pub fn sync(wanted: &[Ready], now: DateTime<Utc>) -> Result<Synced, String> {
     let notifier = notifier()?;
+    let group = group_plan();
     let list = notifier.GetScheduledToastNotifications().map_err(|e| e.to_string())?;
     let wanted_tags: HashSet<&str> = wanted.iter().map(|r| r.tag.as_str()).collect();
     let mut have: HashSet<String> = HashSet::new();
     let mut out = Synced::default();
     for i in 0..list.Size().map_err(|e| e.to_string())? {
         let Ok(n) = list.GetAt(i) else { continue };
-        if n.Group().map(|g| g.to_string()).unwrap_or_default() != GROUP_PLAN {
+        if n.Group().map(|g| g.to_string()).unwrap_or_default() != group {
             continue;
         }
         let tag = n.Tag().map(|t| t.to_string()).unwrap_or_default();
@@ -120,7 +126,7 @@ pub fn sync(wanted: &[Ready], now: DateTime<Utc>) -> Result<Synced, String> {
         if have.contains(&r.tag) || r.at <= now + MIN_LEAD {
             continue;
         }
-        notifier.AddToSchedule(&scheduled(r, GROUP_PLAN)?).map_err(|e| e.to_string())?;
+        notifier.AddToSchedule(&scheduled(r, &group)?).map_err(|e| e.to_string())?;
         have.insert(r.tag.clone());
         out.added += 1;
     }
