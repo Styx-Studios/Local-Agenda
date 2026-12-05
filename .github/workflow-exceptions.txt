@@ -1,0 +1,265 @@
+# Differences from the local-app-template workflows (ci.yml, release.yml) that this app keeps on purpose.
+# Checked by check-workflows.py (dev-notes, Styx-Studios-Crates/scripts): any other difference is an error.
+# Change a workflow -> run `check-workflows.py --write <app>` and give every new block its reason.
+# "subst" lines rename the template's placeholders; each "@@ file | reason" block is one diff hunk
+# ("-" template, "+" this app, " " context).
+
+subst com.localapp.app => com.localagenda.app
+subst localapp => localagenda
+subst LOCALAPP => LOCALAGENDA
+subst Local App => Local Agenda
+extra .github/workflows/android-ci.yml | the Android app (android/) has its own CI
+extra .github/actions/android-native/action.yml | builds the Rust core for Android, shared by the Android workflows
+
+@@ ci.yml | the Android app has its own CI (android-ci.yml)
+     branches: [main, master, "claude/**"]
++    # The Android app (android/) has its own CI, android-ci.yml.
++    paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
+   pull_request:
++    paths-ignore: ["android/**", ".github/workflows/android-*.yml", ".github/actions/android-native/**"]
+   workflow_dispatch:
+
+@@ ci.yml | Check runs in 4-10 min
+     runs-on: ${{ matrix.os }}
+-    timeout-minutes: 60
++    timeout-minutes: 30
+     steps:
+
+@@ ci.yml | core and CLI open no window, so their tests run on Windows too
+         run: cargo test --locked --no-run
++      # O núcleo e o CLI não abrem janela: os testes deles rodam de verdade no Windows também.
++      - name: Testes do núcleo e do CLI (Windows)
++        if: runner.os == 'Windows'
++        run: cargo test --locked -p localagenda-core -p localagenda-cli --no-fail-fast
+ 
+
+@@ ci.yml | static ARM64 CLI (MCP server for Hermes) built and smoke-tested under qemu
+         run: bash scripts/check-mirror.sh
++
++  # O binário do MCP que o Hermes roda (Debian ARM64 num proot, sem toolchain): estático, musl, ligado
++  # pelo rust-lld embutido no rustc (`.cargo/config.toml`), e executado de verdade no qemu-user.
++  cli-arm64:
++    name: CLI ARM64 estático (qemu-user)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@<ref>
++        with:
++          persist-credentials: false
++      - uses: dtolnay/rust-toolchain@<ref>
++        with:
++          toolchain: stable
++          targets: aarch64-unknown-linux-musl
++      - uses: Swatinem/rust-cache@<ref>
++        with:
++          key: cli-aarch64
++          save-if: ${{ github.ref == 'refs/heads/main' }}
++      - name: qemu-user
++        run: |
++          ok=0
++          for try in 1 2 3 4 5; do
++            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
++            echo "apt: attempt $try failed - retrying in 20s (runner mirror blip)"
++            sleep 20
++          done
++          [ "$ok" = 1 ]
++      - name: Build ARM64 (musl)
++        run: |
++          cargo build --profile dist --locked -p localagenda-cli --target aarch64-unknown-linux-musl
++          file target/aarch64-unknown-linux-musl/dist/localagenda-cli | tee /dev/stderr | grep -Eq 'ARM aarch64.*statically linked'
++      - name: Fumaça no qemu-aarch64 (--help, list numa pasta de fixture, MCP)
++        run: RUN=qemu-aarch64 scripts/smoke-cli.sh target/aarch64-unknown-linux-musl/dist/localagenda-cli
+
+@@ release.yml | describes the CLI assets this release also ships
+ # Tag vX.Y.Z -> builds Windows (MSI + portable) and Linux (AppImage, deb, rpm, tar.gz),
+-# packages Arch from the tarball and publishes everything to the tag's GitHub Release.
++# empacota o Arch a partir do tarball, builda a ferramenta de linha de comando (Windows, Linux x86_64
++# e ARM64 estáticos) e publica tudo na GitHub Release da tag.
+ #
+
+@@ release.yml | CLI (Windows, static Linux x86_64/ARM64, smoke-tested) and signed Android APK ship with the desktop release
+ 
++  # A ferramenta de linha de comando (localagenda-cli, com o servidor MCP) sai junto da release do
++  # app: Windows x64, Linux x86_64 e Linux ARM64, os dois do Linux ESTÁTICOS (musl). As dependências
++  # da crate são Rust puro, então o rustc basta: o musl vem embutido no target e o `rust-lld` liga
++  # (`.cargo/config.toml`). Sem compilador cruzado, sem Docker, sem zig: o mesmo `cargo build` em
++  # qualquer runner. O que a ARM64 de verdade faz só se vê rodando: o job `cli-smoke` a executa no qemu.
++  cli-windows:
++    runs-on: windows-latest
++    timeout-minutes: 45
++    steps:
++      - uses: actions/checkout@<ref>
++        with:
++          persist-credentials: false
++      - uses: dtolnay/rust-toolchain@<ref>
++        with:
++          toolchain: stable
++      - uses: Swatinem/rust-cache@<ref>
++        with:
++          key: cli
++      - name: Build e asset
++        shell: bash
++        run: |
++          set -euo pipefail
++          version=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
++          cargo build --profile dist --locked -p localagenda-cli
++          mkdir -p cli
++          cp target/dist/localagenda-cli.exe "cli/localagenda-cli-$version-windows-x64.exe"
++      - uses: actions/upload-artifact@<ref>
++        with:
++          name: cli-windows
++          path: cli/*
++          if-no-files-found: error
++
++  cli-linux:
++    name: cli-linux (${{ matrix.arch }})
++    runs-on: ubuntu-22.04
++    timeout-minutes: 45
++    strategy:
++      fail-fast: false
++      matrix:
++        include:
++          - { arch: x86_64, target: x86_64-unknown-linux-musl }
++          - { arch: aarch64, target: aarch64-unknown-linux-musl }
++    steps:
++      - uses: actions/checkout@<ref>
++        with:
++          persist-credentials: false
++      - uses: dtolnay/rust-toolchain@<ref>
++        with:
++          toolchain: stable
++          targets: ${{ matrix.target }}
++      - uses: Swatinem/rust-cache@<ref>
++        with:
++          key: cli-${{ matrix.target }}
++      - name: Build estático e tarball
++        run: |
++          set -euo pipefail
++          version=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
++          cargo build --profile dist --locked -p localagenda-cli --target "${{ matrix.target }}"
++          bin="target/${{ matrix.target }}/dist/localagenda-cli"
++          # Estático de verdade: nada de interpretador nem libc dinâmica (o Debian do proot do Hermes não precisa de nada).
++          file "$bin" | tee /dev/stderr | grep -Eq 'statically linked|static-pie'
++          name="localagenda-cli-$version-linux-${{ matrix.arch }}"
++          mkdir -p "stage/$name" cli
++          cp "$bin" LICENSE-MIT LICENSE-APACHE "stage/$name/"
++          tar -C stage -czf "cli/$name.tar.gz" "$name"
++          # O binário solto vai ao job de fumaça (o tarball é o asset publicado).
++          mkdir -p smoke && cp "$bin" smoke/localagenda-cli
++      - uses: actions/upload-artifact@<ref>
++        with:
++          name: cli-linux-${{ matrix.arch }}
++          path: cli/*
++          if-no-files-found: error
++      - uses: actions/upload-artifact@<ref>
++        with:
++          name: smoke-${{ matrix.arch }}
++          path: smoke/localagenda-cli
++          if-no-files-found: error
++
++  # Roda os binários do Linux de verdade antes de publicar: o x86_64 direto, o ARM64 no qemu-user
++  # (o mesmo teste, `scripts/smoke-cli.sh`: --version, --help, `list` numa pasta de fixture com TZ do
++  # ambiente e um aperto de mão MCP por stdio).
++  cli-smoke:
++    needs: cli-linux
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@<ref>
++        with:
++          persist-credentials: false
++      - uses: actions/download-artifact@<ref>
++        with:
++          pattern: smoke-*
++          path: smoke
++      - name: qemu-user
++        run: |
++          ok=0
++          for try in 1 2 3 4 5; do
++            sudo apt-get -o Acquire::Retries=5 update && sudo apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
++            echo "apt: tentativa $try falhou — repetindo em 20s"
++            sleep 20
++          done
++          [ "$ok" = 1 ]
++      - name: x86_64 (musl) direto
++        run: |
++          chmod +x smoke/smoke-x86_64/localagenda-cli
++          scripts/smoke-cli.sh smoke/smoke-x86_64/localagenda-cli
++      - name: ARM64 (musl) no qemu-aarch64
++        run: |
++          chmod +x smoke/smoke-aarch64/localagenda-cli
++          RUN=qemu-aarch64 scripts/smoke-cli.sh smoke/smoke-aarch64/localagenda-cli
++
++  android:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    defaults:
++      run:
++        working-directory: android
++    steps:
++      - uses: actions/checkout@<ref>
++        with:
++          persist-credentials: false
++      # Rust + cargo-ndk: Gradle builds the core (crates/ffi) for each ABI before the APK.
++      - uses: ./.github/actions/android-native
++      - uses: actions/setup-java@<ref>
++        with:
++          distribution: temurin
++          java-version: 17
++      - uses: gradle/actions/setup-gradle@<ref>
++      - name: versionName bate com a tag
++        if: startsWith(github.ref, 'refs/tags/v')
++        run: |
++          set -euo pipefail
++          want="${GITHUB_REF_NAME#v}"
++          got=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
++          [ "$got" = "$want" ] || { echo "::error::versionName ($got) diferente da tag ($want)"; exit 1; }
++      # Transitional policy: without the KEYSTORE_* secrets the release goes out without the APK.
++      - name: Keystore de assinatura
++        id: ks
++        env:
++          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
++          KEYSTORE_PROPERTIES_B64: ${{ secrets.KEYSTORE_PROPERTIES_B64 }}
++        run: |
++          set -euo pipefail
++          if [ -z "${KEYSTORE_B64:-}" ] || [ -z "${KEYSTORE_PROPERTIES_B64:-}" ]; then
++            echo "::warning::KEYSTORE_B64/KEYSTORE_PROPERTIES_B64 ausentes — release SEM APK"
++            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
++          fi
++          printf '%s' "$KEYSTORE_B64" | base64 -d > release.jks
++          printf '%s' "$KEYSTORE_PROPERTIES_B64" | base64 -d | grep -v '^storeFile=' > keystore.properties
++          echo "storeFile=release.jks" >> keystore.properties
++          echo "ok=true" >> "$GITHUB_OUTPUT"
++      - name: APK de release (assinado)
++        if: steps.ks.outputs.ok == 'true'
++        run: |
++          set -euo pipefail
++          chmod +x gradlew
++          ./gradlew assembleRelease --console=plain
++          rm -f release.jks keystore.properties
++          ver="${GITHUB_REF_NAME#v}"; ver="${ver//\//-}"
++          mkdir -p out
++          cp app/build/outputs/apk/release/app-release.apk "out/localagenda-android-${ver}.apk"
++          # The APK must carry our certificate, never the debug one.
++          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
++          certs=$("$signer" verify --print-certs out/*.apk)
++          echo "$certs" | grep "certificate DN"
++          if echo "$certs" | grep -q "CN=Android Debug"; then echo "::error::APK assinado com a chave de debug"; exit 1; fi
++      - uses: actions/upload-artifact@<ref>
++        if: steps.ks.outputs.ok == 'true'
++        with:
++          name: android
++          path: android/out/*.apk
++          if-no-files-found: error
++
+   publish:
+-    needs: [windows, linux, arch]
++    needs: [windows, linux, arch, cli-windows, cli-linux, cli-smoke, android]
+     runs-on: ubuntu-24.04
+
+@@ release.yml | publishes the CLI and the Android APK too
+           tag="${GITHUB_REF_NAME}"
+-          files=(dist/windows/* dist/linux/* dist/arch/* dist/SHA256SUMS.txt)
++          files=(dist/windows/* dist/linux/* dist/arch/* dist/cli-windows/* dist/cli-linux-x86_64/* dist/cli-linux-aarch64/* dist/SHA256SUMS.txt)
++          [ -d dist/android ] && files+=(dist/android/*)
+           if gh release view "$tag" > /dev/null 2>&1; then
