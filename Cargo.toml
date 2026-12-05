@@ -34,6 +34,9 @@ craft-atomic = { path = "libs/craft-libs/crates/atomic/" }
 # MCP stdio server skeleton; source of truth in local-libs, vendored here.
 craft-mcp = { path = "libs/craft-libs/crates/mcp/" }
 craft-window = { path = "libs/craft-libs/crates/window/", features = ["egui"] }
+# `graphics`: the window's backends (DirectX 12 alone on Windows; a faulting Vulkan or GL driver
+# otherwise takes the process down before the window appears).
+craft-platform = { path = "libs/craft-libs/crates/platform/", features = ["eframe"] }
 # The suite's AI surface (connections form, chat panel). Source: local-libs, mirrored here.
 craft-ai-ui = { path = "libs/craft-libs/crates/ai-ui/" }
 # BYOK AI shared by the suite: the user's own key, one OpenAI-compatible client for every provider.
