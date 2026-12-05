@@ -4,14 +4,13 @@
 //! command-line tool (`localagenda-cli`) live in `crates/`.
 //!
 //! Usage: `localagenda [--agent] [--version] [--help]`. `--agent` runs the reminders agent (no
-//! window; the tray icon on Windows), see [`remind::agent`].
+//! window; an icon in the tray), see [`remind::agent`].
 //!
 //! On Windows, release builds are GUI-subsystem programs: launching the app opens no console
 //! window. Their `--help` / `--version` output then has no console to go to; use a debug build or
 //! a terminal that captures the child's output.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
-// `unsafe` only in the Windows tray module (`remind::tray`), which calls the Win32 API with a
-// SAFETY note on each block.
+// No `unsafe` in the app: the tray's Win32 calls live in `craft-tray`.
 #![deny(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 

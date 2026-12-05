@@ -4,8 +4,9 @@
 //!
 //! - re-plans when a calendar folder or the preferences changed (a sync client wrote a file, the
 //!   window saved an event, a calendar was switched to ring), and at least every half hour;
-//! - Windows: hands the plan to the system's schedule of toasts; the tray icon opens the window;
-//! - Linux: shows the reminders that fall due, and their snoozes.
+//! - Windows: hands the plan to the system's schedule of toasts;
+//! - Linux: shows the reminders that fall due, and their snoozes;
+//! - both: keeps an icon in the tray (where the desktop has one) that opens the window.
 //!
 //! Switching "Run in the background" off in the window makes the agent quit on its next tick. An
 //! update that replaces the program makes it start the new one and quit ([`super::restart`]).
@@ -67,7 +68,6 @@ pub fn run() -> i32 {
     };
 
     let (tx, rx) = channel::<TrayCmd>();
-    #[cfg(windows)]
     let tray = super::tray::spawn(
         super::tray::Labels {
             tooltip: tl!("Local Agenda reminders").to_string(),
@@ -103,7 +103,6 @@ pub fn run() -> i32 {
             let _ = lock.unlock();
             match super::autostart::start_agent_from(&program) {
                 Ok(()) => {
-                    #[cfg(windows)]
                     drop(tray);
                     return 0;
                 }

@@ -17,7 +17,6 @@ pub mod restart;
 pub mod text;
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod toast;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub mod tray;
 pub mod window;
 #[cfg(windows)]

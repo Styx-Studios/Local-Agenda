@@ -49,11 +49,10 @@ changing anything:** the rules below are the summary, not the whole.
   `Cargo.lock` and to the one in `libs/craft-libs`). Everything comes from crates.io (pinned by the lock) or from
   `libs/` (vendored).
 - **egui/winit/craft-libs from the vendored fork**, never from crates.io; never `lab-ui`.
-- **craft-update, craft-mcp and craft-ai-ui have a single source** (`Styx-Studios/local-libs`): the copy in `libs/craft-libs/crates/{update,mcp,ai-ui}`
+- **craft-update, craft-mcp, craft-ai-ui and craft-tray have a single source** (`Styx-Studios/local-libs`): the copy in `libs/craft-libs/crates/{update,mcp,ai-ui,tray}`
   is a mirror — changes are made at the source and replicated with `scripts/sync.ps1 -Mode push`.
 - **Never-crash:** no `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` outside tests (clippy
-  blocks them), `unsafe` forbidden outside `remind::tray` (Win32, with a `SAFETY` note on each block; the rest of the app has
-  `#![deny(unsafe_code)]`). Every input (path, file, argument) is hostile until proven
+  blocks them), `unsafe` forbidden in the app (`#![deny(unsafe_code)]`; the tray's Win32 calls live in `craft-tray`). Every input (path, file, argument) is hostile until proven
   otherwise.
 - **Disk:** on the maintainer's workstation the `target/` policy of `dev-notes` (`MEMORY.md` §4) applies; elsewhere, `cargo clean` when done.
 
@@ -71,8 +70,8 @@ changing anything:** the rules below are the summary, not the whole.
   `windows` = scheduled toasts via WinRT + AUMID in HKCU, `linux` = notify-rust/zbus, `agent` = `--agent` with lock
   `agent.lock` and a 15 s tick, `restart` = the agent follows updates (program replaced on disk → relaunches the
   new one and exits; `agent.version` next to the lock; the window asks an older agent for `agent.restart` and stops the 0.9 one, which
-  does not write a version: `LocalApp::old_agent` writes background-off to disk until it exits, without touching the window's value), `tray` = the Utils tray with the `icons/tray/` glyph from `styx/tray-icons`, `window` =
-  replan on change and deliver on a thread; `unsafe` only in `tray`), `i18n.rs`, `i18n_guard.rs`,
+  does not write a version: `LocalApp::old_agent` writes background-off to disk until it exits, without touching the window's value), `tray` = the agent's icon through `craft-tray` (the Windows notification area; on Linux a pure-Rust StatusNotifierItem, absent where the desktop has no tray host) with the `icons/tray/` glyph from `styx/tray-icons`, `autostart` = the agent's `craft-tray` entry (the user's `Run` key on Windows, `~/.config/autostart` on Linux), `window` =
+  replan on change and deliver on a thread), `i18n.rs`, `i18n_guard.rs`,
   `ai/` (BYOK AI: `mod` = state, sending, read rounds and Apply; `turn` = prompt with the MCP tools, context of the
   visible range, reading `tool_calls`; `planner` = `Agenda` from `localagenda-ops` over the window's reads, which
   records `Change`s instead of writing; `panel` = the `craft-ai-ui` panel with the proposal, and the connections form;

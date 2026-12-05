@@ -17,6 +17,7 @@ craft-ai-ui = { workspace = true }
 craft-desktop-theme = { workspace = true }
 craft-icons = { workspace = true }
 craft-palette = { workspace = true }
+craft-tray = { workspace = true }
 egui_extras = { workspace = true }
 craft-i18n = { workspace = true }
 craft-update = { workspace = true }
@@ -39,11 +40,10 @@ rfd = { workspace = true }
 # so no second copy and no other TLS stack; the provider is craft-update's pure-Rust one).
 ureq = { version = "3.4", default-features = false, features = ["rustls-no-provider", "gzip", "platform-verifier"] }
 
-# Reminders on Windows (phase 4): scheduled toasts through WinRT and the agent's tray icon. `windows`
-# 0.62 is the version wgpu already pulls (one instance in the graph); tray-icon 0.24 is the one Local
-# Keys and Local Utils use; winreg 0.55 already comes with craft-update (autostart, the toast identity).
+# Reminders on Windows (phase 4): scheduled toasts through WinRT. `windows` 0.62 is the version wgpu
+# already pulls (one instance in the graph); winreg 0.55 already comes with craft-update (the toast
+# identity). The tray icon and the autostart entry are craft-tray's.
 [target.'cfg(windows)'.dependencies]
-tray-icon = "0.24"
 winreg = "0.55"
 windows = { version = "0.62", features = [
     "Data_Xml_Dom",
@@ -51,9 +51,6 @@ windows = { version = "0.62", features = [
     "Foundation_Collections",
     "UI_Notifications",
     "Win32_Foundation",
-    "Win32_System_Threading",
-    "Win32_UI_HiDpi",
-    "Win32_UI_WindowsAndMessaging",
 ] }
 
 # Reminders on Linux: desktop notifications over D-Bus, on zbus (already in the graph through rfd's

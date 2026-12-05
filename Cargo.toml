@@ -23,6 +23,8 @@ repository = "https://github.com/Styx-Studios/Local-Agenda"
 craft-icons = { path = "libs/craft-libs/crates/icons/", features = ["egui"] }
 # The suite's command palette (Ctrl+K and the search icon). Source: local-libs.
 craft-palette = { path = "libs/craft-libs/crates/palette/" }
+# The tray icon and the start-with-the-system entry (source: local-libs).
+craft-tray = { path = "libs/craft-libs/crates/tray/" }
 craft-i18n = { path = "libs/craft-libs/crates/i18n/" }
 # Linux: the desktop's light/dark choice reaches `ctx.system_theme()` (winit reports none there);
 # source of truth in local-libs, vendored here and replicated by its sync.ps1.

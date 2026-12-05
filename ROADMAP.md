@@ -41,10 +41,12 @@ which calendars ring as an alarm, lists the next reminders and sends a test in o
 
 - Windows: the next seven days of reminders become scheduled notifications, so Windows shows them
   with Local Agenda closed. Snooze and Dismiss are the system's own buttons; a ringing calendar uses
-  the alarm style (looping sound, stays on screen). The agent sits in the tray (a glyph drawn for each
-  tray size, dark or light with the taskbar) and re-plans when a sync app changes a calendar.
+  the alarm style (looping sound, stays on screen). The agent re-plans when a sync app changes a calendar.
 - Linux: the agent shows each reminder as a desktop notification (Snooze, Dismiss; critical and with
   the alarm sound for a ringing calendar) and starts from an XDG autostart entry.
+- Both: the agent sits in the tray (a glyph drawn for each tray size, dark or light with the bar); a
+  click opens the window and the menu stops the reminders. On Linux the icon is a StatusNotifierItem:
+  KDE Plasma shows it, GNOME needs the AppIndicator extension, and without a tray the agent runs the same.
 - Updates (since 0.10.0): the agent follows the installed program. When an update (the MSI, a package
   manager, the AppImage updater) replaces it, the agent starts the new one and quits within half a minute;
   the window, when it opens, also replaces an older agent, including one from 0.9 or earlier.

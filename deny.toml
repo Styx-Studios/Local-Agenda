@@ -10,7 +10,7 @@
 all-features = true
 # <<< common
 # The platforms we build for: a crate pulled only for another one (the GTK side of tray-icon, which
-# this app uses on Windows only) is not judged.
+# craft-tray uses on Windows only) is not judged.
 targets = [
     "x86_64-pc-windows-msvc",
     "aarch64-pc-windows-msvc",
@@ -51,7 +51,7 @@ allow = ["OFL-1.1", "Ubuntu-font-1.0"]
 
 # The CA list rustls-platform-verifier ships on Linux is CDLA-Permissive-2.0 data (permissive).
 # MPL-2.0 is copyleft at the file level only; option-ext comes in unmodified (dirs, through
-# tray-icon) and nothing of the app derives from it. An exception for this crate only.
+# tray-icon, which craft-tray uses on Windows) and nothing of the app derives from it. An exception for this crate only.
 [[licenses.exceptions]]
 crate = "option-ext"
 allow = ["MPL-2.0"]
@@ -65,6 +65,12 @@ allow = ["CDLA-Permissive-2.0"]
 [[licenses.exceptions]]
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
+
+# ksni (the Linux tray icon, through craft-tray) is released into the public domain (Unlicense):
+# permissive, with nothing to attribute. An exception for this crate only.
+[[licenses.exceptions]]
+crate = "ksni"
+allow = ["Unlicense"]
 
 
 # >>> common (template)
@@ -104,7 +110,7 @@ ignore = [
     { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained; Linux D-Bus stack (portal/accessibility)" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained; Linux D-Bus stack (portal/accessibility)" },
 # <<< common
-    # Only on the GTK side of tray-icon, which this app never builds (tray-icon is Windows-only here);
+    # Only on the GTK side of tray-icon, which this app never builds (craft-tray uses tray-icon on Windows only);
     # a compile-time proc macro anyway. Unmaintained, no vulnerability.
     { id = "RUSTSEC-2024-0370", reason = "proc-macro-error: GTK side of tray-icon, not built; compile-time only" },
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (craft-update); troca por jiff/std no backlog" },
