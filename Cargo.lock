@@ -3128,7 +3128,7 @@ dependencies = [
 
 [[package]]
 name = "localagenda"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "chrono",
  "craft-ai-ui",
@@ -3161,7 +3161,7 @@ dependencies = [
 
 [[package]]
 name = "localagenda-cli"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "chrono",
  "craft-mcp",
@@ -3173,7 +3173,7 @@ dependencies = [
 
 [[package]]
 name = "localagenda-core"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -3186,7 +3186,7 @@ dependencies = [
 
 [[package]]
 name = "localagenda-ops"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "chrono",
  "localagenda-core",
@@ -6874,7 +6874,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "serde_json",
 ]
