@@ -49,6 +49,14 @@ files you own, works with no network, and lets you sync with whatever you alread
 - **Agents are marked.** An item created or changed by an agent carries `X-LOCALAGENDA-ORIGEM`, so
   you can see what the assistant did.
 
+### Keyboard only and screen readers
+
+`Tab` and `Shift+Tab` walk every control of each view and dialog, and `Space` or `Enter` activates the focused
+one; a test walks them on every change, so a control that Tab cannot reach fails the build. Controls announce a
+name and a role to screen readers through AccessKit (UI Automation on Windows, AT-SPI on Linux). We have not yet
+run the app end to end with NVDA, Narrator or Orca: if something reads wrong or cannot be reached, please open an
+issue.
+
 ## The command-line tool and the MCP server
 
 `localagenda-cli` has `list`, `add`, `import`, `export` and `conflicts`, and `mcp`, which speaks the

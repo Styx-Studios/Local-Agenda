@@ -193,3 +193,115 @@ fn settings_fits_the_smallest_window() {
     // The four bar buttons still fit next to the menus at the smallest width.
     assert_eq!(bar_buttons(&h).len(), 4);
 }
+
+/// Every screen and dialog, as a way to put the app in that state.
+#[allow(clippy::type_complexity)]
+fn reach_setups(dir: &std::path::Path) -> Vec<(String, Box<dyn Fn(&mut LocalApp)>)> {
+    use crate::app::Page;
+    use crate::dialogs::{CalForm, SubForm};
+    use crate::draft::{EventForm, TaskForm};
+    use crate::range::View;
+    use localagenda_core::{Event, Task, When, Zone};
+
+    let mut list: Vec<(String, Box<dyn Fn(&mut LocalApp)>)> = Vec::new();
+    for view in View::ALL {
+        list.push((format!("view {}", view.id()), Box::new(move |app| app.set_view(view))));
+    }
+    list.push(("tasks".into(), Box::new(|app| app.page = Page::Tasks)));
+    list.push(("trash".into(), Box::new(|app| app.page = Page::Trash)));
+    list.push(("conflicts".into(), Box::new(|app| app.page = Page::Conflicts)));
+    list.push(("command palette".into(), Box::new(|app| app.palette.open())));
+    list.push(("about".into(), Box::new(|app| app.about_open = true)));
+    list.push((
+        "AI chat".into(),
+        Box::new(|app| {
+            app.ai = crate::ai::Ai::new(std::sync::Arc::new(crate::ai::backend::Canned::new(&[])));
+            app.ai.open = true;
+        }),
+    ));
+    list.push((
+        "AI chat with a connection".into(),
+        Box::new(|app| {
+            app.ai = crate::ai::Ai::new(std::sync::Arc::new(crate::ai::backend::Canned::new(&[])));
+            app.ai.use_connection(Some(local_ai::Connection {
+                id: "localagenda".into(),
+                provider: "custom".into(),
+                label: "Test AI".into(),
+                base_url: "http://127.0.0.1:9/v1".into(),
+                model: "canned".into(),
+            }));
+            app.ai.open = true;
+        }),
+    ));
+    let day = super::today().and_hms_opt(9, 0, 0).unwrap_or_default();
+    list.push(("new event".into(), Box::new(move |app| app.dialog = Dialog::Event(Box::new(EventForm::new(0, day, false))))));
+    list.push(("new all-day event".into(), Box::new(move |app| app.dialog = Dialog::Event(Box::new(EventForm::new(0, day, true))))));
+    list.push((
+        "edit event".into(),
+        Box::new(|app| {
+            let at = When::parse_input("2026-12-02T09:00", Zone::UTC).unwrap();
+            let mut event = Event::new("e", "Standup", at);
+            event.notes = Some("Notes".into());
+            event.location = Some("Room 2".into());
+            event.reminders = vec![localagenda_core::Reminder { minutes_before: 10 }];
+            app.dialog = Dialog::Event(Box::new(EventForm::from_event(0, &event, Zone::UTC)));
+        }),
+    ));
+    list.push(("new task".into(), Box::new(|app| app.dialog = Dialog::Task(Box::new(TaskForm::new(0, None))))));
+    list.push((
+        "edit task".into(),
+        Box::new(|app| app.dialog = Dialog::Task(Box::new(TaskForm::from_task(0, &Task::new("t", "Buy milk"), Zone::UTC)))),
+    ));
+    list.push(("new calendar".into(), Box::new(|app| app.dialog = Dialog::Calendar(CalForm::new_calendar()))));
+    let folder = dir.to_path_buf();
+    list.push((
+        "edit calendar".into(),
+        Box::new({
+            let folder = folder.clone();
+            move |app| app.dialog = Dialog::Calendar(CalForm::edit(folder.clone(), "Work".into(), egui::Color32::RED, Some(true)))
+        }),
+    ));
+    list.push(("subscribe".into(), Box::new(|app| app.dialog = Dialog::Subscribe(SubForm::new()))));
+    list.push((
+        "remove a calendar".into(),
+        Box::new({
+            let folder = folder.clone();
+            move |app| app.dialog = Dialog::Remove(folder.clone())
+        }),
+    ));
+    list.push((
+        "empty the trash".into(),
+        Box::new(move |app| app.dialog = Dialog::EmptyTrash(folder.clone())),
+    ));
+    list.push(("reminders".into(), Box::new(|app| app.dialog = Dialog::Reminders)));
+    list.push(("settings".into(), Box::new(|app| app.dialog = Dialog::Settings)));
+    list
+}
+
+#[test]
+fn tab_reaches_every_control() {
+    let dir = fixture("reach");
+    let mut problems = Vec::new();
+    let setups = reach_setups(&dir);
+    // The palette is a composite: Tab takes focus to its list and the arrow keys move inside it.
+    let options = |name: &str| {
+        if name == "command palette" { craft_a11y::Options::default().without_composite_items() } else { craft_a11y::Options::default() }
+    };
+    for (name, setup) in &setups {
+        for (variant, calendars) in [("with a calendar", vec![dir.as_path()]), ("empty", Vec::new())] {
+            // Dialogs and the welcome page are checked on the populated app only once.
+            if variant == "empty" && !matches!(name.as_str(), "view agenda" | "tasks" | "new event") {
+                continue;
+            }
+            let mut app = app_with("reach", &calendars);
+            setup(&mut app);
+            let mut h = harness(app, 1100.0, 700.0);
+            crate::fonts::install(&h.ctx);
+            h.run_steps(4);
+            for finding in craft_a11y::not_reached_by_tab(&mut h, &options(name)) {
+                problems.push(format!("{name} ({variant}): {finding}"));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "Tab does not reach: {problems:#?}");
+}
