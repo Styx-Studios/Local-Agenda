@@ -269,10 +269,7 @@ fn reach_setups(dir: &std::path::Path) -> Vec<(String, Box<dyn Fn(&mut LocalApp)
             move |app| app.dialog = Dialog::Remove(folder.clone())
         }),
     ));
-    list.push((
-        "empty the trash".into(),
-        Box::new(move |app| app.dialog = Dialog::EmptyTrash(folder.clone())),
-    ));
+    list.push(("empty the trash".into(), Box::new(move |app| app.dialog = Dialog::EmptyTrash(folder.clone()))));
     list.push(("reminders".into(), Box::new(|app| app.dialog = Dialog::Reminders)));
     list.push(("settings".into(), Box::new(|app| app.dialog = Dialog::Settings)));
     list
