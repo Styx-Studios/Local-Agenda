@@ -100,7 +100,7 @@ changing anything:** the rules below are the summary, not the whole.
 - Layers registered in `xtask/src/layers.rs` (`TABLE`); `cargo xtask layers` enforces registration and dependency direction
 - `libs/` — vendored forks: `craft-libs` (with `crates/update` and `crates/ai-ui` mirrored from `local-libs`), `local-ai`
   (mirror of `Styx-Studios-Crates/local-ai`, BYOK client; same bytes the sibling apps vendor),
-  `egui` 6d518fc, `winit` a517b38, `winprint.rs`, `rustls-rustcrypto`
+  `egui` 079906a, `winit` 3fd7ae6, `winprint.rs`, `rustls-rustcrypto`
 - `assets/` — `app-icon/` (the calendar icon; the Android adaptive icon redraws it as vectors), `craft-fonts/` vendored (build input `CRAFT_FONTS_DIR`),
   `ATTRIBUTION.md`
 - `i18n/locales/` — TSV catalogues `context⇥EN source⇥translation`, embedded by `build.rs`
