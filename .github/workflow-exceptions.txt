@@ -78,7 +78,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +# e ARM64 estáticos) e publica tudo na GitHub Release da tag.
  #
 
-@@ release.yml | TODO
+@@ release.yml | CLI (Windows, static Linux x86_64/ARM64, smoke-tested) and signed Android APK ship with the desktop release
  
 +  # A ferramenta de linha de comando (localagenda-cli, com o servidor MCP) sai junto da release do
 +  # app: Windows x64, Linux x86_64 e Linux ARM64, os dois do Linux ESTÁTICOS (musl). As dependências
