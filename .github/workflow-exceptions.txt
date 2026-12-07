@@ -26,14 +26,6 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +    timeout-minutes: 30
      steps:
 
-@@ ci.yml | core and CLI open no window, so their tests run on Windows too
-         run: cargo test --locked --no-run
-+      # O núcleo e o CLI não abrem janela: os testes deles rodam de verdade no Windows também.
-+      - name: Testes do núcleo e do CLI (Windows)
-+        if: runner.os == 'Windows'
-+        run: cargo test --locked -p localagenda-core -p localagenda-cli --no-fail-fast
- 
-
 @@ ci.yml | static ARM64 CLI (MCP server for Hermes) built and smoke-tested under qemu
          run: bash scripts/check-mirror.sh
 +
