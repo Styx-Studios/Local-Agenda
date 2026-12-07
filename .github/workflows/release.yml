@@ -185,6 +185,7 @@ jobs:
   # (`.cargo/config.toml`). Sem compilador cruzado, sem Docker, sem zig: o mesmo `cargo build` em
   # qualquer runner. O que a ARM64 de verdade faz só se vê rodando: o job `cli-smoke` a executa no qemu.
   cli-windows:
+    needs: guard
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -212,6 +213,7 @@ jobs:
           if-no-files-found: error
 
   cli-linux:
+    needs: guard
     name: cli-linux (${{ matrix.arch }})
     runs-on: ubuntu-22.04
     timeout-minutes: 45
@@ -291,6 +293,7 @@ jobs:
           RUN=qemu-aarch64 scripts/smoke-cli.sh smoke/smoke-aarch64/localagenda-cli
 
   android:
+    needs: guard
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:

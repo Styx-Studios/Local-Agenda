@@ -1,7 +1,8 @@
 # Differences from the local-app-template workflows (ci.yml, release.yml) that this app keeps on purpose.
 # Checked by check-workflows.py (dev-notes, Styx-Studios-Crates/scripts): any other difference is an error.
 # Change a workflow -> run `check-workflows.py --write <app>` and give every new block its reason.
-# "subst" lines rename the template's placeholders; each "@@ file | reason" block is one diff hunk
+# "subst" lines rename the template's placeholders; "extra path | reason" lists the workflows and composite
+# actions the template does not have; each "@@ file | reason" block is one diff hunk
 # ("-" template, "+" this app, " " context).
 
 subst com.localapp.app => com.localagenda.app
@@ -77,7 +78,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +# e ARM64 estáticos) e publica tudo na GitHub Release da tag.
  #
 
-@@ release.yml | CLI (Windows, static Linux x86_64/ARM64, smoke-tested) and signed Android APK ship with the desktop release
+@@ release.yml | TODO
  
 +  # A ferramenta de linha de comando (localagenda-cli, com o servidor MCP) sai junto da release do
 +  # app: Windows x64, Linux x86_64 e Linux ARM64, os dois do Linux ESTÁTICOS (musl). As dependências
@@ -85,6 +86,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +  # (`.cargo/config.toml`). Sem compilador cruzado, sem Docker, sem zig: o mesmo `cargo build` em
 +  # qualquer runner. O que a ARM64 de verdade faz só se vê rodando: o job `cli-smoke` a executa no qemu.
 +  cli-windows:
++    needs: guard
 +    runs-on: windows-latest
 +    timeout-minutes: 45
 +    steps:
@@ -112,6 +114,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +          if-no-files-found: error
 +
 +  cli-linux:
++    needs: guard
 +    name: cli-linux (${{ matrix.arch }})
 +    runs-on: ubuntu-22.04
 +    timeout-minutes: 45
@@ -191,6 +194,7 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +          RUN=qemu-aarch64 scripts/smoke-cli.sh smoke/smoke-aarch64/localagenda-cli
 +
 +  android:
++    needs: guard
 +    runs-on: ubuntu-24.04
 +    timeout-minutes: 60
 +    defaults:
