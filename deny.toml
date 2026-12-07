@@ -49,16 +49,11 @@ crate = "epaint_default_fonts"
 allow = ["OFL-1.1", "Ubuntu-font-1.0"]
 # <<< common
 
-# The CA list rustls-platform-verifier ships on Linux is CDLA-Permissive-2.0 data (permissive).
 # MPL-2.0 is copyleft at the file level only; option-ext comes in unmodified (dirs, through
 # tray-icon, which craft-tray uses on Windows) and nothing of the app derives from it. An exception for this crate only.
 [[licenses.exceptions]]
 crate = "option-ext"
 allow = ["MPL-2.0"]
-
-[[licenses.exceptions]]
-crate = "webpki-root-certs"
-allow = ["CDLA-Permissive-2.0"]
 
 # The same CA list as data (CDLA-Permissive-2.0), through ureq: the root bundle of the BYOK client
 # (local-ai) and of craft-update.
