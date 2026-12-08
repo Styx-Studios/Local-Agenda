@@ -22,6 +22,24 @@ that proposes changes you apply or discard. See the [roadmap](ROADMAP.md).
 The Android APK is attached to each release (`localagenda-android-<version>.apk`); install it from
 the file. Android asks you to allow installs from your browser or file manager the first time.
 
+### Updating on Android
+
+Every release carries one APK, `localagenda-android-X.Y.Z.apk`, signed with the same key and with a
+higher version code than the one before, so it installs over the copy you have and keeps your
+settings. Your calendars are folders of your own and are never touched by an update. Two ways to
+get it:
+
+- **In the app:** Settings → Updates. Off until you turn it on; then the app asks GitHub at most once a day,
+  shows the new version and downloads and installs it only when you tap Update.
+- **[Obtainium](https://github.com/ImranR98/Obtainium):** add the app with the source URL
+  `https://github.com/Styx-Studios/Local-Agenda`. No filter is needed: the APK is the only one in the
+  release, and the tag `vX.Y.Z` is the app's version.
+
+Pick one of the two for each app. Both install the same file, but Android lets only the app that
+installed the current version update it without asking; if the in-app updater and Obtainium take
+turns, each one has to ask for confirmation every time, and Obtainium's background updates can stay
+pending until you open it and confirm.
+
 Why another calendar: Outlook and Google Calendar need an account and a cloud; the calendars on
 Linux and Android depend on a provider or a CalDAV server. Local Agenda keeps your data in plain
 files you own, works with no network, and lets you sync with whatever you already use.
