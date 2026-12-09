@@ -50,12 +50,14 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +      - name: qemu-user
 +        run: |
 +          ok=0
-+          for try in 1 2 3 4 5; do
++          for try in 1 2 3; do
 +            sudo timeout --kill-after=10 60 apt-get -o Acquire::Retries=5 update && sudo timeout --kill-after=10 180 apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
-+            echo "apt: attempt $try failed - retrying in 20s (runner mirror blip)"
++            echo "apt: attempt $try failed - the next one skips the regional mirror of the runner"
++            # apt-mirrors.txt lists the regional mirror first and archive.ubuntu.com next; a missing file changes nothing
++            sudo sed -i '/ec2\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt || true
 +            # a killed install can leave packages half configured; a failure here shows in the next attempt
-+            sudo dpkg --configure -a || true
-+            sleep 20
++            sudo timeout --kill-after=10 60 dpkg --configure -a || true
++            sleep 10
 +          done
 +          [ "$ok" = 1 ]
 +      - name: Build ARM64 (musl)
@@ -172,10 +174,14 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 +      - name: qemu-user
 +        run: |
 +          ok=0
-+          for try in 1 2 3 4 5; do
++          for try in 1 2 3; do
 +            sudo timeout --kill-after=10 60 apt-get -o Acquire::Retries=5 update && sudo timeout --kill-after=10 180 apt-get -o Acquire::Retries=5 install -y qemu-user && ok=1 && break
-+            echo "apt: tentativa $try falhou — repetindo em 20s"
-+            sleep 20
++            echo "apt: attempt $try failed - the next one skips the regional mirror of the runner"
++            # apt-mirrors.txt lists the regional mirror first and archive.ubuntu.com next; a missing file changes nothing
++            sudo sed -i '/ec2\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt || true
++            # a killed install can leave packages half configured; a failure here shows in the next attempt
++            sudo timeout --kill-after=10 60 dpkg --configure -a || true
++            sleep 10
 +          done
 +          [ "$ok" = 1 ]
 +      - name: x86_64 (musl) direto
