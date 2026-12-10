@@ -9,6 +9,8 @@ import android.os.Build
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.localagenda.app.R
+import com.localagenda.app.logic.InstallRefusal
+import com.localagenda.app.logic.InstallStatus
 import java.io.File
 import java.io.IOException
 
@@ -69,11 +71,14 @@ object UpdateInstaller {
     }
 }
 
-/** The result of an install session: a confirmation request opens the system screen, a failure is a toast. Not exported. */
+/**
+ * The result of an install session: a confirmation request opens the system screen, a failure is a toast with the
+ * reason in plain words. Not exported.
+ */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
                 try {
@@ -85,9 +90,22 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateInstaller.clearDownloads(context)
             else -> {
                 UpdateInstaller.clearDownloads(context)
-                toast(context, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.takeIf { it.isNotBlank() } ?: context.getString(R.string.update_error_install))
+                toast(context, refusalText(context, InstallStatus.refusal(status), intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)))
             }
         }
+    }
+
+    /** A plain-language reason for the refusal; the system's own text only for reasons we do not know. */
+    private fun refusalText(context: Context, refusal: InstallRefusal, systemMessage: String?): String = when (refusal) {
+        InstallRefusal.BLOCKED -> context.getString(R.string.update_refused_blocked)
+        InstallRefusal.CONFLICT -> context.getString(R.string.update_refused_conflict)
+        InstallRefusal.INCOMPATIBLE -> context.getString(R.string.update_refused_incompatible)
+        InstallRefusal.INVALID -> context.getString(R.string.update_refused_invalid)
+        InstallRefusal.STORAGE -> context.getString(R.string.update_refused_storage)
+        InstallRefusal.TIMEOUT -> context.getString(R.string.update_refused_timeout)
+        InstallRefusal.OTHER ->
+            if (systemMessage.isNullOrBlank()) context.getString(R.string.update_error_install)
+            else context.getString(R.string.update_refused_other, systemMessage)
     }
 
     private fun toast(context: Context, text: String) {

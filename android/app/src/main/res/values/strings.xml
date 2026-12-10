@@ -264,6 +264,13 @@
     <string name="update_error_storage">Not enough space to download the update.</string>
     <string name="update_error_install">The system could not install the update.</string>
     <string name="update_failed_notice">Update failed: %1$s</string>
+    <string name="update_refused_blocked">This device blocked the installation (a device policy or a security app). Check those settings, or ask whoever manages the device.</string>
+    <string name="update_refused_conflict">This update does not match the installed app: it was installed from another source or with another signature, or the installed version is newer. Uninstall Local Agenda and install the newest version from the releases page on GitHub. Uninstalling removes the list of added calendars and the settings; your events stay in their folders.</string>
+    <string name="update_refused_incompatible">This device is not compatible with the update.</string>
+    <string name="update_refused_invalid">The downloaded file is not a valid package. Try again.</string>
+    <string name="update_refused_storage">There is not enough space on the device to install the update. Free up some space and try again.</string>
+    <string name="update_refused_timeout">The installation took too long. Try again.</string>
+    <string name="update_refused_other">The system could not install the update (%1$s).</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="widget_title">Next</string>
     <string name="widget_description">Today and tomorrow, from the calendar you are viewing</string>

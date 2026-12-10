@@ -269,6 +269,13 @@
     <string name="update_error_storage">No hay espacio suficiente para descargar la actualización.</string>
     <string name="update_error_install">El sistema no pudo instalar la actualización.</string>
     <string name="update_failed_notice">La actualización falló: %1$s</string>
+    <string name="update_refused_blocked">El dispositivo bloqueó la instalación (una política del dispositivo o una app de seguridad). Revisa esos ajustes o consulta a quien administra el dispositivo.</string>
+    <string name="update_refused_conflict">Esta actualización no coincide con la app instalada: se instaló desde otra fuente o con otra firma, o la versión instalada es más nueva. Desinstala Local Agenda e instala la versión más nueva desde la página de releases en GitHub. Al desinstalar se pierden la lista de calendarios añadidos y la configuración; los eventos se quedan en sus carpetas.</string>
+    <string name="update_refused_incompatible">Este dispositivo no es compatible con la actualización.</string>
+    <string name="update_refused_invalid">El archivo descargado no es un paquete válido. Inténtalo de nuevo.</string>
+    <string name="update_refused_storage">No hay espacio suficiente en el dispositivo para instalar la actualización. Libera espacio e inténtalo de nuevo.</string>
+    <string name="update_refused_timeout">La instalación tardó demasiado. Inténtalo de nuevo.</string>
+    <string name="update_refused_other">El sistema no pudo instalar la actualización (%1$s).</string>
     <string name="tomorrow">Mañana</string>
     <string name="widget_title">Próximos</string>
     <string name="widget_description">Hoy y mañana, del calendario que estás viendo</string>
