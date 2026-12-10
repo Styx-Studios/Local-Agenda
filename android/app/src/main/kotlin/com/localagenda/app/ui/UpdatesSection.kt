@@ -64,6 +64,7 @@ private fun statusText(s: UpdateState): String = when (s) {
     is UpdateState.Downloading -> stringResource(R.string.updates_downloading)
     UpdateState.Installing -> stringResource(R.string.updates_installing)
     is UpdateState.NeedsPermission -> stringResource(R.string.updates_needs_permission)
+    is UpdateState.Refused -> stringResource(R.string.update_failed_notice, s.text)
     is UpdateState.Failed -> stringResource(
         when (s.reason) {
             UpdateFailure.NETWORK -> R.string.update_error_network

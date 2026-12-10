@@ -15,6 +15,7 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,8 @@ sealed interface UpdateState {
     data object Installing : UpdateState
     data class NeedsPermission(val offer: UpdateOffer) : UpdateState
     data class Failed(val reason: UpdateFailure) : UpdateState
+    /** The system installer refused the update; [text] says why in plain words (a toast is two lines at most). */
+    data class Refused(val text: String) : UpdateState
 }
 
 /**
@@ -43,6 +46,10 @@ class UpdateController(private val context: Context, private val prefs: SharedPr
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    init {
+        scope.launch { refusals.collect { _state.value = UpdateState.Refused(it) } }
+    }
 
     fun setEnabled(on: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, on).apply()
@@ -132,6 +139,13 @@ class UpdateController(private val context: Context, private val prefs: SharedPr
         private const val KEY_LAST = "updates_last_check"
         private const val KEY_PENDING = "updates_pending_version"
         private const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** Refusals reported by [UpdateInstallReceiver] while the app runs, for the status line in Settings. */
+        private val refusals = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+        fun reportRefused(text: String) {
+            refusals.tryEmit(text)
+        }
 
         /** The install failed or was cancelled: no "updated" notice on the next start. */
         fun clearPending(context: Context) {

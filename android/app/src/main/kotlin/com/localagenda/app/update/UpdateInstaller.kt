@@ -105,7 +105,9 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             else -> {
                 UpdateInstaller.clearDownloads(context)
                 UpdateController.clearPending(context)
-                toast(context, refusalText(context, InstallStatus.refusal(status), intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)))
+                val text = refusalText(context, InstallStatus.refusal(status), intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+                UpdateController.reportRefused(text)
+                toast(context, text)
             }
         }
     }
