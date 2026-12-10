@@ -18,6 +18,11 @@ import java.io.IOException
  * Hands the downloaded APK to the system installer. Android only accepts it when it is the same package signed
  * with the same certificate as the installed app; when it needs the user's confirmation, [UpdateInstallReceiver]
  * opens the system screen.
+ *
+ * With [install]'s `skipConfirmation` (Android 12+) the session asks to install without the confirmation screen.
+ * Android grants that only when this app installed the version that is running now, so the first update made from
+ * here still asks; from the second on the system installs it and kills the process, and the app says on its next
+ * start what was installed (see [UpdateController]).
  */
 object UpdateInstaller {
     fun updatesDir(context: Context): File = File(context.cacheDir, "updates")
@@ -29,11 +34,14 @@ object UpdateInstaller {
     /** Is "install unknown apps" allowed for this app? Without it the system refuses the session. */
     fun canInstall(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
 
-    fun install(context: Context, apk: File) {
+    fun install(context: Context, apk: File, skipConfirmation: Boolean) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
             setSize(apk.length())
+            if (skipConfirmation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
         }
         var sessionId = -1
         try {
@@ -73,7 +81,8 @@ object UpdateInstaller {
 
 /**
  * The result of an install session: a confirmation request opens the system screen, a failure is a toast with the
- * reason in plain words. Not exported.
+ * reason in plain words. A failure or a cancel also forgets the pending version, so no "updated" notice follows.
+ * Not exported.
  */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -84,12 +93,18 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 try {
                     context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (_: RuntimeException) {
+                    UpdateController.clearPending(context)
                     toast(context, context.getString(R.string.update_error_install))
                 }
             }
-            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateInstaller.clearDownloads(context)
+            PackageInstaller.STATUS_SUCCESS -> UpdateInstaller.clearDownloads(context)
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                UpdateInstaller.clearDownloads(context)
+                UpdateController.clearPending(context)
+            }
             else -> {
                 UpdateInstaller.clearDownloads(context)
+                UpdateController.clearPending(context)
                 toast(context, refusalText(context, InstallStatus.refusal(status), intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)))
             }
         }

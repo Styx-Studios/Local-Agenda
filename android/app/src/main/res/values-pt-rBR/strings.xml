@@ -243,7 +243,7 @@
     <!-- Atualizador no app -->
     <string name="updates_title">Atualizações</string>
     <string name="updates_switch">Procurar atualizações</string>
-    <string name="updates_switch_hint">Desligado por padrão. Ligado, o app consulta o GitHub (Styx-Studios/Local-Agenda) pela última versão, no máximo uma vez por dia. Nada mais sai do celular.</string>
+    <string name="updates_switch_hint">Desligado por padrão. Ligado, o app consulta o GitHub (Styx-Studios/Local-Agenda) pela última versão, no máximo uma vez por dia. Nada mais sai do celular. No Android 12 ou mais novo, a partir da segunda atualização feita por aqui, o Android instala sem perguntar, e o app avisa o que instalou.</string>
     <string name="updates_idle">Ainda não verificado.</string>
     <string name="updates_checking">Verificando…</string>
     <string name="updates_up_to_date">Você está na versão mais recente.</string>
@@ -267,6 +267,7 @@
     <string name="update_refused_storage">Falta espaço no aparelho para instalar a atualização. Libere espaço e tente de novo.</string>
     <string name="update_refused_timeout">A instalação demorou demais. Tente de novo.</string>
     <string name="update_refused_other">O sistema não conseguiu instalar a atualização (%1$s).</string>
+    <string name="update_done_notice">Atualizado para o Local Agenda %1$s.</string>
     <string name="tomorrow">Amanhã</string>
     <string name="widget_title">Próximos</string>
     <string name="widget_description">Hoje e amanhã, do calendário que você está vendo</string>

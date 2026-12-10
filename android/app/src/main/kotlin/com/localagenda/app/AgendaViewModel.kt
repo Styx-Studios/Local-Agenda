@@ -95,6 +95,11 @@ class AgendaViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = Channel<Msg>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    init {
+        // An update installed by the in-app updater restarts the app: say once what is running now.
+        updater.takeInstalledVersion()?.let { _messages.trySend(Msg(R.string.update_done_notice, listOf(it))) }
+    }
+
     val zoneId: ZoneId get() = zone
     val firstDayOfWeek: DayOfWeek get() = weekStart
 

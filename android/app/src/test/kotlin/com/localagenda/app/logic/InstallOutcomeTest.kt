@@ -31,4 +31,20 @@ class InstallOutcomeTest {
         assertEquals(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, InstallStatus.FAILURE_INCOMPATIBLE)
         assertEquals(PackageInstaller.STATUS_FAILURE_TIMEOUT, InstallStatus.FAILURE_TIMEOUT)
     }
+
+    @Test fun pendingEqualToInstalledIsAnnounced() {
+        assertEquals(PendingUpdate.Installed("0.12.0"), pendingUpdateOnOpen("0.12.0", "0.12.0"))
+        assertEquals(PendingUpdate.Installed("0.12.0"), pendingUpdateOnOpen("v0.12.0", "0.12.0"))
+    }
+
+    @Test fun pendingNewerThanInstalledKeepsWaiting() {
+        assertEquals(PendingUpdate.Waiting, pendingUpdateOnOpen("0.12.0", "0.11.3"))
+    }
+
+    @Test fun nothingOrALeftoverIsForgotten() {
+        assertEquals(PendingUpdate.None, pendingUpdateOnOpen(null, "0.12.0"))
+        assertEquals(PendingUpdate.None, pendingUpdateOnOpen("0.11.0", "0.12.0"))
+        assertEquals(PendingUpdate.None, pendingUpdateOnOpen("banana", "0.12.0"))
+        assertEquals(PendingUpdate.None, pendingUpdateOnOpen("banana", "banana"))
+    }
 }

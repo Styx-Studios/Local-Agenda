@@ -31,3 +31,23 @@ object InstallStatus {
         else -> InstallRefusal.OTHER
     }
 }
+
+/** What an update handed to the system installer means when the app opens again. */
+sealed interface PendingUpdate {
+    /** The pending version is the one running: tell the user, then forget it. */
+    data class Installed(val version: String) : PendingUpdate
+
+    /** Still newer than the running version: the system may still be installing it or waiting for the user. */
+    data object Waiting : PendingUpdate
+
+    /** Nothing pending, or a leftover that no longer means anything (older or unreadable): forget it. */
+    data object None : PendingUpdate
+}
+
+/** Decide on opening, from the [pending] version saved before the install and the [installed] `versionName`. */
+fun pendingUpdateOnOpen(pending: String?, installed: String): PendingUpdate = when {
+    pending == null -> PendingUpdate.None
+    parseVersion(pending) != null && parseVersion(pending) == parseVersion(installed) -> PendingUpdate.Installed(installed)
+    isNewerVersion(pending, installed) -> PendingUpdate.Waiting
+    else -> PendingUpdate.None
+}

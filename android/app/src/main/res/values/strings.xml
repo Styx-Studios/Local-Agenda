@@ -247,7 +247,7 @@
     <!-- In-app updater -->
     <string name="updates_title">Updates</string>
     <string name="updates_switch">Check for updates</string>
-    <string name="updates_switch_hint">Off by default. When on, the app asks GitHub (Styx-Studios/Local-Agenda) for the latest release, at most once a day. Nothing else leaves the phone.</string>
+    <string name="updates_switch_hint">Off by default. When on, the app asks GitHub (Styx-Studios/Local-Agenda) for the latest release, at most once a day. Nothing else leaves the phone. On Android 12 and newer, from the second update made here on, Android installs it without asking, and the app tells you what it installed.</string>
     <string name="updates_idle">Not checked yet.</string>
     <string name="updates_checking">Checking…</string>
     <string name="updates_up_to_date">You have the latest version.</string>
@@ -271,6 +271,7 @@
     <string name="update_refused_storage">There is not enough space on the device to install the update. Free up some space and try again.</string>
     <string name="update_refused_timeout">The installation took too long. Try again.</string>
     <string name="update_refused_other">The system could not install the update (%1$s).</string>
+    <string name="update_done_notice">Updated to Local Agenda %1$s.</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="widget_title">Next</string>
     <string name="widget_description">Today and tomorrow, from the calendar you are viewing</string>

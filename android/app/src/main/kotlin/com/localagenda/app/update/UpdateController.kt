@@ -7,7 +7,9 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import com.localagenda.app.BuildConfig
+import com.localagenda.app.logic.PendingUpdate
 import com.localagenda.app.logic.UpdateOffer
+import com.localagenda.app.logic.pendingUpdateOnOpen
 import com.localagenda.app.logic.pickOffer
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -33,6 +35,8 @@ sealed interface UpdateState {
 /**
  * The in-app updater: off by default. When the user turns it on it looks for a newer release of this repository
  * (at most once a day on its own, or when asked), and installs it only on request after checking its SHA-256.
+ * The version handed to the installer is saved as pending first: installing kills the process, and the next start
+ * reads it back to say what was installed ([takeInstalledVersion]).
  */
 class UpdateController(private val context: Context, private val prefs: SharedPreferences, private val scope: CoroutineScope) {
     private val _enabled = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, false))
@@ -51,6 +55,22 @@ class UpdateController(private val context: Context, private val prefs: SharedPr
         if (!_enabled.value) return
         if (System.currentTimeMillis() - prefs.getLong(KEY_LAST, 0L) < DAY_MS) return
         check()
+    }
+
+    /**
+     * On opening the app: the version an update installed, when the pending one is now running (to be announced
+     * once). A pending version that is no longer newer than the running one is forgotten.
+     */
+    fun takeInstalledVersion(): String? = when (val p = pendingUpdateOnOpen(prefs.getString(KEY_PENDING, null), BuildConfig.VERSION_NAME)) {
+        is PendingUpdate.Installed -> {
+            prefs.edit().remove(KEY_PENDING).apply()
+            p.version
+        }
+        PendingUpdate.Waiting -> null
+        PendingUpdate.None -> {
+            if (prefs.contains(KEY_PENDING)) prefs.edit().remove(KEY_PENDING).apply()
+            null
+        }
     }
 
     fun check() {
@@ -86,24 +106,36 @@ class UpdateController(private val context: Context, private val prefs: SharedPr
             try {
                 UpdateNet.download(offer, apk) { done, total -> _state.value = UpdateState.Downloading(done, total) }
                 _state.value = UpdateState.Installing
-                UpdateInstaller.install(context, apk)
+                // Written synchronously: a silent install kills the process right after the commit.
+                if (!prefs.edit().putString(KEY_PENDING, offer.version).commit()) Log.w(TAG, "could not save the pending update")
+                UpdateInstaller.install(context, apk, skipConfirmation = _enabled.value)
             } catch (e: CancellationException) {
+                prefs.edit().remove(KEY_PENDING).apply()
                 throw e
             } catch (e: UpdateException) {
+                prefs.edit().remove(KEY_PENDING).apply()
                 apk.delete()
                 _state.value = UpdateState.Failed(e.failure)
             } catch (e: Exception) {
                 Log.e(TAG, "update failed", e)
+                prefs.edit().remove(KEY_PENDING).apply()
                 apk.delete()
                 _state.value = UpdateState.Failed(UpdateFailure.NETWORK)
             }
         }
     }
 
-    private companion object {
-        const val TAG = "UpdateController"
-        const val KEY_ENABLED = "updates_enabled"
-        const val KEY_LAST = "updates_last_check"
-        const val DAY_MS = 24L * 60 * 60 * 1000
+    companion object {
+        private const val TAG = "UpdateController"
+        private const val PREFS = "agenda"
+        private const val KEY_ENABLED = "updates_enabled"
+        private const val KEY_LAST = "updates_last_check"
+        private const val KEY_PENDING = "updates_pending_version"
+        private const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** The install failed or was cancelled: no "updated" notice on the next start. */
+        fun clearPending(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_PENDING).apply()
+        }
     }
 }
