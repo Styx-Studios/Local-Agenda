@@ -53,7 +53,12 @@ fn proposal(app: &mut LocalApp, ui: &mut egui::Ui) {
     if let Some(unchanged) = app.ai.unchanged {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(unchanged.text()).color(ui.visuals().warn_fg_color));
+            // A plain question changes nothing either: only the missing calendar is a warning.
+            let color = match unchanged {
+                super::Unchanged::NoChange => ui.visuals().weak_text_color(),
+                super::Unchanged::NoWritableCalendar => ui.visuals().warn_fg_color,
+            };
+            ui.label(egui::RichText::new(unchanged.text()).color(color));
         });
     }
     if let Some(p) = &app.ai.proposal {
