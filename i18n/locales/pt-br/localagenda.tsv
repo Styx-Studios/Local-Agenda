@@ -268,3 +268,11 @@
 	Nothing to undo	Nada para desfazer
 	Nothing was changed: this answer proposes no change to your calendars.	Nada foi alterado: esta resposta não propõe nenhuma mudança nos seus calendários.
 	Nothing was changed: no calendar here accepts changes. Add one with New calendar... or Add a calendar folder...	Nada foi alterado: nenhum calendário aqui aceita mudanças. Adicione um com Novo calendário... ou Adicionar uma pasta de calendário...
+	The provider refused the API key.	O provedor recusou a chave de API.
+	The provider did not find the model or the address.	O provedor não encontrou o modelo ou o endereço.
+	The provider's limit was reached. Wait a moment and retry.	O limite do provedor foi atingido. Espere um pouco e tente de novo.
+	The provider is unavailable right now. Retry in a moment.	O provedor está indisponível agora. Tente de novo daqui a pouco.
+	The provider took too long to answer.	O provedor demorou demais para responder.
+	Could not reach the provider. Check the address and the network.	Não foi possível falar com o provedor. Confira o endereço e a rede.
+	The provider answered with an error.	O provedor respondeu com um erro.
+	Details	Detalhes

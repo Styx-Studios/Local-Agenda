@@ -6,7 +6,8 @@
 //! reads and applies); an applied proposal goes through the calendar thread like any other change,
 //! carries the connection's name in `X-LOCALAGENDA-ORIGEM`, and is undone in one step. Whether
 //! something changed is said by the app, never by the model's prose: an answer that brings no
-//! change to apply gets the app's own "Nothing was changed" line ([`Unchanged`]), whatever it claims.
+//! change to apply gets the app's own "Nothing was changed" line ([`Unchanged`]) as the panel's note
+//! under it, whatever it claims; the note never goes back to the model.
 
 pub mod backend;
 mod panel;
@@ -61,6 +62,14 @@ impl Unchanged {
             }
         }
     }
+
+    /// A plain question changes nothing either: only the missing calendar is a warning.
+    pub fn tone(self) -> ai_ui::NoteTone {
+        match self {
+            Self::NoChange => ai_ui::NoteTone::Quiet,
+            Self::NoWritableCalendar => ai_ui::NoteTone::Warning,
+        }
+    }
 }
 
 /// The request in flight.
@@ -88,8 +97,6 @@ pub struct Ai {
     fetching: Option<Receiver<Result<Vec<String>, String>>>,
     running: Option<Running>,
     pub proposal: Option<Proposal>,
-    /// Set when the last answer brought nothing to apply; cleared by the next question.
-    pub unchanged: Option<Unchanged>,
     /// The changes that take back the last applied proposal (the chat's Undo and Ctrl+Z).
     pub applied: Option<Vec<(PathBuf, Change)>>,
 }
@@ -122,7 +129,6 @@ impl Ai {
             fetching: None,
             running: None,
             proposal: None,
-            unchanged: None,
             applied: None,
         }
     }
@@ -175,7 +181,6 @@ impl Ai {
                     running.cancelled.store(true, Ordering::Relaxed);
                 }
                 self.proposal = None;
-                self.unchanged = None;
                 self.connection = Some(connection);
                 self.panel.clear();
                 self.connections.saved();
@@ -288,12 +293,12 @@ impl LocalApp {
         }
         let Some(lines) = self.ai.panel.take_request() else { return };
         if self.ai.connection().is_none() {
-            // Nothing leaves the computer without a connection the user saved.
-            self.ai.panel.finish(Err(tl!("No AI connection yet. Open the AI settings and add one.").to_string()));
+            // Nothing leaves the computer without a connection the user saved; the failure offers
+            // the way to the connections form.
+            self.ai.panel.finish_unconfigured(tl!("No AI connection yet. Open the AI settings and add one."));
             return;
         }
         self.ai.proposal = None;
-        self.ai.unchanged = None;
         let messages = lines
             .into_iter()
             .map(|line| match line.role {
@@ -365,8 +370,8 @@ impl LocalApp {
     fn ai_answer(&mut self, ctx: &egui::Context, answer: String, mut messages: Vec<Msg>, round: u8) {
         let (prose, calls) = turn::split(&answer);
         if calls.is_empty() {
-            self.ai.unchanged = Some(self.unchanged_reason());
             self.ai.panel.finish(Ok(prose));
+            self.note_unchanged();
             return;
         }
         let target = self.target_id();
@@ -385,13 +390,21 @@ impl LocalApp {
             outcome.problems.push(tl!("The AI kept asking to read; ask again, more precisely.").to_string());
         }
         let shown = if prose.is_empty() { tl!("Here is what I propose.").to_string() } else { prose };
-        if outcome.planned.is_empty() {
-            self.ai.unchanged = Some(self.unchanged_reason());
-        }
+        let unchanged = outcome.planned.is_empty();
         if !outcome.planned.is_empty() || !outcome.problems.is_empty() {
             self.ai.proposal = Some(Proposal { planned: outcome.planned, problems: outcome.problems });
         }
         self.ai.panel.finish(Ok(shown));
+        if unchanged {
+            self.note_unchanged();
+        }
+    }
+
+    /// Puts the app's own "Nothing was changed" line under the answer just finished.
+    fn note_unchanged(&mut self) {
+        let reason = self.unchanged_reason();
+        // `false` only with an empty roll, which a finished answer never leaves: its question is there.
+        let _under_a_turn = self.ai.panel.set_note(reason.text(), reason.tone());
     }
 
     /// Why an answer changed nothing: no calendar takes changes, or the answer brought none.

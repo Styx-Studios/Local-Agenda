@@ -44,3 +44,11 @@
 	Nothing to undo	元に戻す操作はありません
 	Nothing was changed: this answer proposes no change to your calendars.	何も変更されていません。この回答はカレンダーへの変更を提案していません。
 	Nothing was changed: no calendar here accepts changes. Add one with New calendar... or Add a calendar folder...	何も変更されていません。変更できるカレンダーがありません。New calendar... または Add a calendar folder... で追加してください。
+	The provider refused the API key.	プロバイダーが API キーを拒否しました。
+	The provider did not find the model or the address.	プロバイダーがモデルまたはアドレスを見つけられませんでした。
+	The provider's limit was reached. Wait a moment and retry.	プロバイダーの上限に達しました。少し待ってから再試行してください。
+	The provider is unavailable right now. Retry in a moment.	プロバイダーは現在利用できません。しばらくしてから再試行してください。
+	The provider took too long to answer.	プロバイダーの応答に時間がかかりすぎました。
+	Could not reach the provider. Check the address and the network.	プロバイダーに接続できませんでした。アドレスとネットワークを確認してください。
+	The provider answered with an error.	プロバイダーがエラーを返しました。
+	Details	詳細

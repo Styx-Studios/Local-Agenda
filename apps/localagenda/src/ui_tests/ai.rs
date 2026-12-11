@@ -12,6 +12,8 @@ use local_ai::{Connection, Msg};
 use super::suite::{AI, click_bar, press, ready};
 use super::{app_with, fixture, harness, shot};
 use crate::ai::backend::Canned;
+use craft_ai_ui::NoteTone;
+
 use crate::ai::{Ai, Unchanged};
 use crate::app::LocalApp;
 use crate::prefs::WindowSize;
@@ -175,6 +177,43 @@ fn without_a_connection_nothing_leaves_the_computer() {
 }
 
 #[test]
+fn without_a_connection_the_failure_opens_the_connections_form() {
+    let cal = fixture("ai-none-set-up");
+    let (mut h, backend) = with_ai("ai-none-set-up", &cal, &[ADD], 1100.0, 700.0);
+    h.state_mut().ai.use_connection(None);
+    ask(&mut h, "Put a checkup on Friday");
+    assert!(backend.calls().is_empty(), "no request without a connection");
+    assert!(!h.state().ai.settings_open);
+
+    h.get_by_label("Set up").click();
+    h.run_steps(3);
+    assert!(h.state().ai.settings_open, "the failure's button opens the connections form");
+    h.get_by_label("API key");
+}
+
+#[test]
+fn the_apps_line_sits_under_the_answer_and_never_goes_back_to_the_model() {
+    let cal = fixture("ai-note-history");
+    let claim = "Done: the task \"Call Ana\" is created.";
+    let (mut h, backend) = with_ai("ai-note-history", &cal, &[claim, "Nothing else."], 1100.0, 700.0);
+    ask(&mut h, "Create a task to call Ana");
+
+    let answer = h.get_by_label(claim).rect();
+    let note = h.get_by_label(Unchanged::NoChange.text()).rect();
+    assert!(note.min.y >= answer.max.y, "the line is drawn under the answer: {note:?} vs {answer:?}");
+
+    ask(&mut h, "Anything else?");
+    let calls = backend.calls();
+    let second = calls.get(1).expect("the second question went out");
+    let answers: Vec<&str> = second.iter().filter_map(|m| if let Msg::Assistant(t) = m { Some(t.as_str()) } else { None }).collect();
+    assert_eq!(answers, [claim], "the earlier answer goes back as the model wrote it");
+    assert!(
+        !second.iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) | Msg::Assistant(t) if t.contains(Unchanged::NoChange.text()))),
+        "the app's line never reaches the model: {second:?}"
+    );
+}
+
+#[test]
 fn the_ai_button_and_the_palette_open_the_chat() {
     let mut h = ready("ai-button");
     assert!(!h.state().ai.open);
@@ -270,16 +309,16 @@ fn an_answer_that_claims_a_change_without_one_gets_the_apps_nothing_changed_line
 
     // The model's claim shows, but the app says what really happened, and nothing was written.
     assert!(h.get_all_by_label("Done: the task \"Call Ana\" is created.").count() > 0);
-    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoChange));
+    assert_eq!(h.state().ai.panel.note(), Some((Unchanged::NoChange.text(), NoteTone::Quiet)));
     assert!(h.get_all_by_label(Unchanged::NoChange.text()).count() > 0, "the app's own line is on screen");
     assert!(h.state().ai.proposal.is_none() && h.query_by_label("Apply").is_none());
     assert_eq!(all_files(&cal), before, "nothing was written");
     shot(&mut h, "ai-unchanged");
 
-    // A real proposal takes the line away.
+    // A real proposal gets no such line: the one shown stays under the earlier answer only.
     ask(&mut h, "Put a checkup on Friday");
-    assert_eq!(h.state().ai.unchanged, None);
-    assert!(h.query_by_label(Unchanged::NoChange.text()).is_none());
+    assert_eq!(h.state().ai.panel.note(), None);
+    assert_eq!(h.get_all_by_label(Unchanged::NoChange.text()).count(), 1, "only the earlier answer has the line");
     assert!(h.query_by_label("Apply").is_some());
 }
 
@@ -293,7 +332,7 @@ fn without_a_calendar_the_model_is_told_it_cannot_change_anything_and_the_app_sa
         sent[0].iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) if t.contains(crate::ai::turn::NO_WRITABLE_CALENDAR))),
         "the context says no calendar takes changes: {sent:?}"
     );
-    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
+    assert_eq!(h.state().ai.panel.note(), Some((Unchanged::NoWritableCalendar.text(), NoteTone::Warning)));
     assert!(h.get_all_by_label(Unchanged::NoWritableCalendar.text()).count() > 0);
 }
 
@@ -305,7 +344,7 @@ fn a_write_with_no_calendar_open_is_refused_with_the_real_reason() {
     let p = h.state().ai.proposal.as_ref().expect("the refusal is shown");
     assert!(p.planned.is_empty());
     assert!(p.problems[0].contains("no calendar is open"), "{:?}", p.problems);
-    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
+    assert_eq!(h.state().ai.panel.note(), Some((Unchanged::NoWritableCalendar.text(), NoteTone::Warning)));
     assert!(h.query_by_label("Apply").is_none());
 }
 
@@ -317,5 +356,5 @@ fn a_read_only_calendar_alone_is_told_to_the_model_as_unchangeable() {
     ask(&mut h, "Add a checkup on Friday");
     let sent = backend.calls();
     assert!(sent[0].iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) if t.contains(crate::ai::turn::NO_WRITABLE_CALENDAR))));
-    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
+    assert_eq!(h.state().ai.panel.note(), Some((Unchanged::NoWritableCalendar.text(), NoteTone::Warning)));
 }

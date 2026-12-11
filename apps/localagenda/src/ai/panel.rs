@@ -1,5 +1,6 @@
 //! Drawing the AI: the chat as a side panel (the suite's panel, with the proposal above it) and the
-//! connections form (the suite's dialog).
+//! connections form (the suite's dialog). The app's "Nothing was changed" line is the panel's note
+//! under the answer ([`super::Unchanged`]).
 
 use craft_ai_ui as ai_ui;
 
@@ -19,7 +20,7 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
     let labels = labels(&model, configured);
     egui::Panel::right("ai-chat").resizable(true).default_size(340.0).min_size(260.0).max_size(520.0).show(ui, |ui| {
         proposal(app, ui);
-        match app.ai.panel.show(ui, &labels) {
+        match app.ai.panel.show_with(ui, &labels, &texts()) {
             ai_ui::ChatAction::None => {}
             // The panel's "insert" button: a calendar has no place for free text, so it copies.
             ai_ui::ChatAction::Insert => {
@@ -38,7 +39,6 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
                 app.ai_stop();
                 app.ai.panel.clear();
                 app.ai.proposal = None;
-                app.ai.unchanged = None;
             }
             ai_ui::ChatAction::Settings => app.open_ai_settings(),
             ai_ui::ChatAction::Close => app.ai.open = false,
@@ -46,21 +46,9 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
     });
 }
 
-/// What the model proposed, with Apply and Discard; or, after applying, the way back. Above them,
-/// the app's own word when the last answer changed nothing (the model's prose may say otherwise).
+/// What the model proposed, with Apply and Discard; or, after applying, the way back.
 fn proposal(app: &mut LocalApp, ui: &mut egui::Ui) {
     let (mut apply, mut discard, mut undo) = (false, false, false);
-    if let Some(unchanged) = app.ai.unchanged {
-        egui::Frame::group(ui.style()).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            // A plain question changes nothing either: only the missing calendar is a warning.
-            let color = match unchanged {
-                super::Unchanged::NoChange => ui.visuals().weak_text_color(),
-                super::Unchanged::NoWritableCalendar => ui.visuals().warn_fg_color,
-            };
-            ui.label(egui::RichText::new(unchanged.text()).color(color));
-        });
-    }
     if let Some(p) = &app.ai.proposal {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -119,6 +107,20 @@ fn labels(model: &str, configured: bool) -> ai_ui::ChatLabels<'_> {
         model,
         suggestions: &[],
         to_end: tl!("To the end"),
+    }
+}
+
+/// The panel's sentences for a failed request, in the app's language.
+fn texts() -> ai_ui::ChatTexts<'static> {
+    ai_ui::ChatTexts {
+        key_refused: tl!("The provider refused the API key."),
+        not_found: tl!("The provider did not find the model or the address."),
+        rate_limited: tl!("The provider's limit was reached. Wait a moment and retry."),
+        unavailable: tl!("The provider is unavailable right now. Retry in a moment."),
+        timeout: tl!("The provider took too long to answer."),
+        network: tl!("Could not reach the provider. Check the address and the network."),
+        provider_failed: tl!("The provider answered with an error."),
+        details: tl!("Details"),
     }
 }
 
