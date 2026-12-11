@@ -52,15 +52,37 @@ fn welcome(app: &mut LocalApp, ui: &mut egui::Ui) {
     });
 }
 
-/// A filled, rounded block of a calendar's color with a line of text, clipped to its rectangle.
-/// Returns the click response.
-pub fn chip(ui: &mut egui::Ui, id: egui::Id, rect: Rect, color: Color32, text: &str, sense: Sense) -> egui::Response {
+/// A filled, rounded block of a calendar's color with a line of text, clipped to its rectangle: an
+/// event. `name` is what a screen reader says (see [`entry_name`]). It takes Tab like a button, shows the
+/// theme's focus ring while it has the keyboard, and Enter or Space clicks it. Returns the response.
+pub fn chip(ui: &mut egui::Ui, id: egui::Id, rect: Rect, color: Color32, text: &str, name: &str, sense: Sense) -> egui::Response {
     let response = ui.interact(rect, id, sense);
-    let fill = if response.hovered() { color.gamma_multiply(0.85) } else { color };
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), name));
+    if response.gained_focus() {
+        // Tab may land on an event scrolled out of the time grid.
+        response.scroll_to_me(None);
+    }
+    let fill = if response.hovered() || response.has_focus() { color.gamma_multiply(0.85) } else { color };
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, CornerRadius::same(3), fill);
     painter.text(Pos2::new(rect.left() + 4.0, rect.center().y), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(12.0), text_on(color));
+    if response.has_focus() {
+        let ring = rect.expand(1.5);
+        ui.painter().rect_stroke(ring, CornerRadius::same(4), ui.visuals().selection.stroke, StrokeKind::Outside);
+        #[cfg(test)]
+        ui.ctx().data_mut(|d| d.insert_temp(ring_id(), ring));
+    }
     response.on_hover_text(text)
+}
+
+/// What a screen reader says for an event: its title and its times (`Standup, 09:00–09:30`), or
+/// "All day".
+pub fn entry_name(entry: &crate::entries::Entry) -> String {
+    if entry.all_day() {
+        format!("{}, {}", entry.occ.title, tl!("All day"))
+    } else {
+        format!("{}, {}–{}", entry.occ.title, crate::clock::time_text(entry.start), crate::clock::time_text(entry.end))
+    }
 }
 
 /// A thin outline around `rect` in the weak line color (grid cells).
@@ -88,4 +110,16 @@ pub fn day_color(ui: &egui::Ui, today: bool, muted: bool) -> Color32 {
 /// A widget id made from `salt`, unique within `ui`.
 pub fn uid(ui: &egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug) -> egui::Id {
     ui.make_persistent_id(salt)
+}
+
+/// Where the last focus ring of an event was drawn (tests check the ring is there).
+#[cfg(test)]
+fn ring_id() -> egui::Id {
+    egui::Id::unique("localagenda-focus-ring")
+}
+
+/// Whether the last frame drew an event's focus ring.
+#[cfg(test)]
+pub fn focus_ring_drawn(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<Rect>(ring_id())).is_some_and(|r| r.is_positive())
 }

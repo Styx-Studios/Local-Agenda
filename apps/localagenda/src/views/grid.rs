@@ -5,7 +5,7 @@ use chrono::{Datelike, Duration, NaiveDate, Timelike};
 use egui::{Pos2, Rect, Sense, Stroke, Vec2};
 
 use super::drag::{Drag, Geo};
-use super::{chip, day_color, open, outline, uid};
+use super::{chip, day_color, entry_name, open, outline, uid};
 use crate::app::LocalApp;
 use crate::entries::Entry;
 use crate::{clock, dialogs};
@@ -98,7 +98,7 @@ fn all_day_strip(app: &LocalApp, ui: &mut egui::Ui, days: &[NaiveDate], entries:
         for (n, entry) in entries.iter().filter(|e| e.all_day() && e.on_day(*day)).enumerate() {
             let chip_rect = Rect::from_min_size(Pos2::new(left + 1.0, rect.top() + 2.0 + n as f32 * (CHIP_H + 2.0)), Vec2::new(col_w - 2.0, CHIP_H));
             let id = uid(ui, ("all-day", i, n, &entry.occ.uid));
-            if chip(ui, id, chip_rect, app.color_of(entry.cal), &entry.occ.title, Sense::click()).clicked() {
+            if chip(ui, id, chip_rect, app.color_of(entry.cal), &entry.occ.title, &entry_name(entry), Sense::click()).clicked() {
                 *action = Some(Action::Open(Box::new(entry.clone())));
             }
         }

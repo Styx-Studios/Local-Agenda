@@ -4,7 +4,7 @@
 use chrono::{Datelike, Weekday};
 use egui::{Pos2, Rect, Sense, Vec2};
 
-use super::{chip, day_color, open, outline, uid};
+use super::{chip, day_color, entry_name, open, outline, uid};
 use crate::app::LocalApp;
 use crate::entries::Entry;
 use crate::range::{View, month_grid};
@@ -59,7 +59,8 @@ pub fn show(app: &mut LocalApp, ui: &mut egui::Ui) {
 }
 
 fn cell_ui(app: &LocalApp, ui: &mut egui::Ui, day: chrono::NaiveDate, cell: Rect, todays: &[&Entry], muted: bool, action: &mut Option<Action>) {
-    let background = ui.interact(cell, uid(ui, ("month-cell", day)), Sense::click());
+    // Double-click makes an event: a mouse gesture (the keyboard has N), so not a Tab stop.
+    let background = ui.interact(cell, uid(ui, ("month-cell", day)), Sense::CLICK);
     if matches!(day.weekday(), Weekday::Sat | Weekday::Sun) {
         ui.painter().rect_filled(cell, 0.0, ui.visuals().text_color().gamma_multiply(0.045));
     }
@@ -86,7 +87,7 @@ fn cell_ui(app: &LocalApp, ui: &mut egui::Ui, day: chrono::NaiveDate, cell: Rect
         let color = app.color_of(entry.cal);
         let label = if entry.all_day() { entry.occ.title.clone() } else { format!("{} {}", clock::time_text(entry.start), entry.occ.title) };
         let id = uid(ui, ("month-chip", day, n, &entry.occ.uid));
-        if chip(ui, id, rect, if muted { color.gamma_multiply(0.6) } else { color }, &label, Sense::click()).clicked() {
+        if chip(ui, id, rect, if muted { color.gamma_multiply(0.6) } else { color }, &label, &entry_name(entry), Sense::click()).clicked() {
             *action = Some(Action::Open(Box::new((*entry).clone())));
         }
     }

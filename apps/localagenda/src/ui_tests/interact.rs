@@ -2,7 +2,7 @@
 
 use chrono::NaiveDate;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 use super::{app_with, fixture, harness, shot};
 use crate::app::{LocalApp, Page};
@@ -183,4 +183,47 @@ fn dragging_on_an_empty_slot_opens_a_new_event_of_that_length() {
 pub(super) fn y_at(harness: &Harness<'_, LocalApp>, hour: f32) -> f32 {
     let geo = harness.state().last_geo.as_ref().map_or((0.0, 48.0), |g| (g.top, g.hour_h));
     geo.0 + hour * geo.1
+}
+
+/// Presses Tab until the control named `name` has the keyboard; false when a whole round misses it.
+fn tab_to(harness: &mut Harness<'_, LocalApp>, name: &str) -> bool {
+    for _ in 0..300 {
+        harness.key_press(egui::Key::Tab);
+        harness.run_steps(1);
+        if harness.query_by_label(name).is_some_and(|node| node.is_focused()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn events_in_the_week_and_month_views_take_tab_and_open_with_enter() {
+    for (view, name) in [(View::Week, "Dentist, 14:30–15:30"), (View::Month, "Planning, 10:00–11:00")] {
+        let dir = fixture("interact-event-focus");
+        let mut app = app_with("interact-event-focus", &[&dir]);
+        app.set_view(view);
+        let mut harness = harness(app, 1100.0, 700.0);
+        harness.run_steps(3);
+        let node = harness.get_by_label(name);
+        assert_eq!(format!("{:?}", node.accesskit_node().role()), "Button", "{view:?}: the event is a button for a screen reader");
+        assert!(tab_to(&mut harness, name), "{view:?}: Tab never reaches {name:?}");
+        shot(&mut harness, &format!("event-focus-{}", view.id()));
+        harness.key_press(egui::Key::Enter);
+        harness.run_steps(3);
+        let Dialog::Event(form) = &harness.state().dialog else { panic!("{view:?}: Enter on the focused event opens nothing") };
+        assert_eq!(form.title, name.split(',').next().unwrap_or_default(), "{view:?}");
+    }
+}
+
+#[test]
+fn a_focused_event_draws_the_focus_ring() {
+    use crate::views::focus_ring_drawn;
+    let dir = fixture("interact-event-ring");
+    let mut app = app_with("interact-event-ring", &[&dir]);
+    app.set_view(View::Week);
+    let mut harness = harness(app, 1100.0, 700.0);
+    harness.run_steps(3);
+    assert!(tab_to(&mut harness, "Dentist, 14:30–15:30"));
+    assert!(focus_ring_drawn(&harness.ctx), "the focused event has no ring");
 }

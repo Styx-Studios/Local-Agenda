@@ -6,7 +6,7 @@ use egui::{Color32, CursorIcon, Pos2, Rect, Sense, Stroke, Vec2};
 
 use super::drag::{Drag, Kind};
 use super::grid::{Action, HOUR_H};
-use super::{chip, uid};
+use super::{chip, entry_name, uid};
 use crate::app::LocalApp;
 use crate::clock;
 use crate::entries::Entry;
@@ -44,7 +44,8 @@ pub fn show(app: &LocalApp, ui: &mut egui::Ui, day: NaiveDate, col: Rect, entrie
 
 /// The empty slot under the events: double-click makes an event, a drag makes one of that length.
 fn slot(ui: &mut egui::Ui, day: NaiveDate, col: Rect, action: &mut Option<Action>) {
-    let slot = ui.interact(col, uid(ui, ("slot", day)), Sense::click_and_drag());
+    // A mouse gesture: the keyboard makes events with N, so the slot is not a Tab stop.
+    let slot = ui.interact(col, uid(ui, ("slot", day)), Sense::CLICK | Sense::DRAG);
     if slot.double_clicked()
         && let Some(pos) = slot.interact_pointer_pos()
     {
@@ -70,19 +71,21 @@ fn event(app: &LocalApp, ui: &mut egui::Ui, id: egui::Id, rect: Rect, entry: &En
     } else {
         color
     };
+    let name = entry_name(entry);
     // An event of a read-only calendar opens on a click but does not move or resize.
     if app.is_read_only(entry.cal) {
-        if chip(ui, id, rect, shown, label, Sense::click()).clicked() {
+        if chip(ui, id, rect, shown, label, &name, Sense::click()).clicked() {
             *action = Some(Action::Open(Box::new(entry.clone())));
         }
         return;
     }
-    let response = chip(ui, id, rect, shown, label, Sense::click_and_drag());
+    let response = chip(ui, id, rect, shown, label, &name, Sense::click_and_drag());
     if response.clicked() {
         *action = Some(Action::Open(Box::new(entry.clone())));
     }
     let handle = Rect::from_min_max(Pos2::new(rect.left(), rect.bottom() - HANDLE_H), rect.right_bottom());
-    let resize = ui.interact(handle, id.with("resize"), Sense::drag()).on_hover_cursor(CursorIcon::ResizeVertical);
+    // Part of the event's mouse handling, not a Tab stop of its own.
+    let resize = ui.interact(handle, id.with("resize"), Sense::DRAG).on_hover_cursor(CursorIcon::ResizeVertical);
     let begin = |kind: Kind, from: Pos2| Some(Action::Begin(Box::new(Drag { kind, from })));
     if resize.drag_started() {
         *action = ui.input(|i| i.pointer.press_origin()).and_then(|from| begin(Kind::Resize(Box::new(entry.clone())), from));
