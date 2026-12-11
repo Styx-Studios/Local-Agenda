@@ -16,15 +16,18 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut EventForm) -> Ou
     let title = if existing { tl!("Edit event") } else { tl!("New event") };
     // An item of a read-only calendar opens to be read: the fields are disabled, Save and Delete too.
     let locked = existing && app.is_read_only(form.cal);
+    let mut submit = false;
     let outcome = frame(
         ctx,
         title,
         |ui| {
             super::locked_banner(app, ui, form.cal);
-            ui.add_enabled_ui(!locked, |ui| body(app, ui, form));
+            submit = ui.add_enabled_ui(!locked, |ui| body(app, ui, form)).inner;
         },
         |ui| super::buttons_with_delete(ui, tl!("Save"), !locked, existing && !locked),
     );
+    // Enter in the title is the Save button, with the same checks.
+    let outcome = if submit && outcome == Outcome::Open { Outcome::Accept } else { outcome };
     match outcome {
         Outcome::Accept | Outcome::Delete if locked => Outcome::Cancel,
         Outcome::Accept => match form.build(app.zone) {
@@ -36,6 +39,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut EventForm) -> Ou
                 Outcome::Accept
             }
             Err(e) => {
+                // An empty title gives the keyboard back to the title field.
+                form.fresh |= e == FormError::EmptyTitle;
                 form.error = Some(e);
                 Outcome::Open
             }
@@ -53,7 +58,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut EventForm) -> Ou
     }
 }
 
-fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut EventForm) {
+/// Returns whether Enter was pressed in the title.
+fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut EventForm) -> bool {
     if let Some(who) = form.original.as_ref().and_then(|e| e.origin.as_deref()) {
         ui.colored_label(ui.visuals().hyperlink_color, i18n::tr_fmt("Created by {origin}", &[("origin", who)]));
     }
@@ -62,6 +68,7 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut EventForm) {
         title.request_focus();
         form.fresh = false;
     }
+    let submit = super::fields::entered(ui, &title);
     ui.add_space(4.0);
     ui.checkbox(&mut form.all_day, tl!("All day"));
     let bad = |e| form.error == Some(e);
@@ -84,6 +91,7 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut EventForm) {
     combo.response.labelled_by(name.id);
     calendar_row(app, ui, &mut form.cal, form.original.is_some());
     show_error(ui, form.error);
+    submit
 }
 
 fn reminders(ui: &mut egui::Ui, list: &mut Vec<i32>) {

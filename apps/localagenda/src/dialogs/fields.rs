@@ -13,6 +13,11 @@ pub fn text_row(ui: &mut egui::Ui, label: &str, text: &mut String, multiline: bo
     ui.add(edit.desired_width(f32::INFINITY)).labelled_by(name.id)
 }
 
+/// Whether Enter was just pressed in the single-line field of `response` (egui lets go of it then).
+pub fn entered(ui: &egui::Ui, response: &egui::Response) -> bool {
+    response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
+}
+
 /// A date field and, unless `date_only`, a time field on one row.
 pub fn when_row(ui: &mut egui::Ui, label: &str, date: &mut String, time: &mut String, date_only: bool, bad: bool) {
     ui.add_space(4.0);

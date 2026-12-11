@@ -14,15 +14,18 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut TaskForm) -> Out
     let title = if existing { tl!("Edit task") } else { tl!("New task") };
     // An item of a read-only calendar opens to be read: the fields are disabled, Save and Delete too.
     let locked = existing && app.is_read_only(form.cal);
+    let mut submit = false;
     let outcome = frame(
         ctx,
         title,
         |ui| {
             super::locked_banner(app, ui, form.cal);
-            ui.add_enabled_ui(!locked, |ui| body(app, ui, form));
+            submit = ui.add_enabled_ui(!locked, |ui| body(app, ui, form)).inner;
         },
         |ui| super::buttons_with_delete(ui, tl!("Save"), !locked, existing && !locked),
     );
+    // Enter in the title is the Save button, with the same checks.
+    let outcome = if submit && outcome == Outcome::Open { Outcome::Accept } else { outcome };
     match outcome {
         Outcome::Accept | Outcome::Delete if locked => Outcome::Cancel,
         Outcome::Accept => match form.build(app.zone) {
@@ -34,6 +37,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut TaskForm) -> Out
                 Outcome::Accept
             }
             Err(e) => {
+                // An empty title gives the keyboard back to the title field.
+                form.fresh |= e == FormError::EmptyTitle;
                 form.error = Some(e);
                 Outcome::Open
             }
@@ -51,7 +56,8 @@ pub fn show(app: &mut LocalApp, ctx: &egui::Context, form: &mut TaskForm) -> Out
     }
 }
 
-fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) {
+/// Returns whether Enter was pressed in the title.
+fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) -> bool {
     if let Some(who) = form.original.as_ref().and_then(|t| t.origin.as_deref()) {
         ui.colored_label(ui.visuals().hyperlink_color, i18n::tr_fmt("Created by {origin}", &[("origin", who)]));
     }
@@ -60,6 +66,7 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) {
         title.request_focus();
         form.fresh = false;
     }
+    let submit = super::fields::entered(ui, &title);
     text_row(ui, tl!("Notes"), &mut form.notes, true);
     ui.add_space(4.0);
     // Ticking the box starts the date on today, the likeliest answer, instead of an empty field.
@@ -74,4 +81,5 @@ fn body(app: &LocalApp, ui: &mut egui::Ui, form: &mut TaskForm) {
     ui.checkbox(&mut form.done, tl!("Done"));
     calendar_row(app, ui, &mut form.cal, form.original.is_some());
     show_error(ui, form.error);
+    submit
 }

@@ -159,3 +159,54 @@ fn ticking_has_a_due_date_starts_on_today() {
     let Dialog::Task(form) = &harness.state().dialog else { panic!("the task dialog closed") };
     assert_eq!(form.due_date, today.format("%Y-%m-%d").to_string());
 }
+
+/// Types `text` into the dialog's Title field (focused when the dialog opens) and presses Enter.
+fn type_title_and_enter(harness: &mut egui_kittest::Harness<'_, LocalApp>, text: &str) {
+    harness.run_steps(3);
+    if !text.is_empty() {
+        harness.get_by_label("Title").type_text(text);
+        harness.run_steps(1);
+    }
+    harness.key_press(egui::Key::Enter);
+    harness.run_steps(3);
+    harness.state_mut().store.settle();
+}
+
+#[test]
+fn enter_in_the_task_title_saves_like_the_button() {
+    let dir = fixture("dialogs-enter-task");
+    let mut app = app_with("dialogs-enter-task", &[&dir]);
+    app.dialog = Dialog::Task(Box::new(TaskForm::new(0, None)));
+    let mut harness = harness(app, 900.0, 700.0);
+    type_title_and_enter(&mut harness, "Water the plants");
+    assert!(matches!(harness.state().dialog, Dialog::None), "Enter in the title saves and closes");
+    let titles: Vec<String> = harness.state().store.items(0).iter().map(|i| i.title().to_string()).collect();
+    assert!(titles.contains(&"Water the plants".to_string()), "{titles:?}");
+}
+
+#[test]
+fn enter_in_the_event_title_saves_like_the_button() {
+    let dir = fixture("dialogs-enter-event");
+    let mut app = app_with("dialogs-enter-event", &[&dir]);
+    app.dialog = Dialog::Event(Box::new(EventForm::new(0, super::today().and_hms_opt(15, 0, 0).unwrap(), false)));
+    let mut harness = harness(app, 900.0, 700.0);
+    type_title_and_enter(&mut harness, "Coffee");
+    assert!(matches!(harness.state().dialog, Dialog::None), "Enter in the title saves and closes");
+    let titles: Vec<String> = harness.state().store.items(0).iter().map(|i| i.title().to_string()).collect();
+    assert!(titles.contains(&"Coffee".to_string()), "{titles:?}");
+}
+
+#[test]
+fn enter_with_an_empty_title_does_not_save() {
+    let dir = fixture("dialogs-enter-empty");
+    let mut app = app_with("dialogs-enter-empty", &[&dir]);
+    let before = app.store.items(0).len();
+    app.dialog = Dialog::Task(Box::new(TaskForm::new(0, None)));
+    let mut harness = harness(app, 900.0, 700.0);
+    type_title_and_enter(&mut harness, "");
+    assert!(matches!(harness.state().dialog, Dialog::Task(_)), "an empty title keeps the dialog open");
+    harness.get_by_label("Give it a title.");
+    assert_eq!(harness.state().store.items(0).len(), before);
+    // The title field has the keyboard again, so the user types straight into it.
+    assert!(harness.get_by_label("Title").is_focused(), "the title is focused again after the error");
+}
