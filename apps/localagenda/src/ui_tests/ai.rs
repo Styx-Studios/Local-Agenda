@@ -11,8 +11,8 @@ use local_ai::{Connection, Msg};
 
 use super::suite::{AI, click_bar, press, ready};
 use super::{app_with, fixture, harness, shot};
-use crate::ai::{Ai, Unchanged};
 use crate::ai::backend::Canned;
+use crate::ai::{Ai, Unchanged};
 use crate::app::LocalApp;
 use crate::prefs::WindowSize;
 
