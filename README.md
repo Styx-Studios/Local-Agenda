@@ -114,6 +114,9 @@ but never by itself:
 - Applied changes go through the same path as your own edits, carry the connection's name in
   `X-LOCALAGENDA-ORIGEM`, and one Undo (the button, or Ctrl+Z while the bottom bar offers it) takes
   them all back. Nothing is deleted for real: a cancelled event goes to the trash.
+- Only the app says that something changed. When an answer brings no change to apply, the chat shows
+  "Nothing was changed", whatever the answer says; with no calendar that accepts changes, it also says
+  how to add one.
 
 ## Network and privacy
 

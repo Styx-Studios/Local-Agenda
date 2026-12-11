@@ -4,7 +4,9 @@
 //! The promises: nothing leaves the computer until the user saved a connection and asked
 //! something; the model never changes a calendar by itself (its writes become a proposal the user
 //! reads and applies); an applied proposal goes through the calendar thread like any other change,
-//! carries the connection's name in `X-LOCALAGENDA-ORIGEM`, and is undone in one step.
+//! carries the connection's name in `X-LOCALAGENDA-ORIGEM`, and is undone in one step. Whether
+//! something changed is said by the app, never by the model's prose: an answer that brings no
+//! change to apply gets the app's own "Nothing was changed" line ([`Unchanged`]), whatever it claims.
 
 pub mod backend;
 mod panel;
@@ -40,6 +42,27 @@ pub struct Proposal {
     pub problems: Vec<String>,
 }
 
+/// Why the last answer left the calendars as they were: the app's own line under it, so prose
+/// that claims a change ("task created") never stands alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unchanged {
+    /// The answer brought no change the app could plan.
+    NoChange,
+    /// No calendar here accepts changes (none is open, or every one is read-only).
+    NoWritableCalendar,
+}
+
+impl Unchanged {
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::NoChange => tl!("Nothing was changed: this answer proposes no change to your calendars."),
+            Self::NoWritableCalendar => {
+                tl!("Nothing was changed: no calendar here accepts changes. Add one with New calendar... or Add a calendar folder...")
+            }
+        }
+    }
+}
+
 /// The request in flight.
 struct Running {
     rx: Receiver<Result<String, String>>,
@@ -65,6 +88,8 @@ pub struct Ai {
     fetching: Option<Receiver<Result<Vec<String>, String>>>,
     running: Option<Running>,
     pub proposal: Option<Proposal>,
+    /// Set when the last answer brought nothing to apply; cleared by the next question.
+    pub unchanged: Option<Unchanged>,
     /// The changes that take back the last applied proposal (the chat's Undo and Ctrl+Z).
     pub applied: Option<Vec<(PathBuf, Change)>>,
 }
@@ -97,6 +122,7 @@ impl Ai {
             fetching: None,
             running: None,
             proposal: None,
+            unchanged: None,
             applied: None,
         }
     }
@@ -149,6 +175,7 @@ impl Ai {
                     running.cancelled.store(true, Ordering::Relaxed);
                 }
                 self.proposal = None;
+                self.unchanged = None;
                 self.connection = Some(connection);
                 self.panel.clear();
                 self.connections.saved();
@@ -266,6 +293,7 @@ impl LocalApp {
             return;
         }
         self.ai.proposal = None;
+        self.ai.unchanged = None;
         let messages = lines
             .into_iter()
             .map(|line| match line.role {
@@ -337,6 +365,7 @@ impl LocalApp {
     fn ai_answer(&mut self, ctx: &egui::Context, answer: String, mut messages: Vec<Msg>, round: u8) {
         let (prose, calls) = turn::split(&answer);
         if calls.is_empty() {
+            self.ai.unchanged = Some(self.unchanged_reason());
             self.ai.panel.finish(Ok(prose));
             return;
         }
@@ -356,10 +385,18 @@ impl LocalApp {
             outcome.problems.push(tl!("The AI kept asking to read; ask again, more precisely.").to_string());
         }
         let shown = if prose.is_empty() { tl!("Here is what I propose.").to_string() } else { prose };
+        if outcome.planned.is_empty() {
+            self.ai.unchanged = Some(self.unchanged_reason());
+        }
         if !outcome.planned.is_empty() || !outcome.problems.is_empty() {
             self.ai.proposal = Some(Proposal { planned: outcome.planned, problems: outcome.problems });
         }
         self.ai.panel.finish(Ok(shown));
+    }
+
+    /// Why an answer changed nothing: no calendar takes changes, or the answer brought none.
+    fn unchanged_reason(&self) -> Unchanged {
+        if self.target_calendar().is_none() { Unchanged::NoWritableCalendar } else { Unchanged::NoChange }
     }
 
     /// Applies the proposal: one batch through the calendar thread, undoable in one step.

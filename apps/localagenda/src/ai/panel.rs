@@ -38,6 +38,7 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
                 app.ai_stop();
                 app.ai.panel.clear();
                 app.ai.proposal = None;
+                app.ai.unchanged = None;
             }
             ai_ui::ChatAction::Settings => app.open_ai_settings(),
             ai_ui::ChatAction::Close => app.ai.open = false,
@@ -45,9 +46,16 @@ pub fn chat_panel(app: &mut LocalApp, ui: &mut egui::Ui) {
     });
 }
 
-/// What the model proposed, with Apply and Discard; or, after applying, the way back.
+/// What the model proposed, with Apply and Discard; or, after applying, the way back. Above them,
+/// the app's own word when the last answer changed nothing (the model's prose may say otherwise).
 fn proposal(app: &mut LocalApp, ui: &mut egui::Ui) {
     let (mut apply, mut discard, mut undo) = (false, false, false);
+    if let Some(unchanged) = app.ai.unchanged {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(egui::RichText::new(unchanged.text()).color(ui.visuals().warn_fg_color));
+        });
+    }
     if let Some(p) = &app.ai.proposal {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());

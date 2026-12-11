@@ -42,3 +42,5 @@
 	Edit	編集
 	Undo	元に戻す
 	Nothing to undo	元に戻す操作はありません
+	Nothing was changed: this answer proposes no change to your calendars.	何も変更されていません。この回答はカレンダーへの変更を提案していません。
+	Nothing was changed: no calendar here accepts changes. Add one with New calendar... or Add a calendar folder...	何も変更されていません。変更できるカレンダーがありません。New calendar... または Add a calendar folder... で追加してください。

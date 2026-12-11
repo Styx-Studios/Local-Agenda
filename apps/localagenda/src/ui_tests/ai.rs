@@ -11,7 +11,7 @@ use local_ai::{Connection, Msg};
 
 use super::suite::{AI, click_bar, press, ready};
 use super::{app_with, fixture, harness, shot};
-use crate::ai::Ai;
+use crate::ai::{Ai, Unchanged};
 use crate::ai::backend::Canned;
 use crate::app::LocalApp;
 use crate::prefs::WindowSize;
@@ -30,8 +30,13 @@ fn connection() -> Connection {
 
 /// The app on `cal` with a fake connection that answers `answers` in turn.
 fn with_ai(name: &str, cal: &Path, answers: &[&str], width: f32, height: f32) -> (Harness<'static, LocalApp>, Arc<Canned>) {
+    with_ai_on(name, &[cal], answers, width, height)
+}
+
+/// The app on `cals` (maybe none) with a fake connection that answers `answers` in turn.
+fn with_ai_on(name: &str, cals: &[&Path], answers: &[&str], width: f32, height: f32) -> (Harness<'static, LocalApp>, Arc<Canned>) {
     let backend = Arc::new(Canned::new(answers));
-    let mut app = app_with(name, &[cal]);
+    let mut app = app_with(name, cals);
     app.ai = Ai::new(backend.clone());
     app.ai.use_connection(Some(connection()));
     app.ai.open = true;
@@ -241,4 +246,76 @@ fn a_read_only_calendar_gets_no_proposal() {
     let p = h.state().ai.proposal.as_ref().expect("the refusal is shown");
     assert!(p.planned.is_empty());
     assert!(p.problems[0].contains("read-only"), "{:?}", p.problems);
+}
+
+/// The text of every `.ics` file under `dir`, to tell that nothing was written.
+fn all_files(dir: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "ics"))
+        .filter_map(|e| std::fs::read_to_string(e.path()).ok())
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn an_answer_that_claims_a_change_without_one_gets_the_apps_nothing_changed_line() {
+    let cal = fixture("ai-claims");
+    let before = all_files(&cal);
+    let (mut h, _) = with_ai("ai-claims", &cal, &["Done: the task \"Call Ana\" is created.", ADD], 1100.0, 700.0);
+    ask(&mut h, "Create a task to call Ana");
+
+    // The model's claim shows, but the app says what really happened, and nothing was written.
+    assert!(h.get_all_by_label("Done: the task \"Call Ana\" is created.").count() > 0);
+    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoChange));
+    assert!(h.get_all_by_label(Unchanged::NoChange.text()).count() > 0, "the app's own line is on screen");
+    assert!(h.state().ai.proposal.is_none() && h.query_by_label("Apply").is_none());
+    assert_eq!(all_files(&cal), before, "nothing was written");
+    shot(&mut h, "ai-unchanged");
+
+    // A real proposal takes the line away.
+    ask(&mut h, "Put a checkup on Friday");
+    assert_eq!(h.state().ai.unchanged, None);
+    assert!(h.query_by_label(Unchanged::NoChange.text()).is_none());
+    assert!(h.query_by_label("Apply").is_some());
+}
+
+#[test]
+fn without_a_calendar_the_model_is_told_it_cannot_change_anything_and_the_app_says_so() {
+    let (mut h, backend) = with_ai_on("ai-no-calendar", &[], &["Tarefa criada."], 1100.0, 700.0);
+    ask(&mut h, "Crie uma tarefa para ligar para a Ana");
+
+    let sent = backend.calls();
+    assert!(
+        sent[0].iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) if t.contains(crate::ai::turn::NO_WRITABLE_CALENDAR))),
+        "the context says no calendar takes changes: {sent:?}"
+    );
+    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
+    assert!(h.get_all_by_label(Unchanged::NoWritableCalendar.text()).count() > 0);
+}
+
+#[test]
+fn a_write_with_no_calendar_open_is_refused_with_the_real_reason() {
+    let create = r#"Creating it. {"tool_calls":[{"name":"create_task","arguments":{"title":"Call Ana"}}]}"#;
+    let (mut h, _) = with_ai_on("ai-no-calendar-write", &[], &[create], 1100.0, 700.0);
+    ask(&mut h, "Create a task to call Ana");
+    let p = h.state().ai.proposal.as_ref().expect("the refusal is shown");
+    assert!(p.planned.is_empty());
+    assert!(p.problems[0].contains("no calendar is open"), "{:?}", p.problems);
+    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
+    assert!(h.query_by_label("Apply").is_none());
+}
+
+#[test]
+fn a_read_only_calendar_alone_is_told_to_the_model_as_unchangeable() {
+    let cal = fixture("ai-read-only-alone");
+    localagenda_core::Calendar::open(&cal).and_then(|mut c| c.set_read_only(true)).unwrap();
+    let (mut h, backend) = with_ai("ai-read-only-alone", &cal, &["Event added."], 1100.0, 700.0);
+    ask(&mut h, "Add a checkup on Friday");
+    let sent = backend.calls();
+    assert!(sent[0].iter().any(|m| matches!(m, Msg::User(t) | Msg::System(t) if t.contains(crate::ai::turn::NO_WRITABLE_CALENDAR))));
+    assert_eq!(h.state().ai.unchanged, Some(Unchanged::NoWritableCalendar));
 }

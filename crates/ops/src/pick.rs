@@ -24,12 +24,14 @@ pub fn select(s: &dyn Agenda, name: Option<&str>) -> Result<Vec<usize>, String> 
     }
 }
 
-/// The calendar to write to: the named one, or the only one there is. Refuses read-only ones.
+/// The calendar to write to: the named one, or the only one there is (none open is its own error).
+/// Refuses read-only ones.
 pub fn writable(s: &dyn Agenda, name: Option<&str>) -> Result<usize, String> {
     let cals = s.calendars();
     let cal = match name.filter(|n| !n.is_empty()) {
         Some(n) => by_name(&cals, n)?,
         None => match cals.len() {
+            0 => return Err("no calendar is open: the user has to add or create one first".into()),
             1 => 0,
             _ => return Err("several calendars are open: name one in `calendar`".into()),
         },

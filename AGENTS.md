@@ -72,7 +72,7 @@ changing anything:** the rules below are the summary, not the whole.
   new one and exits; `agent.version` next to the lock; the window asks an older agent for `agent.restart` and stops the 0.9 one, which
   does not write a version: `LocalApp::old_agent` writes background-off to disk until it exits, without touching the window's value), `tray` = the agent's icon through `craft-tray` (the Windows notification area; on Linux a pure-Rust StatusNotifierItem, absent where the desktop has no tray host) with the `icons/tray/` glyph from `styx/tray-icons`, `autostart` = the agent's `craft-tray` entry (the user's `Run` key on Windows, `~/.config/autostart` on Linux), `window` =
   replan on change and deliver on a thread), `i18n.rs`, `i18n_guard.rs`,
-  `ai/` (BYOK AI: `mod` = state, sending, read rounds and Apply; `turn` = prompt with the MCP tools, context of the
+  `ai/` (BYOK AI: `mod` = state, sending, read rounds, Apply and `Unchanged` (the app's "Nothing was changed" line after an answer with nothing to apply: the model's prose never confirms a change); `turn` = prompt with the MCP tools, context of the
   visible range, reading `tool_calls`; `planner` = `Agenda` from `localagenda-ops` over the window's reads, which
   records `Change`s instead of writing; `panel` = the `craft-ai-ui` panel with the proposal, and the connections form;
   `backend` = `local-ai`, replaced by canned replies in tests), `worker::Cmd::Batch` (batch with its inverse for undo),

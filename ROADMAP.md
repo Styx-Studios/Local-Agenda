@@ -78,7 +78,9 @@ with `.ics` subscription by link, and BYOK AI on the desktop.
   tools run at once and go back to the model; write tools become a proposal, one line per change, that the
   user applies or discards. Applied changes go through the calendar thread like any edit, carry the
   connection's name in `X-LOCALAGENDA-ORIGEM` and are undone in one step; a change is refused when the item
-  changed after the model read it.
+  changed after the model read it. The model is told never to claim a change and, with no calendar that
+  accepts changes, that it cannot make any; the app's own "Nothing was changed" line follows every answer
+  that brings nothing to apply.
 
 ## Known gaps today
 

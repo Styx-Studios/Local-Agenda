@@ -54,13 +54,24 @@ To use tools, end your answer with ONE JSON object, exactly like:\n\
 Rules:\n\
 - Read tools run at once and their results come back to you in the next message. When the context lacks what you need \
 (events outside the visible range, done tasks), call read tools alone, without write tools in the same answer.\n\
-- Write tools do not run when you call them: the app shows them to the user, who applies or discards them. Never say a change \
-was made; say what you propose.\n\
+- Write tools do not run when you call them: the app shows them to the user, who applies or discards them, and the app \
+itself tells the user what changed. Never write that something was created, added, moved, changed, cancelled or deleted, \
+not even after calling a write tool: say what you propose.\n\
+- A change exists only as a write tool call in your answer. Without one nothing will change, so never describe a change as \
+done or on its way.\n\
+- When you cannot do what is asked (no calendar accepts changes, no tool does it), say so plainly and say what the user can \
+do instead.\n\
 - Use the ids from the context or from read results; never invent an id.\n\
 - Without tool calls, just answer.\n\
 The context below is what the window shows now: today, the visible range, the calendars, their events and open tasks."
     )
 }
+
+/// What the context says when no calendar accepts changes, so the model refuses instead of
+/// pretending (the app shows its own "Nothing was changed" line as well).
+pub const NO_WRITABLE_CALENDAR: &str = "No calendar here accepts changes (none is open, or every one is read-only): you cannot \
+create or change anything now. Say so, and tell the user to add a calendar with New calendar... or Add a calendar folder... \
+(in the File menu and in the sidebar).\n";
 
 /// The window as the model's context: today, the range on screen, the calendars, and the events
 /// and open tasks of the visible calendars (compact JSON, one per line, without empty fields).
@@ -73,6 +84,9 @@ pub fn context(planner: &Planner<'_>, today: NaiveDate, range: (NaiveDate, Naive
         let default = if target == Some(c.id.as_str()) { ", where new items go unless the user names another" } else { "" };
         let access = if c.can_write() { "writable" } else { "read-only" };
         out.push_str(&format!("- {} (id {}, {access}{default})\n", c.name, c.id));
+    }
+    if !planner.calendars().iter().any(|c| c.can_write()) {
+        out.push_str(NO_WRITABLE_CALENDAR);
     }
     let mut a: Args = Map::new();
     a.insert("from".into(), range.0.to_string().into());
@@ -213,6 +227,14 @@ mod tests {
         let (prose, calls) = split("You are free on {Friday} afternoon.");
         assert_eq!(prose, "You are free on {Friday} afternoon.");
         assert!(calls.is_empty());
+    }
+
+    #[test]
+    fn the_prompt_forbids_claiming_a_change_and_asks_to_say_what_cannot_be_done() {
+        let prompt = system("English");
+        assert!(prompt.contains("Never write that something was created"), "{prompt}");
+        assert!(prompt.contains("A change exists only as a write tool call"), "{prompt}");
+        assert!(prompt.contains("When you cannot do what is asked"), "{prompt}");
     }
 
     #[test]
