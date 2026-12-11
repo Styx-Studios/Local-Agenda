@@ -6,6 +6,7 @@ use craft_update::updater::Status;
 
 use crate::app::{LocalApp, Page, PickFor};
 use crate::dialogs::{self, Dialog};
+use crate::nav::{Go, key_text};
 use crate::range::View;
 use crate::suite_entry::APP;
 use crate::{i18n, tl};
@@ -16,7 +17,7 @@ impl LocalApp {
         let mut quit = false;
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button(tl!("File"), |ui| {
-                if ui.button(tl!("New event")).clicked() {
+                if ui.add(egui::Button::new(tl!("New event")).shortcut_text(key_text(Go::New))).clicked() {
                     dialogs::new_event(self);
                     ui.close();
                 }
@@ -70,19 +71,23 @@ impl LocalApp {
         ui.menu_button(tl!("View"), |ui| {
             for view in View::ALL {
                 let on = self.page == Page::Calendar && self.view == view;
-                if ui.selectable_label(on, crate::nav::view_name(view)).clicked() {
+                let item = egui::Button::selectable(on, crate::nav::view_name(view)).shortcut_text(key_text(Go::View(view)));
+                if ui.add(item).clicked() {
                     self.set_view(view);
                     ui.close();
                 }
             }
-            for (page, name) in [(Page::Tasks, tl!("Tasks")), (Page::Trash, tl!("Trash")), (Page::Conflicts, tl!("Conflicts"))] {
-                if ui.selectable_label(self.page == page, name).clicked() {
+            for (page, name, go) in
+                [(Page::Tasks, tl!("Tasks"), Some(Go::Tasks)), (Page::Trash, tl!("Trash"), None), (Page::Conflicts, tl!("Conflicts"), None)]
+            {
+                let key = go.map(key_text).unwrap_or_default();
+                if ui.add(egui::Button::selectable(self.page == page, name).shortcut_text(key)).clicked() {
                     self.page = page;
                     ui.close();
                 }
             }
             ui.separator();
-            if ui.button(tl!("Today")).clicked() {
+            if ui.add(egui::Button::new(tl!("Today")).shortcut_text(key_text(Go::Today))).clicked() {
                 self.set_view(self.view);
                 self.go_today();
                 ui.close();

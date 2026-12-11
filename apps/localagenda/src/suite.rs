@@ -7,6 +7,7 @@ use craft_update::updater::Status;
 
 use crate::app::{LocalApp, Page, PickFor};
 use crate::dialogs::{self, Dialog};
+use crate::nav::{Go, key_text};
 use crate::range::View;
 use crate::{i18n, tl};
 
@@ -67,21 +68,21 @@ impl LocalApp {
     pub fn commands(&self) -> Vec<Command> {
         let (file, view, settings, help) = (tl!("File"), tl!("View"), tl!("Settings"), tl!("Help"));
         let mut list = vec![
-            Command::new("file.new_event", tl!("New event"), file).shortcut("N"),
+            Command::new("file.new_event", tl!("New event"), file).shortcut(key_text(Go::New)),
             Command::new("file.new_task", tl!("New task"), file),
             Command::new("file.new_calendar", tl!("New calendar..."), file),
             Command::new("file.add_folder", tl!("Add a calendar folder..."), file).enabled(!self.pickers.busy()),
             Command::new("file.subscribe", tl!("Subscribe to a calendar by link..."), file),
             Command::new("file.reminders", tl!("Reminders..."), file),
         ];
-        for (n, v) in View::ALL.into_iter().enumerate() {
-            list.push(Command::new(format!("view.{}", v.id()), crate::nav::view_name(v), view).shortcut((n + 1).to_string()));
+        for v in View::ALL {
+            list.push(Command::new(format!("view.{}", v.id()), crate::nav::view_name(v), view).shortcut(key_text(Go::View(v))));
         }
         list.extend([
-            Command::new("view.tasks", tl!("Tasks"), view).shortcut("5"),
+            Command::new("view.tasks", tl!("Tasks"), view).shortcut(key_text(Go::Tasks)),
             Command::new("view.trash", tl!("Trash"), view),
             Command::new("view.conflicts", tl!("Conflicts"), view),
-            Command::new("view.today", tl!("Today"), view).shortcut("T"),
+            Command::new("view.today", tl!("Today"), view).shortcut(key_text(Go::Today)),
             Command::new("view.sidebar", tl!("Show the calendar list"), view),
             Command::new("view.week_sunday", tl!("Week starts on Sunday"), view),
             Command::new("settings.open", tl!("Settings"), settings),

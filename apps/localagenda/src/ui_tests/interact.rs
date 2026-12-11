@@ -227,3 +227,20 @@ fn a_focused_event_draws_the_focus_ring() {
     assert!(tab_to(&mut harness, "Dentist, 14:30–15:30"));
     assert!(focus_ring_drawn(&harness.ctx), "the focused event has no ring");
 }
+
+#[test]
+fn the_view_menu_shows_the_keys_that_switch_views() {
+    let dir = fixture("interact-view-menu");
+    let app = app_with("interact-view-menu", &[&dir]);
+    let mut harness = harness(app, 1100.0, 700.0);
+    harness.run_steps(2);
+    harness.get_by_label("View").click();
+    harness.run_steps(2);
+    // A menu item's name carries its key, as egui reads the button's text.
+    for name in ["Agenda 1", "Day 2", "Week 3", "Month 4", "Tasks 5", "Today T"] {
+        assert!(harness.query_by_label(name).is_some(), "the View menu has no {name:?}");
+    }
+    harness.get_by_label("Week 3").click();
+    harness.run_steps(2);
+    assert_eq!(harness.state().view, View::Week);
+}
