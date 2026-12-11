@@ -58,7 +58,7 @@ changing anything:** the rules below are the summary, not the whole.
 
 ## Structure
 - `apps/localagenda` — the app: `main.rs` (args, icon, window), `app.rs` (state), `frame.rs` (the frame: panels,
-  `logic`), `shell.rs` (menus, About with update), `suite.rs` (search, AI, theme and gear in the bar; Ctrl+K palette commands), `nav.rs` (toolbar and shortcuts), `sidebar.rs`,
+  `logic`), `shell.rs` (menus, About with update), `suite.rs` (search, AI, theme and gear in the bar; Ctrl+K palette commands), `nav.rs` (toolbar, and the one shortcut table that the keys, the menus and the palette use), `sidebar.rs`,
   `status.rs` (notice with Undo), `views/` (agenda, day/week grid, month, tasks, trash, conflicts),
   `dialogs/` (editors, calendar, confirmations, `settings` = language, theme, view and the background agent; `background` = the "Run in the background" switch, the same one in Settings and in Reminders, which calls `autostart::Switch` (`Record` in tests: never touches HKCU); `frame` makes sure it fits in the window with buttons always visible),
   `draft/` (pure forms), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (pure rules, with tests),

@@ -65,8 +65,8 @@ impl LocalApp {
     }
 
     /// What the palette lists: the menus' commands, with their group and key.
-    pub fn commands(&self) -> Vec<Command> {
-        let (file, view, settings, help) = (tl!("File"), tl!("View"), tl!("Settings"), tl!("Help"));
+    pub fn commands(&self, ctx: &egui::Context) -> Vec<Command> {
+        let (file, edit, view, settings, help) = (tl!("File"), tl!("Edit"), tl!("View"), tl!("Settings"), tl!("Help"));
         let mut list = vec![
             Command::new("file.new_event", tl!("New event"), file).shortcut(key_text(Go::New)),
             Command::new("file.new_task", tl!("New task"), file),
@@ -75,6 +75,9 @@ impl LocalApp {
             Command::new("file.subscribe", tl!("Subscribe to a calendar by link..."), file),
             Command::new("file.reminders", tl!("Reminders..."), file),
         ];
+        let undo =
+            Command::new("edit.undo", tl!("Undo"), edit).shortcut(ctx.format_shortcut(&crate::nav::UNDO)).enabled(crate::status::can_undo(self));
+        list.push(undo);
         for v in View::ALL {
             list.push(Command::new(format!("view.{}", v.id()), crate::nav::view_name(v), view).shortcut(key_text(Go::View(v))));
         }
@@ -115,6 +118,7 @@ impl LocalApp {
             "file.subscribe" => self.dialog = Dialog::Subscribe(dialogs::SubForm::new()),
             "file.reminders" => self.open_reminders(),
             "file.quit" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            "edit.undo" => crate::status::undo(self),
             "view.tasks" => self.page = Page::Tasks,
             "view.trash" => self.page = Page::Trash,
             "view.conflicts" => self.page = Page::Conflicts,
@@ -150,7 +154,7 @@ impl LocalApp {
         if !self.palette.is_open() {
             return;
         }
-        let commands = self.commands();
+        let commands = self.commands(ctx);
         let labels = craft_palette::Labels { placeholder: tl!("Search commands"), empty: tl!("No command matches.") };
         if let Some(id) = self.palette.show(ctx, &labels, &commands) {
             self.run_command(ctx, &id);

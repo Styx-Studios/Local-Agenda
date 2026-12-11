@@ -16,6 +16,11 @@ impl LocalApp {
     }
 }
 
+/// Whether the bar offers something to undo (Edit > Undo is enabled only then).
+pub fn can_undo(app: &LocalApp) -> bool {
+    app.toast.as_ref().is_some_and(|t| t.undo.is_some())
+}
+
 /// Brings back what the bar offers to undo (its button, or Ctrl+Z / Cmd+Z); nothing when it offers
 /// nothing.
 pub fn undo(app: &mut LocalApp) {

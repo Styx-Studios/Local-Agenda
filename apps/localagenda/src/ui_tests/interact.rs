@@ -244,3 +244,40 @@ fn the_view_menu_shows_the_keys_that_switch_views() {
     harness.run_steps(2);
     assert_eq!(harness.state().view, View::Week);
 }
+
+/// Opens Edit and returns the Undo item's name and whether it is enabled.
+fn edit_undo(harness: &mut Harness<'_, LocalApp>) -> (String, bool) {
+    harness.get_by_label("Edit").click();
+    harness.run_steps(2);
+    let undo = harness.ctx.format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::Z));
+    let name = format!("Undo {undo}");
+    let enabled = !harness.get_by_label(&name).accesskit_node().is_disabled();
+    (name, enabled)
+}
+
+#[test]
+fn edit_undo_is_in_the_menu_with_its_key_and_only_when_there_is_something_to_undo() {
+    use localagenda_core::{Item, Zone};
+    let dir = fixture("interact-edit-undo");
+    let app = app_with("interact-edit-undo", &[&dir]);
+    let event = app.store.items(0).iter().find_map(|i| if let Item::Event(e) = i { Some(e.clone()) } else { None }).unwrap();
+    let before = app.store.items(0).len();
+    let mut harness = harness(app, 1100.0, 700.0);
+    harness.run_steps(2);
+    let (_, enabled) = edit_undo(&mut harness);
+    assert!(!enabled, "nothing to undo yet");
+    press(&mut harness, egui::Key::Escape);
+    harness.state_mut().dialog = Dialog::Event(Box::new(crate::draft::EventForm::from_event(0, &event, Zone::UTC)));
+    harness.run_steps(3);
+    harness.get_by_label("Delete").click();
+    harness.run_steps(3);
+    harness.state_mut().store.settle();
+    harness.run_steps(3);
+    assert_eq!(harness.state().store.items(0).len(), before - 1);
+    let (name, enabled) = edit_undo(&mut harness);
+    assert!(enabled, "the delete can be undone");
+    harness.get_by_label(&name).click();
+    harness.run_steps(3);
+    harness.state_mut().store.settle();
+    assert_eq!(harness.state().store.items(0).len(), before, "Edit > Undo brought it back");
+}

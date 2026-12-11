@@ -98,8 +98,8 @@ fn the_search_icon_and_ctrl_k_open_the_palette_and_run_a_command() {
 fn every_palette_command_runs_without_leaving_a_stray_state() {
     let cal = fixture("suite-commands");
     let app = app_with("suite-commands", &[&cal]);
-    let ids: Vec<String> = app.commands().into_iter().map(|c| c.id).collect();
-    for needed in ["file.new_event", "view.week", "view.tasks", "settings.open", "settings.theme.dark", "help.about"] {
+    let ids: Vec<String> = app.commands(&egui::Context::default()).into_iter().map(|c| c.id).collect();
+    for needed in ["file.new_event", "edit.undo", "view.week", "view.tasks", "settings.open", "settings.theme.dark", "help.about"] {
         assert!(ids.iter().any(|id| id == needed), "the palette lacks {needed}: {ids:?}");
     }
     let mut h = harness(app, 1100.0, 700.0);

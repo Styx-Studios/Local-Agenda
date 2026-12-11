@@ -54,6 +54,7 @@ impl LocalApp {
                     ui.close();
                 }
             });
+            self.edit_menu(ui);
             self.view_menu(ui);
             self.help_menu(ui);
             // With the desktop's frame the suite's buttons close the menu strip; the app-drawn
@@ -65,6 +66,17 @@ impl LocalApp {
         if quit {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
+    }
+
+    /// Edit: Undo, with its key, enabled while the bottom bar offers it. The app has no Redo.
+    fn edit_menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button(tl!("Edit"), |ui| {
+            let item = egui::Button::new(tl!("Undo")).shortcut_text(ui.ctx().format_shortcut(&crate::nav::UNDO));
+            if ui.add_enabled(crate::status::can_undo(self), item).on_disabled_hover_text(tl!("Nothing to undo")).clicked() {
+                crate::status::undo(self);
+                ui.close();
+            }
+        });
     }
 
     fn view_menu(&mut self, ui: &mut egui::Ui) {

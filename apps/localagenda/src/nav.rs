@@ -98,6 +98,9 @@ pub fn key_text(go: Go) -> String {
     KEYS.iter().find(|(_, g)| *g == go).map(|(key, _)| key.symbol_or_name().to_string()).unwrap_or_default()
 }
 
+/// Undo, as [`shortcuts`] runs it and Edit > Undo shows it.
+pub const UNDO: egui::KeyboardShortcut = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::Z);
+
 /// Does what a single-key shortcut does.
 pub fn run(app: &mut LocalApp, go: Go) {
     match go {
@@ -114,13 +117,13 @@ pub fn run(app: &mut LocalApp, go: Go) {
     }
 }
 
-/// Keys: arrows move, the [`KEYS`] table (views, tasks, today, new), Ctrl+Z (Cmd+Z) the bottom bar's
-/// Undo. They do not fire while a text field has the keyboard or a dialog is open.
+/// Keys: arrows move, the [`KEYS`] table (views, tasks, today, new), [`UNDO`] (Ctrl+Z, Cmd+Z) the bottom
+/// bar's Undo. They do not fire while a text field has the keyboard or a dialog is open.
 pub fn shortcuts(app: &mut LocalApp, ctx: &egui::Context) {
     if ctx.egui_wants_keyboard_input() || !matches!(app.dialog, dialogs::Dialog::None) || app.about_open || app.palette.is_open() {
         return;
     }
-    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z)) {
+    if ctx.input_mut(|i| i.consume_shortcut(&UNDO)) {
         crate::status::undo(app);
     }
     let pressed = |key: egui::Key| ctx.input(|i| i.key_pressed(key) && !i.modifiers.any());

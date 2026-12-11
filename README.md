@@ -70,7 +70,10 @@ files you own, works with no network, and lets you sync with whatever you alread
 ### Keyboard only and screen readers
 
 `Tab` and `Shift+Tab` walk every control of each view and dialog, and `Space` or `Enter` activates the focused
-one; a test walks them on every change, so a control that Tab cannot reach fails the build. Controls announce a
+one; a test walks them on every change, so a control that Tab cannot reach fails the build. Each event in the
+day, week and month views is a Tab stop that announces its title and times, and `Enter` opens it; `Enter` in an
+editor's title saves it. Single keys switch views (`1` to `4`, `5` for tasks), `T` goes to today and `N` makes a new
+event; the View and File menus show them, and Edit › Undo (Ctrl+Z) takes back what the bottom bar offers to undo. Controls announce a
 name and a role to screen readers through AccessKit (UI Automation on Windows, AT-SPI on Linux). We have not yet
 run the app end to end with NVDA, Narrator or Orca: if something reads wrong or cannot be reached, please open an
 issue.
