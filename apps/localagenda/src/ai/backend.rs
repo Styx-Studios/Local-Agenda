@@ -24,7 +24,10 @@ impl Backend for LiveBackend {
     }
 
     fn models(&self, connection: &Connection, key: &str) -> Result<Vec<String>, String> {
-        local_ai::list_models_with_key(&self.app, connection, key)
+        // The form's key for this request only; a blank field uses the saved key when it may go to
+        // this address. Nothing is written to the keychain.
+        let key = connection.key_for_models(&self.app, key)?;
+        local_ai::list_models_with_key(&self.app, connection, &key)
     }
 }
 
