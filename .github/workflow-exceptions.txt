@@ -270,4 +270,4 @@ extra .github/actions/android-native/action.yml | builds the Rust core for Andro
 -          files=(dist/windows/* dist/linux/* dist/arch/* dist/SHA256SUMS.txt)
 +          files=(dist/windows/* dist/linux/* dist/arch/* dist/cli-windows/* dist/cli-linux-x86_64/* dist/cli-linux-aarch64/* dist/SHA256SUMS.txt)
 +          [ -d dist/android ] && files+=(dist/android/*)
-           if gh release view "$tag" > /dev/null 2>&1; then
+ 
