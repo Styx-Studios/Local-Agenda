@@ -10,6 +10,7 @@ mod reminders;
 mod rich;
 mod smoke;
 mod suite;
+mod system;
 
 use std::path::{Path, PathBuf};
 

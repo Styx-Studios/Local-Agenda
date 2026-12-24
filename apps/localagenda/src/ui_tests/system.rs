@@ -1,0 +1,145 @@
+//! The tests stay out of the system of whoever runs them: its reminders (the toasts Windows holds), the registry, the
+//! programs that start with it, its settings and calendars, its keychain, the network and the native dialogs.
+//!
+//! Said of the text of the sources, so nothing of the system is touched to prove it: a test that called the real
+//! thing to see it refuse would erase the person's reminders on the day the refusal is gone.
+
+use std::path::{Path, PathBuf};
+
+/// What reaches the system, as it is written in Rust, and the only files that may say it.
+const REACHES: [(&str, &[&str]); 23] = [
+    ("rfd::", &["pickers.rs"]),
+    ("ureq::", &["fetch.rs"]),
+    ("fetch::fetch", &["store.rs"]),
+    ("chat_stream(", &["ai/live.rs"]),
+    ("list_models_with_key(", &["ai/live.rs"]),
+    ("key_for_models(", &["ai/live.rs"]),
+    (".set_key(", &["ai/live.rs"]),
+    ("Connection::load_all(", &["ai/live.rs"]),
+    ("Connection::save_all(", &["ai/live.rs"]),
+    ("winreg::", &["remind/windows.rs"]),
+    ("ToastNotification", &["remind/windows.rs"]),
+    ("notify_rust", &["remind/linux.rs"]),
+    ("craft_tray::", &["remind/tray.rs", "remind/autostart.rs"]),
+    ("process::Command", &["remind/autostart.rs", "remind/agent.rs"]),
+    ("Updater::new(", &["app.rs"]),
+    ("temp_dir()", &["testutil.rs"]),
+    ("config_dir()", &["prefs.rs", "main.rs", "remind/mod.rs", "remind/agent.rs", "remind/window.rs"]),
+    ("prefs_path()", &["prefs.rs", "main.rs", "app.rs", "remind/agent.rs"]),
+    ("\"LOCALAPPDATA\"", &["worker.rs", "remind/windows.rs"]),
+    ("\"APPDATA\"", &["prefs.rs"]),
+    ("arboard::", &[]),
+    ("ShellExecute", &[]),
+    ("xdg-open", &[]),
+];
+
+/// What no test may call, whatever stops it further down.
+const NOT_IN_TESTS: [&str; 16] = [
+    "LocalApp::new(",
+    "LocalApp::build(",
+    "Switch::System",
+    "deliver(",
+    "remind::test(",
+    "schedule_test(",
+    "register(",
+    "agent_running()",
+    "notifications_allowed()",
+    "autostart::set(",
+    "ENTRY.set(",
+    "start_agent",
+    "agent::run(",
+    "window::start(",
+    "Reminders::new(true",
+    "craft_tray::spawn",
+];
+
+/// Code that is not in the test program at all: the declaration, right after its `#[cfg(not(test))]`.
+const LEFT_OUT: [(&str, &str); 5] = [
+    ("ai/mod.rs", "mod live;"),
+    ("pickers.rs", "fn folder_dialog("),
+    ("prefs.rs", "pub fn config_dir()"),
+    ("app.rs", "fn new_updater()"),
+    ("store.rs", "fn fetcher()"),
+];
+
+/// Code that is, and refuses at its first line.
+const REFUSES: [(&str, &str); 6] = [
+    ("worker.rs", "fn cache_dir()"),
+    ("remind/windows.rs", "pub fn register("),
+    ("remind/windows.rs", "fn notifier()"),
+    ("remind/linux.rs", "pub fn show("),
+    ("remind/autostart.rs", "pub fn set("),
+    ("remind/autostart.rs", "pub fn start_agent_from("),
+];
+
+fn src() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
+}
+
+fn source(name: &str) -> String {
+    std::fs::read_to_string(src().join(name)).unwrap_or_default().replace('\r', "")
+}
+
+fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rs_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn only_these_files_reach_the_system_and_no_test_calls_them() {
+    let src = src();
+    let mut files = Vec::new();
+    rs_files(&src, &mut files);
+    assert!(files.len() > 50, "the scan found only {} files", files.len());
+    let mut found = Vec::new();
+    for path in &files {
+        let name = path.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
+        if name == "ui_tests/system.rs" {
+            continue;
+        }
+        let text = source(&name);
+        // A test may only run itself again.
+        let code = |text: &str| -> Vec<String> {
+            let lines = text.lines().filter(|l| !l.trim_start().starts_with("//") && !l.contains("Command::new(std::env::current_exe()"));
+            lines.map(str::to_string).collect()
+        };
+        for line in code(&text) {
+            found.extend(REACHES.iter().filter(|(what, by)| line.contains(what) && !by.contains(&name.as_str())).map(|(what, _)| format!("{name}: {what}")));
+        }
+        // The test files, and the tests at the end of the others.
+        let tests = if name.starts_with("ui_tests") { text.as_str() } else { text.split_once("mod tests {").map_or("", |(_, tests)| tests) };
+        for line in code(tests) {
+            found.extend(NOT_IN_TESTS.iter().filter(|what| line.contains(**what)).map(|what| format!("the tests of {name}: {what}")));
+        }
+    }
+    assert!(found.is_empty(), "reaches the system:\n{}", found.join("\n"));
+}
+
+#[test]
+fn what_reaches_the_system_is_off_in_the_test_program() {
+    let mut on = Vec::new();
+    for (name, what) in LEFT_OUT {
+        let text = source(name);
+        // Every declaration of it is either left out of the tests or the tests' own.
+        let all = text.matches(&format!("\n{what}")).count();
+        let out = text.matches(&format!("#[cfg(not(test))]\n{what}")).count();
+        let double = text.matches(&format!("#[cfg(test)]\n{what}")).count();
+        if out != 1 || all != out + double {
+            on.push(format!("{name}: `{what}` is compiled in the tests"));
+        }
+    }
+    for (name, what) in REFUSES {
+        let text = source(name);
+        let body = text.split_once(&format!("\n{what}")).and_then(|(_, rest)| rest.split_once("{\n")).map_or("", |(_, body)| body);
+        if !body.trim_start().starts_with("if cfg!(test) {\n") {
+            on.push(format!("{name}: `{what}` does not refuse in the tests"));
+        }
+    }
+    assert!(on.is_empty(), "{}", on.join("\n"));
+}
