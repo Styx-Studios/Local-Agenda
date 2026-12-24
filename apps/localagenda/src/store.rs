@@ -1,10 +1,11 @@
 //! The calendars the window shows: the list of folders, what was last read of each, and the
 //! channel to the [`worker`](crate::worker) thread that does the reading and writing.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use localagenda_core::Item;
@@ -16,6 +17,10 @@ use crate::worker::{self, BatchKind, Change, Cmd, Reply, Snapshot};
 pub const POLL_EVERY: Duration = Duration::from_secs(10);
 /// How often the subscriptions are asked whether they are due.
 const SUBSCRIPTIONS_EVERY: Duration = Duration::from_secs(60);
+/// A change that has not moved for this long (a network folder that does not answer) holds an update no more.
+const STUCK_AFTER: Duration = Duration::from_secs(60);
+
+const STOPPED: &str = "the calendar thread stopped";
 
 pub struct Slot {
     pub path: PathBuf,
@@ -43,8 +48,12 @@ pub struct Store {
     pub slots: Vec<Slot>,
     tx: Sender<Cmd>,
     rx: Receiver<Reply>,
-    /// Commands sent whose `Finished` has not come back.
-    pending: usize,
+    /// Commands sent whose `Finished` has not come back, in order: whether each one writes.
+    pending: VecDeque<bool>,
+    /// When the last change was sent, or the last command finished.
+    moved: Instant,
+    /// The calendar thread (`None`: it could not start).
+    worker: Option<JoinHandle<()>>,
     last_check: Instant,
     /// Bumped whenever a read replaced a snapshot: views cache what they derive from it.
     pub generation: u64,
@@ -87,14 +96,14 @@ impl Store {
         let ctx = ctx.clone();
         let spawned =
             std::thread::Builder::new().name("calendar-io".into()).spawn(move || worker::run(cmd_rx, reply_tx, move || ctx.request_repaint()));
-        if let Err(e) = spawned {
-            log::error!("cannot start the calendar thread: {e}");
-        }
+        let worker = spawned.inspect_err(|e| log::error!("cannot start the calendar thread: {e}")).ok();
         Store {
             slots: Vec::new(),
             tx: cmd_tx,
             rx: reply_rx,
-            pending: 0,
+            pending: VecDeque::new(),
+            moved: Instant::now(),
+            worker,
             last_check: Instant::now(),
             generation: 0,
             last_trashed: None,
@@ -128,10 +137,14 @@ impl Store {
         {
             slot.loading = true;
         }
+        let writes = cmd.writes();
         if self.tx.send(cmd).is_ok() {
-            self.pending += 1;
+            self.pending.push_back(writes);
+            if writes {
+                self.moved = Instant::now();
+            }
         } else {
-            self.failure = Some("the calendar thread stopped".into());
+            self.failure = Some(STOPPED.into());
         }
     }
 
@@ -157,7 +170,27 @@ impl Store {
     }
 
     pub fn busy(&self) -> bool {
-        self.pending > 0
+        !self.pending.is_empty()
+    }
+
+    /// Whether a change is on its way to a folder. One that is stuck does not count: it may never end.
+    pub fn writing(&self) -> bool {
+        self.pending.contains(&true) && self.moved.elapsed() < STUCK_AFTER
+    }
+
+    /// Waits until every change sent so far was written, at most `limit`; whether they all were.
+    pub fn finish_writes(&mut self, limit: Duration) -> bool {
+        let start = Instant::now();
+        loop {
+            self.poll();
+            if !self.pending.contains(&true) {
+                return true;
+            }
+            if start.elapsed() >= limit {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 
     /// The items of the calendar at `index` (empty until it is read).
@@ -167,6 +200,8 @@ impl Store {
 
     /// Takes the replies that came in. Call it every frame.
     pub fn poll(&mut self) {
+        // Asked before the replies are read: a thread that ended sends no more.
+        let stopped = self.worker.as_ref().is_none_or(JoinHandle::is_finished);
         while let Ok(reply) = self.rx.try_recv() {
             match reply {
                 Reply::Loaded(path, result) => {
@@ -186,8 +221,17 @@ impl Store {
                 Reply::Subscribed(path) => self.subscribed.push(path),
                 Reply::Trashed { path, trashed, title } => self.last_trashed = Some(Trashed { path, trashed, title }),
                 Reply::Applied { undo, done, kind } => self.last_applied = Some(Applied { undo, done, kind }),
-                Reply::Finished => self.pending = self.pending.saturating_sub(1),
+                Reply::Finished => {
+                    self.pending.pop_front();
+                    self.moved = Instant::now();
+                }
             }
+        }
+        if stopped && self.busy() {
+            // It broke down: what it had to do will not be done, and nothing waits for it.
+            self.pending.clear();
+            self.slots.iter_mut().for_each(|s| s.loading = false);
+            self.failure = Some(STOPPED.into());
         }
     }
 
@@ -206,7 +250,7 @@ impl Store {
             return;
         }
         self.last_check = Instant::now();
-        if self.pending == 0 && !self.slots.is_empty() {
+        if !self.busy() && !self.slots.is_empty() {
             let paths = self.slots.iter().map(|s| s.path.clone()).collect();
             self.send(Cmd::Check(paths));
         }
@@ -217,7 +261,7 @@ impl Store {
     #[cfg(test)]
     pub fn settle(&mut self) {
         let end = Instant::now() + Duration::from_secs(20);
-        while self.pending > 0 && Instant::now() < end {
+        while self.busy() && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(5));
             self.poll();
         }
@@ -262,5 +306,27 @@ mod tests {
         store.settle();
         assert!(store.slots[0].error.is_some());
         assert_eq!(store.items(0).len(), 1);
+    }
+
+    /// A "writing" that never ends would hold an update for ever, and the re-read of the folders with it.
+    #[test]
+    fn a_change_that_will_never_be_written_holds_nothing_for_ever() {
+        let mut store = Store::new(&egui::Context::default());
+        store.pending.push_back(true);
+        assert!(store.writing());
+        store.moved = Instant::now().checked_sub(STUCK_AFTER).unwrap();
+        assert!(!store.writing() && store.busy(), "stuck, not done");
+        assert!(!store.finish_writes(Duration::from_millis(20)), "and an exit does not wait for ever");
+
+        store.moved = Instant::now();
+        let ended = std::thread::spawn(|| {});
+        while !ended.is_finished() {
+            std::thread::yield_now();
+        }
+        store.worker = Some(ended);
+        assert!(store.writing());
+        store.poll();
+        assert!(!store.busy() && !store.writing());
+        assert_eq!(store.failure.as_deref(), Some(STOPPED), "the change was lost: it is said");
     }
 }

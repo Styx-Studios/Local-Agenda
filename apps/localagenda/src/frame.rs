@@ -1,6 +1,6 @@
 //! The window: [`eframe::App`] for [`LocalApp`], composing the panels each frame.
 
-use craft_update::updater::Action;
+use craft_update::updater::Updater;
 
 use crate::app::{LocalApp, Page, PickFor};
 use crate::dialogs::{self, Dialog};
@@ -96,14 +96,7 @@ impl LocalApp {
             self.about(ui);
         }
         // The update prompt and its progress, drawn last so it sits above the window's content.
-        match self.updater.show(ui.ctx()) {
-            Action::None => {}
-            Action::OpenUrl(url) => {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-            }
-            // The update is installed: close through the normal path, and the helper restarts us.
-            Action::Close => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
-        }
+        self.update_step(ui.ctx(), Updater::show_if);
     }
 }
 
@@ -114,5 +107,17 @@ impl eframe::App for LocalApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.draw(ui);
+    }
+
+    fn on_session_end(&mut self, ending: &eframe::SessionEnding) {
+        match ending.phase {
+            // `Ending` may come without a `Query`, and later than changes made since.
+            eframe::SessionEndPhase::Query | eframe::SessionEndPhase::Ending => self.save_for_session_end(),
+            eframe::SessionEndPhase::Cancelled => {}
+        }
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.save_before_exit();
     }
 }

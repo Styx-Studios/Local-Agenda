@@ -110,7 +110,9 @@ fn only_these_files_reach_the_system_and_no_test_calls_them() {
             lines.map(str::to_string).collect()
         };
         for line in code(&text) {
-            found.extend(REACHES.iter().filter(|(what, by)| line.contains(what) && !by.contains(&name.as_str())).map(|(what, _)| format!("{name}: {what}")));
+            found.extend(
+                REACHES.iter().filter(|(what, by)| line.contains(what) && !by.contains(&name.as_str())).map(|(what, _)| format!("{name}: {what}")),
+            );
         }
         // The test files, and the tests at the end of the others.
         let tests = if name.starts_with("ui_tests") { text.as_str() } else { text.split_once("mod tests {").map_or("", |(_, tests)| tests) };

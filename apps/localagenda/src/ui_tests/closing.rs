@@ -2,14 +2,19 @@
 
 use std::path::Path;
 
-use egui_kittest::kittest::Queryable;
+use craft_update::updater::Action;
 use eframe::SessionEndPhase;
+use egui_kittest::kittest::Queryable;
+use local_ai::Connection;
 use localagenda_core::Item;
 
 use super::{app_with, fixture, harness, today};
-use crate::app::LocalApp;
-use crate::dialogs::{self, Dialog};
+use crate::ai::Ai;
+use crate::ai::backend::Backend;
+use crate::app::{LocalApp, Undo};
+use crate::dialogs::{self, CalForm, Dialog, SubForm};
 use crate::prefs::{Prefs, WindowSize};
+use crate::testutil::tempdir;
 use crate::worker::Cmd;
 
 fn saved_prefs(app: &LocalApp) -> Prefs {
@@ -21,10 +26,10 @@ fn session(app: &mut LocalApp, phase: SessionEndPhase) {
 }
 
 /// Hands the calendar thread many changes of one event, and returns the title of the last one.
-fn many_changes(app: &mut LocalApp, dir: &Path) -> String {
-    let item = app.store.items(0).iter().find(|i| matches!(i, Item::Event(e) if e.uid == "dentist")).cloned().unwrap();
-    let Item::Event(mut event) = item else { unreachable!() };
-    for n in 0..60 {
+fn many_changes(app: &mut LocalApp, dir: &Path, count: usize) -> String {
+    let dentist = |item: &Item| if let Item::Event(e) = item { Some(e.clone()).filter(|e| e.uid == "dentist") } else { None };
+    let mut event = app.store.items(0).iter().find_map(dentist).unwrap();
+    for n in 0..count {
         event.title = format!("Dentist {n}");
         app.send(Cmd::Save { path: dir.to_path_buf(), item: Box::new(Item::Event(event.clone())) });
     }
@@ -40,7 +45,7 @@ fn dentist_on_disk(dir: &Path) -> String {
 fn an_exit_waits_for_the_changes_on_their_way() {
     let dir = fixture("exit-writes");
     let mut app = app_with("exit-writes", &[&dir]);
-    let last = many_changes(&mut app, &dir);
+    let last = many_changes(&mut app, &dir, 60);
     eframe::App::on_exit(&mut app, None);
     assert!(dentist_on_disk(&dir).contains(&format!("SUMMARY:{last}\r\n")), "the last change was still on its way");
 }
@@ -52,7 +57,7 @@ fn the_end_of_the_session_writes_the_window_and_the_changes_on_their_way() {
     let dir = fixture("session-writes");
     let mut app = app_with("session-writes", &[&dir]);
     app.window = WindowSize { width: 1001, height: 702, maximized: false };
-    let last = many_changes(&mut app, &dir);
+    let last = many_changes(&mut app, &dir, 10);
     session(&mut app, SessionEndPhase::Query);
     assert_eq!(saved_prefs(&app).window, Some(app.window));
     assert!(dentist_on_disk(&dir).contains(&format!("SUMMARY:{last}\r\n")), "the last change was still on its way");
@@ -136,4 +141,267 @@ fn the_update_card_of_the_frame_refuses_over_an_open_form() {
     h.run_steps(3);
     h.get_by_label_contains("Save or close your open work first");
     assert!(matches!(h.state().dialog, Dialog::Event(_)));
+}
+
+// ── An update waits for what is open ─────────────────────────────────────────────────────────────────────────
+
+/// One turn of the update card, with `answer` in the place of the real card's. Returns what the card was told about
+/// closing the app, and what the window was asked.
+fn update_step(app: &mut LocalApp, input: egui::RawInput, answer: Action) -> (bool, Vec<egui::OutputCommand>, Vec<egui::ViewportCommand>) {
+    let ctx = egui::Context::default();
+    let mut answer = Some(answer);
+    let mut told = None;
+    let mut output = ctx.run_ui(input, |ui| {
+        if let Some(answer) = answer.take() {
+            app.update_step(ui.ctx(), |_, _, can_close| {
+                told = Some(can_close);
+                answer
+            });
+        }
+    });
+    // Nothing paints here.
+    output.textures_delta.clear();
+    // egui itself tells the window its theme in the first frame.
+    let theirs = |command: &egui::ViewportCommand| matches!(command, egui::ViewportCommand::SetTheme(_));
+    let asked = output.viewport_output.into_values().flat_map(|view| view.commands).filter(|c| !theirs(c)).collect();
+    (told.unwrap(), output.platform_output.commands, asked)
+}
+
+fn can_close(app: &mut LocalApp) -> bool {
+    update_step(app, egui::RawInput::default(), Action::None).0
+}
+
+#[test]
+fn only_the_close_of_an_update_closes_the_window() {
+    let mut app = app_with("update-close", &[]);
+    let none = |app: &mut LocalApp| update_step(app, egui::RawInput::default(), Action::None);
+    assert_eq!(none(&mut app), (true, vec![], vec![]));
+    let (_, opened, asked) = update_step(&mut app, egui::RawInput::default(), Action::OpenUrl("https://example.invalid/".into()));
+    assert!(matches!(&opened[..], [egui::OutputCommand::OpenUrl(open)] if open.url == "https://example.invalid/") && asked.is_empty());
+    let (_, opened, asked) = update_step(&mut app, egui::RawInput::default(), Action::Close);
+    assert!(opened.is_empty() && asked == [egui::ViewportCommand::Close]);
+}
+
+#[test]
+fn an_update_waits_for_each_open_editor() {
+    let (dir, locked) = (fixture("holds-editors"), fixture("holds-editors-locked"));
+    localagenda_core::Calendar::open(&locked).unwrap().set_read_only(true).unwrap();
+    let mut app = app_with("holds-editors", &[&dir, &locked]);
+    assert!(can_close(&mut app));
+    let entry = |app: &mut LocalApp, cal: usize| app.entries().iter().find(|e| e.cal == cal).cloned().unwrap();
+    let task =
+        |app: &LocalApp, cal: usize| app.store.items(cal).iter().find_map(|i| if let Item::Task(t) = i { Some(t.clone()) } else { None }).unwrap();
+
+    dialogs::new_event(&mut app);
+    assert!(!can_close(&mut app), "a new event");
+    dialogs::new_task(&mut app);
+    assert!(!can_close(&mut app), "a new task");
+    let (mine, theirs) = (entry(&mut app, 0), entry(&mut app, 1));
+    dialogs::edit_entry(&mut app, &mine);
+    assert!(!can_close(&mut app), "an event being edited");
+    dialogs::edit_entry(&mut app, &theirs);
+    assert!(matches!(app.dialog, Dialog::Event(_)) && can_close(&mut app), "a read-only event only shows");
+    let (mine, theirs) = (task(&app, 0), task(&app, 1));
+    dialogs::edit_task(&mut app, 0, &mine);
+    assert!(!can_close(&mut app), "a task being edited");
+    dialogs::edit_task(&mut app, 1, &theirs);
+    assert!(can_close(&mut app), "a read-only task only shows");
+
+    for idle in [Dialog::None, Dialog::Remove(dir.clone()), Dialog::EmptyTrash(dir.clone()), Dialog::Reminders, Dialog::Settings] {
+        app.dialog = idle;
+        assert!(can_close(&mut app), "nothing typed is in it");
+    }
+}
+
+#[test]
+fn an_update_waits_for_what_was_typed_in_the_calendar_forms() {
+    let folder = tempdir("holds-forms-folder");
+    let mut app = app_with("holds-forms", &[]);
+    app.dialog = Dialog::Calendar(CalForm::new_calendar());
+    assert!(can_close(&mut app), "an empty new calendar");
+    let mut chosen = CalForm::new_calendar();
+    chosen.folder = Some(folder.clone());
+    app.dialog = Dialog::Calendar(chosen);
+    assert!(!can_close(&mut app), "a folder chosen");
+
+    // Typed in the real form: its fields are its own.
+    for (form, field) in [
+        (CalForm::new_calendar(), "Name"),
+        (CalForm::edit(folder.clone(), "Work".into(), egui::Color32::RED, Some(false)), "Name"),
+        (CalForm::edit(folder.clone(), "Work".into(), egui::Color32::RED, Some(false)), "Read-only (no changes to its events and tasks)"),
+    ] {
+        app.dialog = Dialog::Calendar(form);
+        assert!(can_close(&mut app), "just opened");
+        let mut h = harness(app, 900.0, 700.0);
+        h.run_steps(4);
+        h.get_by_label(field).click();
+        h.run_steps(2);
+        if field == "Name" {
+            h.input_mut().events.push(egui::Event::Text("x".into()));
+        }
+        h.run_steps(2);
+        assert!(!can_close(h.state_mut()), "{field} changed");
+        app = app_with("holds-forms", &[]);
+    }
+
+    app.dialog = Dialog::Subscribe(SubForm::new());
+    assert!(can_close(&mut app), "an empty subscription");
+    let changes: [fn(&mut SubForm, &Path); 5] = [
+        |f, _| f.url = "webcal://".into(),
+        |f, _| f.name = "Holidays".into(),
+        |f, folder| f.folder = Some(folder.to_path_buf()),
+        |f, _| f.color = egui::Color32::RED,
+        |f, _| f.refresh_minutes = 60,
+    ];
+    for (n, change) in changes.into_iter().enumerate() {
+        let mut form = SubForm::new();
+        change(&mut form, &folder);
+        app.dialog = Dialog::Subscribe(form);
+        assert!(!can_close(&mut app), "change {n}");
+    }
+}
+
+#[test]
+fn an_update_waits_for_a_drag_only_while_the_button_is_down() {
+    let mut app = app_with("holds-drag", &[]);
+    app.drag = Some(crate::views::Drag { kind: crate::views::DragKind::Create, from: egui::pos2(5.0, 5.0) });
+    let button = egui::Event::PointerButton {
+        pos: egui::pos2(5.0, 5.0),
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let down = egui::RawInput { events: vec![button], ..Default::default() };
+    assert!(!update_step(&mut app, down, Action::None).0);
+    assert!(can_close(&mut app), "a drag whose grid went away never ends by itself");
+}
+
+#[test]
+fn an_update_waits_for_the_undo_of_the_ai_while_it_is_offered() {
+    let mut app = app_with("holds-undo", &[]);
+    app.toast("trash".into(), Some(Undo::Restore("x".into(), "y".into())));
+    assert!(can_close(&mut app), "the trash keeps the item");
+    app.toast("applied".into(), Some(Undo::Batch(Vec::new())));
+    assert!(!can_close(&mut app));
+    app.toast.as_mut().unwrap().until = std::time::Instant::now();
+    app.ai.applied = Some(Vec::new());
+    assert!(can_close(&mut app), "the undo in the chat has no end");
+}
+
+#[test]
+fn an_update_waits_for_a_change_on_its_way() {
+    let dir = fixture("holds-writes");
+    let mut app = app_with("holds-writes", &[&dir]);
+    app.send(Cmd::Load(dir.clone()));
+    assert!(can_close(&mut app), "a read loses nothing");
+    many_changes(&mut app, &dir, 60);
+    assert!(!can_close(&mut app));
+    app.store.settle();
+    assert!(can_close(&mut app));
+}
+
+/// A folder dialog holds the update until its answer was taken.
+#[test]
+fn an_update_waits_for_the_folder_dialog() {
+    let mut app = app_with("holds-picker", &[]);
+    let answer = app.pickers.held_open();
+    assert!(!can_close(&mut app), "the dialog is open");
+    answer.send(tempdir("holds-picker-folder")).unwrap();
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while app.pickers.busy() && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert!(!app.pickers.busy() && !can_close(&mut app), "the answer still waits for its frame");
+    assert_eq!(app.pickers.take().len(), 1);
+    assert!(can_close(&mut app));
+}
+
+/// What `main` hands `eframe` is the same app: the frame's own `on_session_end` and `on_exit` are the ones tested here,
+/// and an X clicked with a form open closes the app, which asks nothing.
+#[test]
+fn the_x_closes_for_real_and_remembers_the_window() {
+    let mut app = app_with("x-closes", &[]);
+    dialogs::new_event(&mut app);
+    let ctx = egui::Context::default();
+    egui_extras::install_image_loaders(&ctx);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+    app.window.width = 1003;
+    let mut output = ctx.run_ui(input, |ui| {
+        app.logic_step(ui.ctx());
+        app.draw(ui);
+    });
+    output.textures_delta.clear();
+    let asked: Vec<_> = output.viewport_output.into_values().flat_map(|view| view.commands).collect();
+    assert!(!asked.contains(&egui::ViewportCommand::CancelClose), "{asked:?}");
+    assert_eq!(saved_prefs(&app).window.map(|w| w.width), Some(1003));
+}
+
+/// An AI that answers only when the test lets it.
+struct Held(std::sync::Mutex<std::sync::mpsc::Receiver<String>>);
+
+impl Backend for Held {
+    fn stream(&self, _: &Connection, _: &[local_ai::Msg], _: &mut dyn FnMut(&str)) -> Result<String, String> {
+        self.0.lock().unwrap().recv().map_err(|e| e.to_string())
+    }
+
+    fn models(&self, _: &Connection, _: &str) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+
+    fn connections(&self) -> Result<Vec<Connection>, String> {
+        Ok(Vec::new())
+    }
+
+    fn save(&self, _: &Connection, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[test]
+fn an_update_waits_for_the_answer_of_the_ai_and_for_its_proposal() {
+    let dir = fixture("holds-ai");
+    let mut app = app_with("holds-ai", &[&dir]);
+    let (answer, answers) = std::sync::mpsc::channel();
+    app.ai = Ai::new(std::sync::Arc::new(Held(std::sync::Mutex::new(answers))));
+    let connection = Connection { id: "a".into(), provider: "custom".into(), label: "A".into(), base_url: String::new(), model: "m".into() };
+    app.ai.use_connection(Some(connection));
+    let ctx = egui::Context::default();
+    app.ai_ask(&ctx, "Put a checkup on Friday");
+    assert!(app.ai.busy() && !can_close(&mut app), "the answer is on its way");
+    let call = r#"{"tool_calls":[{"name":"create_event","arguments":{"title":"Checkup","start":"2026-12-04T15:00","end":"2026-12-04T16:00"}}]}"#;
+    answer.send(format!("Here.\n```json\n{call}\n```")).unwrap();
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while app.ai.busy() && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        app.ai_tick(&ctx);
+    }
+    assert!(app.ai.proposal.is_some() && !can_close(&mut app), "the proposal waits for Apply or Discard");
+    app.ai.proposal = None;
+    assert!(can_close(&mut app));
+}
+
+/// The connections form holds the update from the first letter until it is saved or left; what it saves goes to the
+/// connection store of the test.
+#[test]
+fn an_update_waits_for_the_connections_form() {
+    let backend = std::sync::Arc::new(crate::ai::backend::Canned::new(&[]));
+    let mut app = app_with("holds-connection", &[]);
+    app.ai = Ai::new(backend.clone());
+    app.open_ai_settings();
+    let mut h = harness(app, 1100.0, 700.0);
+    h.run_steps(4);
+    assert!(can_close(h.state_mut()), "just opened");
+    for (field, text) in [("Base URL", "http://127.0.0.1:9/v1"), ("Model", "canned")] {
+        h.get_by_role_and_label(egui::accesskit::Role::TextInput, field).click();
+        h.run_steps(2);
+        h.input_mut().events.push(egui::Event::Text(text.into()));
+        h.run_steps(2);
+        assert!(!can_close(h.state_mut()), "{field} typed");
+    }
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Save").click();
+    h.run_steps(3);
+    assert!(!h.state().ai.settings_open && can_close(h.state_mut()), "saved");
+    let saved = backend.saved.lock().unwrap();
+    assert_eq!(saved.iter().map(|c| c.model.as_str()).collect::<Vec<_>>(), ["canned"]);
 }

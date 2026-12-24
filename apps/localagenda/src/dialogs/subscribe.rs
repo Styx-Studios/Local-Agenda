@@ -41,6 +41,12 @@ impl SubForm {
         }
     }
 
+    /// Whether something was typed or chosen since it opened.
+    pub fn has_draft(&self) -> bool {
+        let new = SubForm::new();
+        self.folder.is_some() || (&self.url, &self.name, self.color, self.refresh_minutes) != (&new.url, &new.name, new.color, new.refresh_minutes)
+    }
+
     fn complete(&self) -> bool {
         !self.url.trim().is_empty() && !self.name.trim().is_empty() && self.folder.is_some()
     }

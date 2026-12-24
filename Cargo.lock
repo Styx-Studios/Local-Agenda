@@ -3224,6 +3224,7 @@ dependencies = [
  "chrono",
  "craft-a11y",
  "craft-ai-ui",
+ "craft-atomic",
  "craft-desktop-theme",
  "craft-i18n",
  "craft-icons",

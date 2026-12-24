@@ -159,6 +159,15 @@ impl Ai {
         self.running.is_some()
     }
 
+    /// Whether closing now would lose a request on its way, a proposal not applied yet or a connection
+    /// being filled in. (What is typed in the chat is the panel's own, and it does not tell.)
+    pub fn has_open_work(&self) -> bool {
+        let form = &self.connections;
+        let filling =
+            self.settings_open && form.open && (!form.key.is_empty() || form.draft != self.connection.as_ref().map(draft_of).unwrap_or_default());
+        self.busy() || self.proposal.as_ref().is_some_and(|p| !p.planned.is_empty()) || filling
+    }
+
     /// The mark the AI's changes carry in `X-LOCALAGENDA-ORIGEM`: the connection's name.
     pub fn origin(&self) -> Option<String> {
         self.connection.as_ref().map(|c| if c.label.trim().is_empty() { c.provider.clone() } else { c.label.clone() })

@@ -39,7 +39,13 @@ fn used_strings() -> BTreeSet<String> {
             literals_after(&text, needle, &mut found);
         }
     }
-    found
+    // The message of a window that never opens: `craft-platform` has the words.
+    let words = std::cell::RefCell::new(found);
+    let _ = craft_platform::graphics::FailureText::default().translated(|source| {
+        words.borrow_mut().insert(source.to_string());
+        String::new()
+    });
+    words.into_inner()
 }
 
 fn catalog_sources(code: &str) -> BTreeSet<String> {

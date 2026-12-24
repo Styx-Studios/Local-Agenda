@@ -9,7 +9,6 @@
 //! Opening a picker never blocks the frame, and a cancelled dialog is silence.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// A choice, ready to be consumed on a later frame.
@@ -21,7 +20,9 @@ pub enum Picked {
 /// The picker in flight, plus the choices waiting for the frame that consumes them.
 #[derive(Default)]
 pub struct Pickers {
-    showing: Arc<AtomicBool>,
+    /// Shared with the thread of the open dialog, and with nobody else: a thread that never started, or broke down,
+    /// has let go of it too.
+    showing: Arc<()>,
     done: Arc<Mutex<Vec<Picked>>>,
 }
 
@@ -42,9 +43,23 @@ fn folder_dialog(_: &str, _: Option<&str>) -> impl FnOnce() -> Option<Picked> + 
 }
 
 impl Pickers {
-    /// Whether a picker is open (or its answer still waits for the next frame).
+    /// Whether a picker is open.
     pub fn busy(&self) -> bool {
-        self.showing.load(Ordering::SeqCst)
+        Arc::strong_count(&self.showing) > 1
+    }
+
+    /// Whether a picker is open, or its answer still waits for the next frame.
+    pub fn pending(&self) -> bool {
+        // In this order: the thread leaves the answer before it lets go.
+        self.busy() || !self.done.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+
+    /// A dialog that stays open until the test answers it.
+    #[cfg(test)]
+    pub fn held_open(&self) -> std::sync::mpsc::Sender<PathBuf> {
+        let (answer, answered) = std::sync::mpsc::channel();
+        assert!(self.run(&egui::Context::default(), move || answered.recv().ok().map(Picked::Folder)));
+        answer
     }
 
     /// Asks for one folder. `start` is the directory the dialog opens in.
@@ -57,7 +72,6 @@ impl Pickers {
         if self.busy() {
             return false;
         }
-        self.showing.store(true, Ordering::SeqCst);
         let showing = self.showing.clone();
         let done = self.done.clone();
         let ctx = ctx.clone(); // an Arc inside: cheap; the thread needs 'static
@@ -67,7 +81,7 @@ impl Pickers {
                 if let Some(picked) = dialog() {
                     done.lock().unwrap_or_else(PoisonError::into_inner).push(picked);
                 }
-                showing.store(false, Ordering::SeqCst);
+                drop(showing);
                 ctx.request_repaint(); // wakes the frame that consumes the answer
             })
             .is_ok()

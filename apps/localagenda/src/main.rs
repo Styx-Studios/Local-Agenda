@@ -17,6 +17,7 @@
 mod ai;
 mod app;
 mod clock;
+mod closing;
 mod colors;
 mod dialogs;
 mod draft;
@@ -49,7 +50,11 @@ mod ui_tests;
 mod views;
 mod worker;
 
+use std::path::Path;
+use std::process::ExitCode;
+
 use app::LocalApp;
+use craft_platform::graphics::{FailureText, Launch, OpenGlProbe};
 use suite_entry::APP;
 
 /// Reverse-DNS app id: the Wayland app id, the `.desktop` file and the hicolor icon name. It must
@@ -79,7 +84,11 @@ The interface language follows the system's; View > Language picks another one, 
 (Help menu) checks for updates. Updates install from the GitHub releases of Styx-Studios/Local-Agenda.
 ";
 
-fn main() -> eframe::Result {
+fn main() -> ExitCode {
+    // First of all. Windows: `Launch` may start a copy of this program just to see whether the OpenGL driver
+    // loads; in that copy this ends the process. Whatever came before would run in the copy too.
+    let opengl = craft_platform::graphics::answer_opengl_probe();
+
     // Windows: the update helper is a copy of this program started with `--finish-update`. Nothing
     // else runs in that mode, and nothing at all happens off Windows.
     if let Some(result) = craft_update::self_update::finish(&APP, &std::env::args_os().skip(1).collect::<Vec<_>>()) {
@@ -94,11 +103,11 @@ fn main() -> eframe::Result {
             "--agent" => agent = true,
             "--version" => {
                 println!("{} {}", APP.id, env!("CARGO_PKG_VERSION"));
-                return Ok(());
+                return ExitCode::SUCCESS;
             }
             "-h" | "--help" => {
                 print!("{HELP}");
-                return Ok(());
+                return ExitCode::SUCCESS;
             }
             other => unknown.push(other.to_string()),
         }
@@ -120,7 +129,8 @@ fn main() -> eframe::Result {
     let choice = craft_window::Choice::probe(craft_window::Prefix::new("LOCALAGENDA"));
     // The window comes back the size it was closed at (maximized or not); the first run opens one
     // big enough for the week grid.
-    let window = prefs::Prefs::load_from(&prefs::prefs_path()).window.unwrap_or(prefs::WindowSize::FIRST);
+    let prefs = prefs::Prefs::load_from(&prefs::prefs_path());
+    let window = prefs.window.unwrap_or(prefs::WindowSize::FIRST);
     let viewport = craft_window::decorate(
         egui::ViewportBuilder::default()
             .with_title(APP.name)
@@ -132,11 +142,24 @@ fn main() -> eframe::Result {
         choice.frame(),
     );
     let frame = choice.into_frame();
-    let mut options = eframe::NativeOptions { viewport, ..Default::default() };
-    // Before the window exists: on Windows, never Vulkan, and OpenGL only where DirectX 12 has no
-    // usable GPU (see `craft_platform::graphics`).
-    craft_platform::graphics::configure(&mut options);
-    eframe::run_native(APP.name, options, Box::new(move |cc| Ok(Box::new(LocalApp::new(cc, frame)))))
+    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    launch(opengl, &prefs, &prefs::config_dir()).run_to_exit_code(options, Box::new(move |cc| Ok(Box::new(LocalApp::new(cc, frame)))))
+}
+
+/// How the window opens (see `craft_platform::graphics`). On Windows: never Vulkan, OpenGL only where DirectX 12 has
+/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. When
+/// nothing opens, a message says so, in the language of the preferences: this sets it, for the interface as well. The
+/// record of the start's graphics goes to `settings`, the config folder (the app has no log).
+fn launch(opengl: OpenGlProbe, prefs: &prefs::Prefs, settings: &Path) -> Launch {
+    i18n::set_language(&prefs.language);
+    // A relative folder (no profile in the environment) would leave the file wherever the app was started from.
+    let record = settings.is_absolute().then(|| settings.join("graphics.log"));
+    Launch::new(APP.name).probe_opengl(opengl).record_in(record).failure_text(failure_text())
+}
+
+/// What the person reads when no graphics could open the window, in the current language.
+fn failure_text() -> FailureText {
+    FailureText::default().translated(|source| i18n::tr(source).to_owned())
 }
 
 #[cfg(test)]
@@ -154,6 +177,39 @@ mod tests {
     #[test]
     fn main_answers_the_opengl_probe_first() {
         assert_eq!(craft_platform::graphics::main_answers_first(include_str!("main.rs")), Ok(()));
+    }
+
+    #[test]
+    fn the_message_of_a_window_that_never_opens_is_translated() {
+        for lang in &i18n::LANGUAGES {
+            i18n::set_language(lang.code);
+            let _ = FailureText::default().translated(|source| {
+                assert!(lang.code == "en" || i18n::tr(source) != source, "{}: no translation of {source:?}", lang.code);
+                String::new()
+            });
+        }
+        i18n::set_language("en");
+    }
+
+    /// The message comes before there is an app, so the language has to be set by then; and the app that opens keeps it.
+    #[test]
+    fn the_launch_speaks_the_language_of_the_preferences_and_so_does_the_app() {
+        let folder = testutil::tempdir("launch");
+        for (code, title, later) in [("pt-br", "O {app} não abriu", "Adiar"), ("en", "{app} could not start", "Snooze")] {
+            i18n::set_language("es");
+            let prefs = prefs::Prefs { language: code.into(), ..Default::default() };
+            let launch = format!("{:?}", launch(craft_platform::graphics::answer_opengl_probe(), &prefs, &folder));
+            assert!(launch.contains(title), "{code}: {launch}");
+            assert!(launch.contains(&format!("{:?}", APP.name)) && launch.contains("graphics.log") && launch.contains("OpenGlProbe"), "{launch}");
+            assert_eq!(tl!("Snooze"), later);
+            let file = folder.join("prefs.json");
+            prefs.save_to(&file).unwrap();
+            let _app = LocalApp::with(&egui::Context::default(), craft_window::Frame::Desktop, Some(file), localagenda_core::Zone::UTC);
+            assert_eq!(tl!("Snooze"), later, "the app that opens changed it");
+        }
+        let relative = format!("{:?}", launch(craft_platform::graphics::answer_opengl_probe(), &prefs::Prefs::default(), Path::new("localagenda")));
+        assert!(!relative.contains("graphics.log"), "a relative folder leaves the file wherever the app was started from: {relative}");
+        i18n::set_language("en");
     }
 
     #[test]

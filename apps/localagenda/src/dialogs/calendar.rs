@@ -21,23 +21,27 @@ pub struct CalForm {
     /// Editing a calendar that is not a subscription: whether it is read-only (and was).
     read_only: Option<bool>,
     was_read_only: bool,
+    /// The name and the color it opened with.
+    was: (String, Color32),
 }
 
 impl CalForm {
     pub fn new_calendar() -> CalForm {
-        CalForm {
-            editing: None,
-            name: String::new(),
-            color: parse_hex(PALETTE[0]).unwrap_or(Color32::GRAY),
-            folder: None,
-            read_only: None,
-            was_read_only: false,
-        }
+        let color = parse_hex(PALETTE[0]).unwrap_or(Color32::GRAY);
+        CalForm { editing: None, name: String::new(), color, folder: None, read_only: None, was_read_only: false, was: (String::new(), color) }
     }
 
     /// `read_only`: `None` for a subscription (always read-only, no choice to offer).
     pub fn edit(path: PathBuf, name: String, color: Color32, read_only: Option<bool>) -> CalForm {
-        CalForm { editing: Some(path), name, color, folder: None, read_only, was_read_only: read_only.unwrap_or(false) }
+        let was = (name.clone(), color);
+        CalForm { editing: Some(path), name, color, folder: None, read_only, was_read_only: read_only.unwrap_or(false), was }
+    }
+
+    /// Whether something was typed or chosen since it opened.
+    pub fn has_draft(&self) -> bool {
+        self.folder.is_some()
+            || (self.name.as_str(), self.color) != (self.was.0.as_str(), self.was.1)
+            || self.read_only.is_some_and(|r| r != self.was_read_only)
     }
 
     fn valid(&self) -> bool {

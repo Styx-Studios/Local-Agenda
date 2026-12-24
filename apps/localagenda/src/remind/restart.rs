@@ -84,7 +84,7 @@ impl Binary {
 
 /// Writes this agent's version into `dir`.
 pub fn write_version(dir: &Path, version: &str) -> Result<(), String> {
-    std::fs::write(dir.join(VERSION_FILE), version).map_err(|e| e.to_string())
+    craft_atomic::atomic_write(&dir.join(VERSION_FILE), version.as_bytes()).map_err(|e| e.to_string())
 }
 
 /// The version the running agent wrote, if it wrote one.
@@ -95,7 +95,7 @@ pub fn agent_version(dir: &Path) -> Option<String> {
 /// Asks the running agent to restart from `program` (the window's: an update may have put it
 /// somewhere else, an AppImage under a new name).
 pub fn request_restart(dir: &Path, program: &Path) -> Result<(), String> {
-    std::fs::write(dir.join(RESTART_FILE), program.to_string_lossy().as_bytes()).map_err(|e| e.to_string())
+    craft_atomic::atomic_write(&dir.join(RESTART_FILE), program.to_string_lossy().as_bytes()).map_err(|e| e.to_string())
 }
 
 /// A restart asked by the window.

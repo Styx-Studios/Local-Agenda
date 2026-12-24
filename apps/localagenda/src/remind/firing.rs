@@ -22,9 +22,7 @@ impl Fired {
     }
 
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string(self)?)?;
-        std::fs::rename(&tmp, path)
+        craft_atomic::atomic_write(path, serde_json::to_string(self)?.as_bytes())
     }
 
     pub fn contains(&self, id: &str) -> bool {

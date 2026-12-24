@@ -92,14 +92,12 @@ impl Prefs {
         prefs
     }
 
-    /// Writes through a temporary file so a crash never leaves half a file.
+    /// Replaces the file whole, flushed to the disk: a crash or the end of the session never leaves half a file.
     pub fn save_to(&self, path: &Path) -> std::io::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(self)?)?;
-        std::fs::rename(&tmp, path)
+        craft_atomic::atomic_write(path, serde_json::to_string_pretty(self)?.as_bytes())
     }
 
     pub fn first_weekday(&self) -> chrono::Weekday {

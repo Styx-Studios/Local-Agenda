@@ -21,6 +21,9 @@ use crate::suite_entry::APP;
 use crate::worker::Cmd;
 use crate::{clock, i18n};
 
+/// How long the preferences the disk refused wait for another try.
+const PREFS_RETRY: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// What fills the central area.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -94,7 +97,10 @@ pub struct LocalApp {
     /// The window as it is now; written to the preferences when the window closes.
     pub window: WindowSize,
     cache: EntryCache,
+    /// What the file has.
     saved: Prefs,
+    /// What the file refused, and when: tried again after a while, or when the app closes.
+    refused: Option<(Prefs, Instant)>,
     /// Whether the app talks to the system: only the one `main` opens.
     live: bool,
     /// The plan of reminders and its delivery to the system.
@@ -171,6 +177,7 @@ impl LocalApp {
             about_open: false,
             view: View::from_id(&prefs.view),
             saved: prefs.clone(),
+            refused: None,
             prefs,
             prefs_file,
             store,
@@ -305,9 +312,23 @@ impl LocalApp {
         self.dialog = Dialog::Reminders;
     }
 
-    /// Saves the preferences when they changed.
+    /// Saves the preferences when they changed. Called every frame, so the same ones are not tried
+    /// again at once after a refusal.
     pub fn save_prefs(&mut self) {
         let disk = self.prefs_on_disk();
+        if self.refused.as_ref().is_some_and(|(prefs, at)| *prefs == disk && at.elapsed() < PREFS_RETRY) {
+            return;
+        }
+        self.write_prefs(disk);
+    }
+
+    /// Saves the preferences as the user has them, whatever was refused before and whichever agent
+    /// is being stopped: the app is ending.
+    pub fn save_prefs_now(&mut self) {
+        self.write_prefs(self.prefs.clone());
+    }
+
+    fn write_prefs(&mut self, disk: Prefs) {
         if disk == self.saved {
             return;
         }
@@ -315,7 +336,14 @@ impl LocalApp {
             && let Err(e) = disk.save_to(file)
         {
             log::warn!("preferences not saved ({}): {e}", file.display());
+            // Said once, not at every try.
+            if self.refused.is_none() {
+                self.store.failure = Some(format!("the preferences were not saved ({e})"));
+            }
+            self.refused = Some((disk, Instant::now()));
+            return;
         }
+        self.refused = None;
         self.saved = disk;
     }
 

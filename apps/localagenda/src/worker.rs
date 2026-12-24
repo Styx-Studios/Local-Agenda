@@ -95,6 +95,13 @@ pub enum Cmd {
     },
 }
 
+impl Cmd {
+    /// Whether it changes the calendars: closing the app before it ran would lose something.
+    pub fn writes(&self) -> bool {
+        !matches!(self, Cmd::Load(_) | Cmd::Check(_))
+    }
+}
+
 #[derive(Debug)]
 pub enum Reply {
     Loaded(PathBuf, Result<Box<Snapshot>, String>),
