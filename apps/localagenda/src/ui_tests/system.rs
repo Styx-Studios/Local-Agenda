@@ -143,3 +143,18 @@ fn what_reaches_the_system_is_off_in_the_test_program() {
     }
     assert!(on.is_empty(), "{}", on.join("\n"));
 }
+
+/// An app made by a test, after a whole turn of its logic: nothing of it is the person's.
+#[test]
+fn an_app_made_by_a_test_keeps_to_the_folder_of_the_test() {
+    let mut app = super::app_with("system-off", &[]);
+    app.logic_step(&egui::Context::default());
+    assert!(!app.reminders_live() && app.old_agent.is_none());
+    assert!(matches!(app.background, crate::remind::autostart::Switch::Record { autostart: false, starts: 0 }));
+    let root = crate::testutil::root();
+    assert!(root.starts_with(std::env::temp_dir()));
+    assert!(app.prefs_file.as_ref().is_some_and(|file| file.starts_with(&root)));
+    assert!(crate::prefs::prefs_path().starts_with(&root));
+    let updater = std::fs::read_dir(&root).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("updater-")).unwrap();
+    assert!(updater.path().join("cache").join("window.lock").exists(), "the updater took its window lock somewhere else");
+}

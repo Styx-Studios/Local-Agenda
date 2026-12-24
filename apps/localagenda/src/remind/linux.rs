@@ -18,6 +18,9 @@ pub struct Buttons {
 /// Shows `alarm`. When the user picks Snooze, `snoozed` gets the alarm back (the agent fires it
 /// again later).
 pub fn show(alarm: &Alarm, title: &str, body: &str, buttons: &Buttons, snoozed: Sender<Alarm>) -> Result<(), String> {
+    if cfg!(test) {
+        return Err("not in tests".into());
+    }
     let mut n = Notification::new();
     n.appname("Local Agenda").summary(title).body(body).icon(crate::APP_ID);
     n.hint(Hint::DesktopEntry(crate::APP_ID.to_string()));

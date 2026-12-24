@@ -113,6 +113,7 @@ pub fn prefs_path() -> PathBuf {
 }
 
 /// The config folder: the preferences, the agent's lock and its record of shown reminders.
+#[cfg(not(test))]
 pub fn config_dir() -> PathBuf {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     env("LOCALAGENDA_CONFIG_DIR")
@@ -120,6 +121,12 @@ pub fn config_dir() -> PathBuf {
         .or_else(|| env("XDG_CONFIG_HOME").map(|d| d.join("localagenda")))
         .or_else(|| env("HOME").map(|h| h.join(".config").join("localagenda")))
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// A test's config folder is its own, whoever asks: never the person's.
+#[cfg(test)]
+pub fn config_dir() -> PathBuf {
+    crate::testutil::root().join("config")
 }
 
 #[cfg(test)]

@@ -58,6 +58,9 @@ pub struct Synced {
 /// Registers the AppUserModelID (display name and icon) so toasts show as "Local Agenda". Cheap and
 /// idempotent: every start of the agent and of the window does it.
 pub fn register(icon_png: &[u8]) -> Result<(), String> {
+    if cfg!(test) {
+        return Err("not in tests".into());
+    }
     let icon = icon_path().ok_or("no LOCALAPPDATA")?;
     if let Some(dir) = icon.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -75,7 +78,11 @@ fn icon_path() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|d| PathBuf::from(d).join("LocalAgenda").join("notification-icon.png"))
 }
 
+/// The way to the toasts: [`sync`], [`schedule_test`] and [`allowed`] all start here.
 fn notifier() -> Result<ToastNotifier, String> {
+    if cfg!(test) {
+        return Err("not in tests".into());
+    }
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(AUMID)).map_err(|e| e.to_string())
 }
 

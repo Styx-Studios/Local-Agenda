@@ -10,6 +10,8 @@
 //! under it, whatever it claims; the note never goes back to the model.
 
 pub mod backend;
+#[cfg(not(test))]
+mod live;
 mod panel;
 pub mod planner;
 pub mod turn;
@@ -22,7 +24,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use craft_ai_ui as ai_ui;
 use local_ai::{Connection, Msg};
 
-use self::backend::{Backend, LiveBackend};
+use self::backend::Backend;
 use self::planner::{Planned, Planner};
 use crate::app::LocalApp;
 use crate::worker::{BatchKind, Change, Cmd};
@@ -30,9 +32,6 @@ use crate::{i18n, tl};
 
 pub use panel::{chat_panel, settings_dialog};
 
-/// The identity the connections file and the keychain entries belong to.
-pub const AI_APP_ID: &str = "LocalAgenda";
-pub const AI_APP_URL: &str = "https://github.com/Styx-Studios/Local-Agenda";
 /// The id of the one saved connection (also its keychain account).
 const AI_CONNECTION_ID: &str = "localagenda";
 
@@ -103,12 +102,12 @@ pub struct Ai {
 
 impl Default for Ai {
     fn default() -> Self {
-        Self::new(Arc::new(LiveBackend { app: app_identity() }))
+        #[cfg(not(test))]
+        let backend = live::LiveBackend;
+        #[cfg(test)]
+        let backend = backend::Canned::new(&[]);
+        Self::new(Arc::new(backend))
     }
-}
-
-fn app_identity() -> local_ai::App {
-    local_ai::App { id: AI_APP_ID, url: AI_APP_URL }
 }
 
 impl Ai {
@@ -139,10 +138,7 @@ impl Ai {
             return;
         }
         self.loaded = true;
-        if cfg!(test) {
-            return;
-        }
-        match Connection::load_all(&app_identity()) {
+        match self.backend.connections() {
             Ok(all) => self.connection = all.into_iter().next(),
             Err(e) => log::warn!("the AI connections could not be read: {e}"),
         }
@@ -170,11 +166,7 @@ impl Ai {
 
     fn save_connection(&mut self, draft: ai_ui::ConnectionDraft, key: String) {
         let connection = connection_of(&draft);
-        if let Err(e) = connection.set_key(&app_identity(), &key) {
-            self.connections.failed(e);
-            return;
-        }
-        match Connection::save_all(&app_identity(), std::slice::from_ref(&connection)) {
+        match self.backend.save(&connection, &key) {
             Ok(()) => {
                 // A request or a proposal made under the old connection would carry its name.
                 if let Some(running) = self.running.take() {

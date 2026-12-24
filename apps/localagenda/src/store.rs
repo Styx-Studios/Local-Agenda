@@ -61,11 +61,21 @@ pub struct Store {
     pub subscribed: Vec<PathBuf>,
 }
 
+/// What downloads the subscriptions.
+#[cfg(not(test))]
+fn fetcher() -> Fetcher {
+    Arc::new(crate::fetch::fetch)
+}
+
+/// Tests never reach the network: a test that needs a feed gives its own fetcher.
+#[cfg(test)]
+fn fetcher() -> Fetcher {
+    Arc::new(|_: &str| Err("no network in tests".to_string()))
+}
+
 impl Store {
     pub fn new(ctx: &egui::Context) -> Store {
-        // Tests never reach the network: a test that needs a feed gives its own fetcher.
-        let fetch: Fetcher = if cfg!(test) { Arc::new(|_: &str| Err("no network in tests".to_string())) } else { Arc::new(crate::fetch::fetch) };
-        Store::with_fetcher(ctx, fetch)
+        Store::with_fetcher(ctx, fetcher())
     }
 
     /// A store whose subscriptions download through `fetch` (tests give a fixture).

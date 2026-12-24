@@ -1,6 +1,7 @@
-//! The seam to the network. [`LiveBackend`] is the suite's client (`local-ai`): the user's own
-//! connection and key, the OpenAI-compatible wire format. The app never talks HTTP itself, and the
-//! tests answer through the same [`Backend`] trait, so no test opens a socket.
+//! The seam to the network and to the keychain. The real one is the suite's client (`local-ai`, in
+//! `live.rs`): the user's own connection and key, the OpenAI-compatible wire format. The app never
+//! talks HTTP itself, and the tests answer through the same [`Backend`] trait, so no test opens a
+//! socket, reads the user's connections or writes a key.
 
 use local_ai::{Connection, Msg};
 
@@ -11,30 +12,19 @@ pub trait Backend: Send + Sync {
 
     /// The provider's models, for the connections form.
     fn models(&self, connection: &Connection, key: &str) -> Result<Vec<String>, String>;
-}
 
-/// The suite's client under this app's identity (its config folder and keychain service).
-pub struct LiveBackend {
-    pub app: local_ai::App,
-}
+    /// The connections the user saved.
+    fn connections(&self) -> Result<Vec<Connection>, String>;
 
-impl Backend for LiveBackend {
-    fn stream(&self, connection: &Connection, history: &[Msg], on_delta: &mut dyn FnMut(&str)) -> Result<String, String> {
-        local_ai::chat_stream(&self.app, connection, history, on_delta)
-    }
-
-    fn models(&self, connection: &Connection, key: &str) -> Result<Vec<String>, String> {
-        // The form's key for this request only; a blank field uses the saved key when it may go to
-        // this address. Nothing is written to the keychain.
-        let key = connection.key_for_models(&self.app, key)?;
-        local_ai::list_models_with_key(&self.app, connection, &key)
-    }
+    /// Saves the connection, its key in the system's keychain.
+    fn save(&self, connection: &Connection, key: &str) -> Result<(), String>;
 }
 
 /// A backend that answers from a list of canned answers, one per call, and records what it was
-/// sent: what the UI tests use.
+/// sent and what it was asked to save: what the UI tests use.
 #[cfg(test)]
 pub struct Canned {
+    pub saved: std::sync::Mutex<Vec<Connection>>,
     answers: std::sync::Mutex<std::collections::VecDeque<String>>,
     pub seen: std::sync::Mutex<Vec<Vec<Msg>>>,
 }
@@ -42,7 +32,11 @@ pub struct Canned {
 #[cfg(test)]
 impl Canned {
     pub fn new(answers: &[&str]) -> Self {
-        Self { answers: std::sync::Mutex::new(answers.iter().map(|a| a.to_string()).collect()), seen: std::sync::Mutex::new(Vec::new()) }
+        Self {
+            saved: std::sync::Mutex::default(),
+            answers: std::sync::Mutex::new(answers.iter().map(|a| a.to_string()).collect()),
+            seen: std::sync::Mutex::new(Vec::new()),
+        }
     }
 
     pub fn calls(&self) -> Vec<Vec<Msg>> {
@@ -63,5 +57,14 @@ impl Backend for Canned {
 
     fn models(&self, _: &Connection, _: &str) -> Result<Vec<String>, String> {
         Ok(vec!["canned-model".into()])
+    }
+
+    fn connections(&self) -> Result<Vec<Connection>, String> {
+        Ok(self.saved.lock().unwrap().clone())
+    }
+
+    fn save(&self, connection: &Connection, _: &str) -> Result<(), String> {
+        *self.saved.lock().unwrap() = vec![connection.clone()];
+        Ok(())
     }
 }

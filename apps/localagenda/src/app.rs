@@ -95,6 +95,8 @@ pub struct LocalApp {
     pub window: WindowSize,
     cache: EntryCache,
     saved: Prefs,
+    /// Whether the app talks to the system: only the one `main` opens.
+    live: bool,
     /// The plan of reminders and its delivery to the system.
     pub reminders: crate::remind::window::Reminders,
     /// What the Reminders dialog shows about the system, read when it opens.
@@ -116,16 +118,37 @@ pub struct ReminderStatus {
     pub notifications: Option<bool>,
 }
 
+/// The updater, on the app's own folders.
+#[cfg(not(test))]
+fn new_updater() -> Updater {
+    Updater::new(&APP, env!("CARGO_PKG_VERSION"))
+}
+
+/// A test's updater keeps its files (the window lock, a waiting update) in the test's folder and asks nobody.
+#[cfg(test)]
+fn new_updater() -> Updater {
+    let paths = craft_update::Paths::under(&crate::testutil::tempdir("updater"));
+    Updater::new(&APP, env!("CARGO_PKG_VERSION")).with_paths(paths).with_source(std::sync::Arc::new(|| Ok(None)))
+}
+
 impl LocalApp {
+    /// The window's app, on the user's preferences. The only one that talks to the system.
     pub fn new(cc: &eframe::CreationContext<'_>, frame: craft_window::Frame) -> Self {
         crate::fonts::install(&cc.egui_ctx);
         // Linux: the desktop's light/dark choice, which winit does not report.
         craft_desktop_theme::follow(&cc.egui_ctx);
-        Self::with(&cc.egui_ctx, frame, Some(prefs_path()), clock::system_zone())
+        Self::build(&cc.egui_ctx, frame, Some(prefs_path()), clock::system_zone(), true)
     }
 
-    /// The app on `prefs_file` (read now), reading every listed calendar in the background.
+    /// An app that leaves the system's notifications, the registry, the autostart and the agent alone.
+    #[cfg(test)]
     pub fn with(ctx: &egui::Context, frame: craft_window::Frame, prefs_file: Option<PathBuf>, zone: Zone) -> Self {
+        Self::build(ctx, frame, prefs_file, zone, false)
+    }
+
+    /// The app on `prefs_file` (read now), reading every listed calendar in the background. `live`: the reminders and
+    /// the background switch reach the system.
+    fn build(ctx: &egui::Context, frame: craft_window::Frame, prefs_file: Option<PathBuf>, zone: Zone, live: bool) -> Self {
         let prefs = prefs_file.as_deref().map(Prefs::load_from).unwrap_or_default();
         i18n::set_language(&prefs.language);
         // The suite's icons are SVGs; the theme is the saved mode (Automatic follows the OS).
@@ -137,14 +160,12 @@ impl LocalApp {
         }
         let today = clock::today(zone);
         let window = prefs.window.unwrap_or(WindowSize::FIRST);
-        // Tests never touch the system's notifications, the registry or the autostart.
-        let live = prefs_file.is_some() && !cfg!(test);
         let old_agent = (live && crate::remind::window::start(prefs.background))
             .then(|| crate::remind::restart::OldAgent::new(std::time::Instant::now(), Box::new(crate::remind::agent_running)));
         let background =
             if live { crate::remind::autostart::Switch::System } else { crate::remind::autostart::Switch::Record { autostart: false, starts: 0 } };
         Self {
-            updater: Updater::new(&APP, env!("CARGO_PKG_VERSION")),
+            updater: new_updater(),
             pickers: Pickers::default(),
             frame,
             about_open: false,
@@ -167,6 +188,7 @@ impl LocalApp {
             had_focus: true,
             window,
             cache: EntryCache::default(),
+            live,
             reminders: crate::remind::window::Reminders::new(live),
             reminder_status: ReminderStatus::default(),
             background,
@@ -270,7 +292,7 @@ impl LocalApp {
 
     /// Whether the reminders talk to the system (not in tests).
     pub fn reminders_live(&self) -> bool {
-        self.prefs_file.is_some() && !cfg!(test)
+        self.live
     }
 
     /// Opens File > Reminders, asking the system what the dialog shows about it.

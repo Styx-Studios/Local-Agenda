@@ -23,6 +23,9 @@ pub fn program() -> Result<PathBuf, String> {
 
 /// Turns starting with the system on or off.
 pub fn set(on: bool) -> Result<(), String> {
+    if cfg!(test) {
+        return Err("not in tests".into());
+    }
     ENTRY.set(on).map_err(|e| e.to_string())
 }
 
@@ -34,6 +37,9 @@ pub fn start_agent() -> Result<(), String> {
 
 /// Starts `program` as the agent.
 pub fn start_agent_from(program: &std::path::Path) -> Result<(), String> {
+    if cfg!(test) {
+        return Err("not in tests".into());
+    }
     std::process::Command::new(program).arg("--agent").spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 

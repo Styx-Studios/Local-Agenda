@@ -25,6 +25,22 @@ pub struct Pickers {
     done: Arc<Mutex<Vec<Picked>>>,
 }
 
+/// The native dialog, to run on a thread of its own.
+#[cfg(not(test))]
+fn folder_dialog(title: &str, start: Option<&str>) -> impl FnOnce() -> Option<Picked> + Send + use<> {
+    let mut dialog = rfd::AsyncFileDialog::new().set_title(title);
+    if let Some(dir) = start.filter(|s| !s.is_empty()) {
+        dialog = dialog.set_directory(dir);
+    }
+    move || pollster::block_on(dialog.pick_folder()).map(|handle| Picked::Folder(handle.path().to_path_buf()))
+}
+
+/// A test opens no dialog on the person's screen: it reads as one that was cancelled at once.
+#[cfg(test)]
+fn folder_dialog(_: &str, _: Option<&str>) -> impl FnOnce() -> Option<Picked> + Send + use<> {
+    || None
+}
+
 impl Pickers {
     /// Whether a picker is open (or its answer still waits for the next frame).
     pub fn busy(&self) -> bool {
@@ -33,11 +49,7 @@ impl Pickers {
 
     /// Asks for one folder. `start` is the directory the dialog opens in.
     pub fn ask_folder(&self, ctx: &egui::Context, title: &str, start: Option<&str>) -> bool {
-        let mut dialog = rfd::AsyncFileDialog::new().set_title(title);
-        if let Some(dir) = start.filter(|s| !s.is_empty()) {
-            dialog = dialog.set_directory(dir);
-        }
-        self.run(ctx, move || pollster::block_on(dialog.pick_folder()).map(|handle| Picked::Folder(handle.path().to_path_buf())))
+        self.run(ctx, folder_dialog(title, start))
     }
 
     /// Runs `dialog` on a worker thread; its result is queued, and the frame that asked is woken up.
