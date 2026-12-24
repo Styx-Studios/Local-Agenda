@@ -165,6 +165,44 @@ fn a_refusal_after_the_preferences_were_put_back_is_said() {
     assert!(app.store.failure.is_some(), "nobody was told");
 }
 
+/// The notice goes with its reason: once the preferences are saved, or put back to what the file has.
+#[test]
+fn the_notice_of_refused_preferences_goes_when_they_are_saved() {
+    let mut app = app_with("prefs-notice-goes", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    assert!(app.store.failure.is_some());
+    app.prefs.week_starts_sunday = false;
+    app.save_prefs();
+    assert_eq!(app.store.failure, None, "put back");
+
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    assert!(app.store.failure.is_some());
+    std::fs::remove_dir(app.prefs_file.as_ref().unwrap()).unwrap();
+    age_the_refusal(&mut app);
+    app.save_prefs();
+    assert!(saved_prefs(&app).week_starts_sunday);
+    assert_eq!(app.store.failure, None, "saved");
+}
+
+/// A failure of a calendar that took the place of the notice stays: nobody has read it yet.
+#[test]
+fn a_failure_that_took_the_place_of_the_notice_stays() {
+    let mut app = app_with("prefs-notice-replaced", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    let other = Some("the event was not saved".to_string());
+    app.store.failure = other.clone();
+    std::fs::remove_dir(app.prefs_file.as_ref().unwrap()).unwrap();
+    age_the_refusal(&mut app);
+    app.save_prefs();
+    assert!(saved_prefs(&app).week_starts_sunday);
+    assert_eq!(app.store.failure, other);
+}
+
 #[test]
 fn refused_preferences_are_said_in_the_language_of_the_window() {
     let mut app = app_with("prefs-refused-pt", &[]);

@@ -10,6 +10,7 @@ mod read_only;
 mod reminders;
 mod rich;
 mod smoke;
+mod status;
 mod suite;
 mod system;
 
