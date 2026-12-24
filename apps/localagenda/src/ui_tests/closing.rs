@@ -50,6 +50,17 @@ fn an_exit_waits_for_the_changes_on_their_way() {
     assert!(dentist_on_disk(&dir).contains(&format!("SUMMARY:{last}\r\n")), "the last change was still on its way");
 }
 
+/// A subscription made right before the close is in the list at the next opening.
+#[test]
+fn an_exit_lists_the_subscription_on_its_way() {
+    let folder = tempdir("exit-subscribes-folder");
+    let mut app = app_with("exit-subscribes", &[]);
+    let url = "https://example.invalid/h.ics".into();
+    app.send(Cmd::Subscribe { path: folder.clone(), name: "Holidays".into(), color: None, url, refresh_minutes: 60 });
+    eframe::App::on_exit(&mut app, None);
+    assert_eq!(saved_prefs(&app).calendars, [folder]);
+}
+
 /// Windows ends the process without closing the window: the size of the window and the changes on their way are
 /// written when the system is answered, at both phases.
 #[test]
@@ -316,8 +327,8 @@ fn an_update_waits_for_the_folder_dialog() {
     assert!(can_close(&mut app));
 }
 
-/// What `main` hands `eframe` is the same app: the frame's own `on_session_end` and `on_exit` are the ones tested here,
-/// and an X clicked with a form open closes the app, which asks nothing.
+/// There is no tray to go to: an X clicked with a form open closes the app. Nothing calls the close off, and the
+/// window's size is saved.
 #[test]
 fn the_x_closes_for_real_and_remembers_the_window() {
     let mut app = app_with("x-closes", &[]);
