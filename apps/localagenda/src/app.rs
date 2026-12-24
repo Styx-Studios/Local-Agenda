@@ -101,6 +101,8 @@ pub struct LocalApp {
     saved: Prefs,
     /// What the file refused, and when: tried again after a while, or when the app closes.
     pub refused: Option<(Prefs, Instant)>,
+    /// What the bar was given to say about it.
+    refusal_notice: Option<String>,
     /// Whether the app talks to the system: only the one `main` opens.
     live: bool,
     /// The plan of reminders and its delivery to the system.
@@ -178,6 +180,7 @@ impl LocalApp {
             view: View::from_id(&prefs.view),
             saved: prefs.clone(),
             refused: None,
+            refusal_notice: None,
             prefs,
             prefs_file,
             store,
@@ -341,8 +344,7 @@ impl LocalApp {
 
     fn write_prefs(&mut self, disk: Prefs, insist: bool) {
         if disk == self.saved {
-            // Nothing is refused any more: the next refusal is said again.
-            self.refused = None;
+            self.nothing_refused();
             return;
         }
         let save = if insist { Prefs::save_to } else { Prefs::save_once_to };
@@ -352,13 +354,26 @@ impl LocalApp {
             log::warn!("preferences not saved ({}): {e}", file.display());
             // Said once, not at every try.
             if self.refused.is_none() {
-                self.store.failure = Some(i18n::tr_fmt("the preferences were not saved ({error})", &[("error", &e.to_string())]));
+                let notice = i18n::tr_fmt("the preferences were not saved ({error})", &[("error", &e.to_string())]);
+                self.refusal_notice = Some(notice.clone());
+                self.store.failure = Some(notice);
             }
             self.refused = Some((disk, Instant::now()));
             return;
         }
-        self.refused = None;
+        self.nothing_refused();
         self.saved = disk;
+    }
+
+    /// The file has the preferences: the notice leaves the bar, unless another failure took its place there, and the
+    /// next refusal is said again.
+    fn nothing_refused(&mut self) {
+        self.refused = None;
+        if let Some(notice) = self.refusal_notice.take()
+            && self.store.failure.as_ref() == Some(&notice)
+        {
+            self.store.failure = None;
+        }
     }
 
     /// The preferences as the file gets them: the background reads off while an old agent is being

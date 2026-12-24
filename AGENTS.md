@@ -72,7 +72,7 @@ changing anything:** the rules below are the summary, not the whole.
   `craft_platform::graphics::Launch`, with the message of a window that never opens in the user's language and the record
   `graphics.log` in the config folder), `closing.rs` (see "Closing the app"), `app.rs` (state), `frame.rs` (the frame: panels,
   `logic`), `shell.rs` (menus, About with update), `suite.rs` (search, AI, theme and gear in the bar; Ctrl+K palette commands), `nav.rs` (toolbar, and the one shortcut table that the keys, the menus and the palette use), `sidebar.rs`,
-  `status.rs` (notice with Undo), `views/` (agenda, day/week grid, month, tasks, trash, conflicts),
+  `status.rs` (failure with Dismiss, notice with Undo; long texts are cut, the buttons stay in the window), `views/` (agenda, day/week grid, month, tasks, trash, conflicts),
   `dialogs/` (editors, calendar, confirmations, `settings` = language, theme, view and the background agent; `background` = the "Run in the background" switch, the same one in Settings and in Reminders, which calls `autostart::Switch` (`Record` in tests: never touches HKCU); `frame` makes sure it fits in the window with buttons always visible),
   `draft/` (pure forms), `range.rs`/`layout.rs`/`taskgroups.rs`/`entries.rs` (pure rules, with tests),
   `store.rs` + `worker.rs` (the thread that reads and writes the folders; the UI only sends `Cmd` and draws `Reply`),
@@ -159,7 +159,8 @@ size; `on_exit` then waits up to 5 s for the changes the calendar thread still h
     reminders of a change made right before closing, are planned by the agent, or by the next opening when the agent is
     off.
 - The app's own files are replaced whole through `craft-atomic` (temporary file, flush, rename). Preferences the disk
-  refuses are not taken as saved: the bar says so once, and they are tried again every 10 s and at the exit.
+  refuses are not taken as saved: the bar says so once, they are tried again every 10 s and at the exit, and the notice
+  goes when they are saved.
 
 ## Build
 ```

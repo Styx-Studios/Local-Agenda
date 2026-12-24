@@ -65,6 +65,26 @@ pub fn take_notices(app: &mut LocalApp) {
     }
 }
 
+/// The width of `text` in one line.
+fn text_width(ui: &egui::Ui, text: &str, style: egui::TextStyle) -> f32 {
+    egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, style).size().x
+}
+
+/// The width a button with `text` takes in a row, with the space beside it.
+fn button_width(ui: &egui::Ui, text: &str) -> f32 {
+    text_width(ui, text, egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x
+}
+
+/// One line of text in at most `width`: cut with an ellipsis, and whole on hover and for a screen reader. Returns the
+/// width it took.
+fn line(ui: &mut egui::Ui, text: egui::RichText, width: f32) -> f32 {
+    let line = ui.scope(|ui| {
+        ui.set_max_width(width);
+        ui.add(egui::Label::new(text).truncate());
+    });
+    line.response.rect.width()
+}
+
 pub fn bar(app: &mut LocalApp, ui: &mut egui::Ui) {
     take_notices(app);
     if app.toast.as_ref().is_some_and(|t| t.until <= Instant::now()) {
@@ -76,15 +96,26 @@ pub fn bar(app: &mut LocalApp, ui: &mut egui::Ui) {
     let (mut dismiss_toast, mut dismiss_failure, mut undo_now) = (false, false, false);
     egui::Panel::bottom("status").show(ui, |ui| {
         ui.horizontal(|ui| {
+            // The buttons are always in the window: the texts share what they leave.
+            let mut room = ui.available_width();
+            if app.store.failure.is_some() {
+                room -= button_width(ui, tl!("Dismiss")) + ui.spacing().item_spacing.x;
+            }
+            if let Some(toast) = &app.toast {
+                let undo = if toast.undo.is_some() { button_width(ui, tl!("Undo")) } else { 0.0 };
+                room -= undo + button_width(ui, "x") + ui.spacing().item_spacing.x;
+            }
+            room = room.max(0.0);
             if let Some(reason) = &app.store.failure {
-                ui.colored_label(
-                    ui.visuals().error_fg_color,
-                    i18n::tr_fmt("Could not complete the change: {reason}", &[("reason", reason.as_str())]),
-                );
+                let text = i18n::tr_fmt("Could not complete the change: {reason}", &[("reason", reason.as_str())]);
+                let text = egui::RichText::new(text).color(ui.visuals().error_fg_color);
+                // A long toast gets half; a short one, what it needs.
+                let toast = app.toast.as_ref().map_or(0.0, |toast| text_width(ui, &toast.text, egui::TextStyle::Body).ceil());
+                room -= line(ui, text, (room - toast).max(room / 2.0));
                 dismiss_failure = ui.button(tl!("Dismiss")).clicked();
             }
             if let Some(toast) = &app.toast {
-                ui.label(&toast.text);
+                line(ui, egui::RichText::new(&toast.text), room);
                 if toast.undo.is_some() {
                     undo_now = ui.button(tl!("Undo")).clicked();
                 }
