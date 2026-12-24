@@ -64,6 +64,10 @@
 	Undo	Desfazer
 	Moved to the trash: {title}	Movido para a lixeira: {title}
 	Could not complete the change: {reason}	Não foi possível concluir a alteração: {reason}
+	the calendar thread stopped	a thread dos calendários parou
+	the subscriptions thread stopped	a thread das assinaturas parou
+	the preferences were not saved ({error})	as preferências não foram salvas ({error})
+	The reminders thread stopped.	A thread dos lembretes parou.
 	Edit event	Editar evento
 	Edit task	Editar tarefa
 	Title	Título

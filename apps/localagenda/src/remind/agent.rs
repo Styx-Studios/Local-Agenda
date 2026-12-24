@@ -32,6 +32,9 @@ const REPLAN: Duration = Duration::from_secs(30 * 60);
 
 /// Runs the agent until it is told to stop. The exit code: 0 also when another agent already runs.
 pub fn run() -> i32 {
+    if cfg!(test) {
+        return 1;
+    }
     let lock = match super::lock_file(LOCK) {
         Ok(file) => file,
         Err(e) => {
@@ -142,6 +145,9 @@ fn take_lock(lock: &std::fs::File) -> std::io::Result<bool> {
 
 /// Starts the window (a click on the tray icon).
 fn open_window() {
+    if cfg!(test) {
+        return;
+    }
     match std::env::current_exe() {
         Ok(exe) => {
             if let Err(e) = std::process::Command::new(exe).spawn() {

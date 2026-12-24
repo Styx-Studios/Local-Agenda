@@ -28,6 +28,9 @@ const ART: craft_tray::Art = craft_tray::art!("../../icons/tray");
 /// Puts the icon in the tray; its clicks and menu go to `to_agent`. `None`: the tray did not come
 /// up. Dropping the tray removes the icon.
 pub fn spawn(labels: Labels, to_agent: Sender<TrayCmd>) -> Option<craft_tray::Tray> {
+    if cfg!(test) {
+        return None;
+    }
     craft_tray::spawn(
         craft_tray::Spec {
             id: "local-agenda",

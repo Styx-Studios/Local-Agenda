@@ -64,6 +64,10 @@
 	Undo	Deshacer
 	Moved to the trash: {title}	Movido a la papelera: {title}
 	Could not complete the change: {reason}	No se pudo completar el cambio: {reason}
+	the calendar thread stopped	el hilo de los calendarios se detuvo
+	the subscriptions thread stopped	el hilo de las suscripciones se detuvo
+	the preferences were not saved ({error})	no se guardaron las preferencias ({error})
+	The reminders thread stopped.	El hilo de los recordatorios se detuvo.
 	Edit event	Editar evento
 	Edit task	Editar tarea
 	Title	Título

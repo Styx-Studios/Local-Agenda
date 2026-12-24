@@ -319,26 +319,40 @@ impl LocalApp {
         if self.refused.as_ref().is_some_and(|(prefs, at)| *prefs == disk && at.elapsed() < PREFS_RETRY) {
             return;
         }
-        self.write_prefs(disk);
+        // The frame waits for the disk: it insists only with a file that was fine until now.
+        let insist = self.refused.is_none();
+        self.write_prefs(disk, insist);
     }
 
     /// Saves the preferences as the user has them, whatever was refused before and whichever agent
     /// is being stopped: the app is ending.
     pub fn save_prefs_now(&mut self) {
-        self.write_prefs(self.prefs.clone());
+        self.write_prefs(self.prefs.clone(), true);
     }
 
-    fn write_prefs(&mut self, disk: Prefs) {
-        if disk == self.saved {
+    /// Like [`Self::save_prefs_now`], in the little time the end of the session gives: one try, and none when these
+    /// same preferences were refused since `phase` began.
+    pub fn save_prefs_once(&mut self, phase: Instant) {
+        if self.refused.as_ref().is_some_and(|(prefs, at)| *prefs == self.prefs && *at >= phase) {
             return;
         }
+        self.write_prefs(self.prefs.clone(), false);
+    }
+
+    fn write_prefs(&mut self, disk: Prefs, insist: bool) {
+        if disk == self.saved {
+            // Nothing is refused any more: the next refusal is said again.
+            self.refused = None;
+            return;
+        }
+        let save = if insist { Prefs::save_to } else { Prefs::save_once_to };
         if let Some(file) = &self.prefs_file
-            && let Err(e) = disk.save_to(file)
+            && let Err(e) = save(&disk, file)
         {
             log::warn!("preferences not saved ({}): {e}", file.display());
             // Said once, not at every try.
             if self.refused.is_none() {
-                self.store.failure = Some(format!("the preferences were not saved ({e})"));
+                self.store.failure = Some(i18n::tr_fmt("the preferences were not saved ({error})", &[("error", &e.to_string())]));
             }
             self.refused = Some((disk, Instant::now()));
             return;

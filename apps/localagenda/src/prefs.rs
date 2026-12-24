@@ -92,12 +92,22 @@ impl Prefs {
         prefs
     }
 
-    /// Replaces the file whole, flushed to the disk: a crash or the end of the session never leaves half a file.
+    /// Replaces the file whole, flushed to the disk: a crash or the end of the session never leaves half a file. On
+    /// Windows it insists for 0.7 s when something holds the file (an antivirus, a sync tool).
     pub fn save_to(&self, path: &Path) -> std::io::Result<()> {
+        self.save_with(craft_atomic::RenameRetry::platform(), path)
+    }
+
+    /// Like [`Self::save_to`], with one try only.
+    pub fn save_once_to(&self, path: &Path) -> std::io::Result<()> {
+        self.save_with(craft_atomic::RenameRetry { attempts: 0, first_delay_ms: 0 }, path)
+    }
+
+    fn save_with(&self, retry: craft_atomic::RenameRetry, path: &Path) -> std::io::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        craft_atomic::atomic_write(path, serde_json::to_string_pretty(self)?.as_bytes())
+        craft_atomic::atomic_write_custom(&craft_atomic::RealFs, retry, path, serde_json::to_string_pretty(self)?.as_bytes())
     }
 
     pub fn first_weekday(&self) -> chrono::Weekday {

@@ -159,13 +159,15 @@ impl Ai {
         self.running.is_some()
     }
 
-    /// Whether closing now would lose a request on its way, a proposal not applied yet or a connection
-    /// being filled in. (What is typed in the chat is the panel's own, and it does not tell.)
+    /// Whether closing now would lose a request on its way (it ends by itself: every step of it has a time limit), a
+    /// proposal on the screen or a connection being filled in. A proposal in a closed panel does not count: nothing
+    /// would show what is waited for. (What is typed in the chat is the panel's own, and it does not tell.)
     pub fn has_open_work(&self) -> bool {
         let form = &self.connections;
         let filling =
             self.settings_open && form.open && (!form.key.is_empty() || form.draft != self.connection.as_ref().map(draft_of).unwrap_or_default());
-        self.busy() || self.proposal.as_ref().is_some_and(|p| !p.planned.is_empty()) || filling
+        let proposed = self.open && self.proposal.as_ref().is_some_and(|p| !p.planned.is_empty());
+        self.busy() || proposed || filling
     }
 
     /// The mark the AI's changes carry in `X-LOCALAGENDA-ORIGEM`: the connection's name.

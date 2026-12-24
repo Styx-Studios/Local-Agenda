@@ -11,16 +11,16 @@ use std::time::{Duration, Instant};
 use localagenda_core::Item;
 
 use crate::subscriptions::{self, Fetcher, Job};
+use crate::tl;
 use crate::worker::{self, BatchKind, Change, Cmd, Reply, Snapshot};
 
 /// How often the folders are looked at for changes made by a sync tool.
 pub const POLL_EVERY: Duration = Duration::from_secs(10);
 /// How often the subscriptions are asked whether they are due.
 const SUBSCRIPTIONS_EVERY: Duration = Duration::from_secs(60);
-/// A change that has not moved for this long (a network folder that does not answer) holds an update no more.
-const STUCK_AFTER: Duration = Duration::from_secs(60);
-
-const STOPPED: &str = "the calendar thread stopped";
+/// A change that has not moved for this long (a network folder that does not answer) holds an update no more; nor does a
+/// delivery of reminders.
+pub const STUCK_AFTER: Duration = Duration::from_secs(60);
 
 pub struct Slot {
     pub path: PathBuf,
@@ -54,6 +54,10 @@ pub struct Store {
     moved: Instant,
     /// The calendar thread (`None`: it could not start).
     worker: Option<JoinHandle<()>>,
+    /// Whether the person was told that the thread stopped.
+    told_stopped: bool,
+    /// Whether a change was lost with the thread.
+    lost: bool,
     last_check: Instant,
     /// Bumped whenever a read replaced a snapshot: views cache what they derive from it.
     pub generation: u64,
@@ -104,6 +108,8 @@ impl Store {
             pending: VecDeque::new(),
             moved: Instant::now(),
             worker,
+            told_stopped: false,
+            lost: false,
             last_check: Instant::now(),
             generation: 0,
             last_trashed: None,
@@ -119,7 +125,7 @@ impl Store {
     /// Fetch a subscription now, due or not; a failure shows on the status line.
     pub fn refresh_now(&mut self, path: &Path) {
         if self.subs.send(Job { paths: vec![path.to_path_buf()], force: true }).is_err() {
-            self.failure = Some("the subscriptions thread stopped".into());
+            self.failure = Some(tl!("the subscriptions thread stopped").into());
         }
     }
 
@@ -144,8 +150,20 @@ impl Store {
                 self.moved = Instant::now();
             }
         } else {
-            self.failure = Some(STOPPED.into());
+            self.stopped(writes);
         }
+    }
+
+    /// The calendar thread broke down: nothing waits for it any more. Said once, and again for each change `lost`
+    /// (the folders are looked at every few seconds, and a notice put away must stay away).
+    fn stopped(&mut self, lost: bool) {
+        self.slots.iter_mut().for_each(|s| s.loading = false);
+        self.lost |= lost;
+        if lost || !self.told_stopped {
+            log::error!("the calendar thread stopped{}", if lost { ", and a change was lost" } else { "" });
+            self.failure = Some(tl!("the calendar thread stopped").into());
+        }
+        self.told_stopped = true;
     }
 
     /// Lists a folder (a no-op when it is listed) and reads it.
@@ -178,13 +196,15 @@ impl Store {
         self.pending.contains(&true) && self.moved.elapsed() < STUCK_AFTER
     }
 
-    /// Waits until every change sent so far was written, at most `limit`; whether they all were.
+    /// Waits until the calendar thread is done with every change sent so far, at most `limit`. False when one is still
+    /// on its way, or was lost with the thread (now or before). One that a folder refused is done, and is in
+    /// [`Self::failure`].
     pub fn finish_writes(&mut self, limit: Duration) -> bool {
         let start = Instant::now();
         loop {
             self.poll();
             if !self.pending.contains(&true) {
-                return true;
+                return !self.lost;
             }
             if start.elapsed() >= limit {
                 return false;
@@ -217,7 +237,10 @@ impl Store {
                         }
                     }
                 }
-                Reply::Failed(message) => self.failure = Some(message),
+                Reply::Failed(message) => {
+                    log::warn!("a change was not made: {message}");
+                    self.failure = Some(message);
+                }
                 Reply::Subscribed(path) => self.subscribed.push(path),
                 Reply::Trashed { path, trashed, title } => self.last_trashed = Some(Trashed { path, trashed, title }),
                 Reply::Applied { undo, done, kind } => self.last_applied = Some(Applied { undo, done, kind }),
@@ -228,10 +251,9 @@ impl Store {
             }
         }
         if stopped && self.busy() {
-            // It broke down: what it had to do will not be done, and nothing waits for it.
+            // What it had to do will not be done.
+            self.stopped(self.pending.contains(&true));
             self.pending.clear();
-            self.slots.iter_mut().for_each(|s| s.loading = false);
-            self.failure = Some(STOPPED.into());
         }
     }
 
@@ -341,7 +363,7 @@ mod tests {
         assert!(store.writing());
         store.poll();
         assert!(!store.busy() && !store.writing());
-        assert_eq!(store.failure.as_deref(), Some(STOPPED), "the change was lost: it is said");
+        assert_eq!(store.failure.as_deref(), Some("the calendar thread stopped"), "the change was lost: it is said");
         assert!(!store.finish_writes(Duration::ZERO), "nor does it count as written");
     }
 

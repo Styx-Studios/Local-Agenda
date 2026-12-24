@@ -5,6 +5,7 @@
 
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
@@ -13,7 +14,8 @@ use localagenda_core::Zone;
 use super::plan::Alarm;
 use super::restart::{self, AtStart};
 use super::{CalendarItems, plan_items};
-use crate::store::Store;
+use crate::store::{STUCK_AFTER, Store};
+use crate::tl;
 
 /// A re-plan at least this often while the window is open.
 const REPLAN: Duration = Duration::from_secs(30 * 60);
@@ -69,7 +71,8 @@ pub struct Reminders {
     pub error: Option<String>,
     tx: Sender<Result<(), String>>,
     rx: Receiver<Result<(), String>>,
-    delivering: bool,
+    /// The thread that delivers, and since when.
+    delivery: Option<(JoinHandle<()>, Instant)>,
     /// A plan made while a delivery was running: delivered when that one ends.
     again: bool,
 }
@@ -77,22 +80,19 @@ pub struct Reminders {
 impl Reminders {
     pub fn new(live: bool) -> Reminders {
         let (tx, rx) = channel();
-        Reminders { live, key: None, planned_at: None, plan: Vec::new(), error: None, tx, rx, delivering: false, again: false }
+        Reminders { live, key: None, planned_at: None, plan: Vec::new(), error: None, tx, rx, delivery: None, again: false }
     }
 
     /// Call every frame: re-plans when something it depends on changed, once the reads settled.
     pub fn step(&mut self, store: &Store, ring: &[PathBuf], language: &str, zone: Zone) {
-        while let Ok(result) = self.rx.try_recv() {
-            self.delivering = false;
-            self.error = result.err();
-        }
+        self.take_delivery();
         if store.busy() || store.slots.iter().any(|s| s.loading) {
             return;
         }
         let key = Key { generation: store.generation, ring: ring.to_vec(), language: language.to_string() };
         let stale = self.planned_at.is_none_or(|t| t.elapsed() >= REPLAN);
         if self.key.as_ref() == Some(&key) && !stale {
-            if self.again && !self.delivering {
+            if self.again && self.delivery.is_none() {
                 self.again = false;
                 self.deliver(zone);
             }
@@ -106,7 +106,7 @@ impl Reminders {
         self.plan = plan_items(&calendars, ring, zone, Utc::now());
         self.key = Some(key);
         self.planned_at = Some(Instant::now());
-        if self.delivering {
+        if self.delivery.is_some() {
             self.again = true;
         } else {
             self.deliver(zone);
@@ -121,9 +121,25 @@ impl Reminders {
         self.start(move || super::deliver(&plan, zone));
     }
 
-    /// Whether the system is being given the plan now: the old reminders go away before the new ones are in.
+    /// Whether the system is being given the plan now: the old reminders go away before the new ones are in. One that
+    /// is stuck does not count (it waits for the agent's lock, which may never be let go), nor one that broke down.
     pub fn delivering(&self) -> bool {
-        self.delivering
+        self.delivery.as_ref().is_some_and(|(thread, since)| !thread.is_finished() && since.elapsed() < STUCK_AFTER)
+    }
+
+    /// Takes the result of the delivery that ended.
+    fn take_delivery(&mut self) {
+        if self.delivery.take_if(|(thread, _)| thread.is_finished()).is_none() {
+            return;
+        }
+        // The result is sent before the thread ends.
+        self.error = match self.rx.try_recv() {
+            Ok(result) => result.err(),
+            Err(_) => {
+                log::error!("the thread that delivers the reminders broke down");
+                Some(tl!("The reminders thread stopped.").to_string())
+            }
+        };
     }
 
     /// A delivery that ends when the test says so.
@@ -140,7 +156,7 @@ impl Reminders {
             let _ = tx.send(work());
         });
         match spawned {
-            Ok(_) => self.delivering = true,
+            Ok(thread) => self.delivery = Some((thread, Instant::now())),
             Err(e) => self.error = Some(e.to_string()),
         }
     }
@@ -184,5 +200,10 @@ mod tests {
         assert!(!reminders.delivering());
         reminders.step(&Store::new(&egui::Context::default()), &[], "en", Zone::UTC);
         assert!(reminders.error.is_some(), "nobody was told");
+        let answer = reminders.held_open();
+        assert!(reminders.delivering(), "and the next plan goes");
+        reminders.delivery.as_mut().unwrap().1 = Instant::now().checked_sub(STUCK_AFTER).unwrap();
+        assert!(!reminders.delivering(), "stuck");
+        answer.send(Ok(())).unwrap();
     }
 }
