@@ -26,7 +26,10 @@ rename and recolor), agenda, day, week and month views with keyboard shortcuts, 
 (double-click a day or a time slot, or drag over a slot, to create; drag an event to move it, drag its
 bottom edge to resize it), tasks grouped by due date, trash with undo (the button or Ctrl+Z), conflicts
 side by side, English, Spanish and Brazilian Portuguese. Folders are read off the UI thread and re-read when the
-window gets focus or a sync tool changes them; the window comes back at the size it was closed at. Still to come: editing one
+window gets focus or a sync tool changes them; the window comes back at the size it was closed at. On Windows it draws
+with DirectX 12, with OpenGL where there is no GPU for that, and else on the CPU; when no window can open, a message says
+what was tried. An update waits while an editor or a form is open or a change is being written, and signing out of Windows
+saves the preferences and the changes on their way. Still to come: editing one
 occurrence of a repeating event, import and export from the window, Japanese.
 
 The top bar ends with the suite's controls (since 0.6.0): search opens the command palette (also Ctrl+K), the AI
@@ -85,6 +88,8 @@ with `.ics` subscription by link, and BYOK AI on the desktop.
 ## Known gaps today
 
 - Desktop: editing a repeating event changes the whole series.
+- Desktop: closing the window, or signing out, with an editor open discards what was typed, without asking. The AI
+  conversation is never saved, and an update does not wait for text typed in the chat box.
 - Desktop reminders: when Windows notifications are off for the whole system (Settings > System >
   Notifications), none show; the Reminders dialog says so. On Linux a ringing reminder plays the
   desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user

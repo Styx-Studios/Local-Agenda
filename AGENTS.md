@@ -54,10 +54,22 @@ changing anything:** the rules below are the summary, not the whole.
 - **Never-crash:** no `unwrap`/`expect`/`panic!`/`unreachable!`/`todo!` outside tests (clippy
   blocks them), `unsafe` forbidden in the app (`#![deny(unsafe_code)]`; the tray's Win32 calls live in `craft-tray`). Every input (path, file, argument) is hostile until proven
   otherwise.
+- **No test touches the system of whoever runs it:** not the scheduled toasts, the registry, the autostart, the agent,
+  the real config and cache folders, the updater's files, the keychain, the network or a native dialog (an old test
+  build once erased the maintainer's real reminders). What reaches them is either not compiled in the tests
+  (`ai/live.rs`, `config_dir`, `new_updater`, `fetcher`, `folder_dialog`: the tests have their own) or refuses in them
+  at its first line; `LocalApp::new`, called by `main` alone, is the only app that is `live`. `ui_tests/system.rs` checks
+  it on the text of the sources: a new way to the system goes in its lists. `testutil::tempdir` goes away with the test.
+  Never run the program in a test without an argument or with `--agent`.
+- **`answer_opengl_probe` is the first statement of `main`:** `graphics::Launch` starts a copy of the program to try the
+  OpenGL driver, and whatever came before would run in the copy too. A test in `main.rs` reads the source for it, and
+  `tests/opengl_probe_copy.rs` runs the copy (Windows).
 - **Disk:** on the maintainer's workstation the `target/` policy of `dev-notes` (`MEMORY.md` §4) applies; elsewhere, `cargo clean` when done.
 
 ## Structure
-- `apps/localagenda` — the app: `main.rs` (args, icon, window), `app.rs` (state), `frame.rs` (the frame: panels,
+- `apps/localagenda` — the app: `main.rs` (OpenGL probe, args, icon, and `launch`: the window through
+  `craft_platform::graphics::Launch`, with the message of a window that never opens in the user's language and the record
+  `graphics.log` in the config folder), `closing.rs` (see "Closing the app"), `app.rs` (state), `frame.rs` (the frame: panels,
   `logic`), `shell.rs` (menus, About with update), `suite.rs` (search, AI, theme and gear in the bar; Ctrl+K palette commands), `nav.rs` (toolbar, and the one shortcut table that the keys, the menus and the palette use), `sidebar.rs`,
   `status.rs` (notice with Undo), `views/` (agenda, day/week grid, month, tasks, trash, conflicts),
   `dialogs/` (editors, calendar, confirmations, `settings` = language, theme, view and the background agent; `background` = the "Run in the background" switch, the same one in Settings and in Reminders, which calls `autostart::Switch` (`Record` in tests: never touches HKCU); `frame` makes sure it fits in the window with buttons always visible),
@@ -75,7 +87,7 @@ changing anything:** the rules below are the summary, not the whole.
   `ai/` (BYOK AI: `mod` = state, sending, read rounds, Apply and `Unchanged` (the app's "Nothing was changed" line after an answer with nothing to apply, the panel's note under that answer and never sent back to the model: the model's prose never confirms a change; with no connection the failure offers the form); `turn` = prompt with the MCP tools, context of the
   visible range, reading `tool_calls`; `planner` = `Agenda` from `localagenda-ops` over the window's reads, which
   records `Change`s instead of writing; `panel` = the `craft-ai-ui` panel with the proposal, and the connections form;
-  `backend` = `local-ai`, replaced by canned replies in tests), `worker::Cmd::Batch` (batch with its inverse for undo),
+  `backend` = the seam, `live` = `local-ai` behind it (network, keychain), replaced by canned replies in tests), `worker::Cmd::Batch` (batch with its inverse for undo),
   `pickers.rs`, `fonts.rs`, `suite_entry.rs` (the app's entry in the catalogue), `ui_tests/` (kittest; with
   `LOCALAGENDA_QA_RENDER=1 cargo test -p localagenda -- --test-threads=1` writes PNGs to `target/qa/`),
   `build.rs` (icon/VERSIONINFO, i18n catalogues, fonts)
@@ -109,6 +121,28 @@ changing anything:** the rules below are the summary, not the whole.
   with `RUN=qemu-aarch64` it runs the ARM64 binary; used in CI and in the release)
 - `xtask/` — `ci`, `fmt`, `assets`, `layers`, `version`, `ico`
 - `scripts/check-mirror.sh` — checks the crates and assets (`craft-fonts`) mirrored from `local-libs` against the source (CI and `xtask ci`)
+
+## Closing the app
+
+The window has no tray (the icon is the agent's), so the X closes it for real; File > Quit, the palette's Quit and an
+update take the same way. None asks anything. The frame that sees the request saves the preferences and the window's
+size; `on_exit` then waits up to 5 s for the changes the calendar thread still has to write.
+
+- **An update** waits (`Updater::show_if`) while `LocalApp::holds_open_work` says so: an event or task editor open (not
+  one that only shows a read-only item), a calendar or subscription form with something typed or chosen, a folder dialog
+  open or just answered, a drag with the button down, a change on its way to a folder (not one stuck for a minute), an AI
+  request running, an AI proposal not applied, a connections form with something typed, and the bar's Undo of an AI batch
+  while it shows. New state that a close would lose goes there, with a test; nothing in it may last for ever.
+- **The end of the Windows session** never reaches `on_exit`: `on_session_end` writes the preferences (window size
+  included, and the background switch as the user has it) and waits up to 1 s for the calendar thread, at `Query` and
+  again at `Ending`. No question, no `CancelClose`, no panic. The agent is another process: Windows ends it, the scheduled
+  toasts stay with Windows, and the `Run` key starts it at the next sign-in.
+- **What a close still loses:** a form being filled in (the X and the end of the session ask nothing), the AI
+  conversation with what is typed in its box (an update does not wait for that either: `ChatPanel` does not tell), the
+  chat's own "Undo" of the last AI batch, and a change to a folder that does not answer in the time above. The reminders of
+  a change made right before closing are planned by the agent, or by the next opening when the agent is off.
+- The app's own files are replaced whole through `craft-atomic` (temporary file, flush, rename). Preferences the disk
+  refuses are not taken as saved: the bar says so, and they are tried again every 10 s and at the exit.
 
 ## Build
 ```
