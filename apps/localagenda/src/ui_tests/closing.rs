@@ -1,6 +1,7 @@
 //! Closing the app with something unsaved in it: by an update, by its X and at the end of the Windows session.
 
 use std::path::Path;
+use std::time::{Duration, Instant, SystemTime};
 
 use craft_update::updater::Action;
 use eframe::SessionEndPhase;
@@ -61,6 +62,30 @@ fn an_exit_lists_the_subscription_on_its_way() {
     assert_eq!(saved_prefs(&app).calendars, [folder]);
 }
 
+/// The same at the end of the session.
+#[test]
+fn the_end_of_the_session_lists_the_subscription_on_its_way() {
+    let folder = tempdir("session-subscribes-folder");
+    let mut app = app_with("session-subscribes", &[]);
+    let url = "https://example.invalid/h.ics".into();
+    app.send(Cmd::Subscribe { path: folder.clone(), name: "Holidays".into(), color: None, url, refresh_minutes: 60 });
+    session(&mut app, SessionEndPhase::Query);
+    assert_eq!(saved_prefs(&app).calendars, [folder]);
+}
+
+/// Windows may end the process while a folder that does not answer is waited for: the preferences are written before.
+#[test]
+fn the_end_of_the_session_writes_the_preferences_before_it_waits() {
+    let mut app = app_with("session-first", &[]);
+    app.store.stuck();
+    app.window.width = 1004;
+    session(&mut app, SessionEndPhase::Query);
+    let written = std::fs::metadata(app.prefs_file.as_ref().unwrap()).unwrap().modified().unwrap();
+    assert_eq!(saved_prefs(&app).window.map(|w| w.width), Some(1004));
+    let ago = SystemTime::now().duration_since(written).unwrap();
+    assert!(ago >= Duration::from_millis(500), "written {ago:?} ago, after the wait");
+}
+
 /// Windows ends the process without closing the window: the size of the window and the changes on their way are
 /// written when the system is answered, at both phases.
 #[test]
@@ -94,14 +119,112 @@ fn the_end_of_the_session_writes_the_background_as_the_user_has_it() {
     assert!(!saved_prefs(&app).background, "the session goes on, and the old agent quits only when the file says off");
 }
 
+/// A folder where the preferences go: every save is refused, for the reason that is worth trying again.
+fn refuse_prefs(app: &LocalApp) {
+    let file = app.prefs_file.as_ref().unwrap();
+    std::fs::remove_file(file).unwrap();
+    std::fs::create_dir(file).unwrap();
+}
+
+/// As if the refusal had been a while ago.
+fn age_the_refusal(app: &mut LocalApp) {
+    let (_, at) = app.refused.as_mut().unwrap();
+    *at = at.checked_sub(Duration::from_secs(10)).unwrap();
+}
+
+/// The frames that follow a refusal leave the disk alone for a while, and the bar says it once.
+#[test]
+fn refused_preferences_are_said_once_and_tried_again_after_a_while() {
+    let mut app = app_with("prefs-refused-once", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    assert!(app.store.failure.take().is_some());
+    let first = app.refused.as_ref().unwrap().1;
+    app.save_prefs();
+    assert_eq!(app.refused.as_ref().unwrap().1, first, "tried again at the next frame");
+    age_the_refusal(&mut app);
+    app.save_prefs();
+    assert!(app.refused.as_ref().unwrap().1 >= first, "not tried again");
+    assert_eq!(app.store.failure, None, "said again");
+}
+
+/// Back to what the file has, nothing is refused any more: the next refusal is news.
+#[test]
+fn a_refusal_after_the_preferences_were_put_back_is_said() {
+    let mut app = app_with("prefs-refused-back", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    assert!(app.store.failure.take().is_some());
+    app.prefs.week_starts_sunday = false;
+    app.save_prefs();
+    assert_eq!(app.store.failure, None);
+    app.prefs.week_starts_sunday = true;
+    app.save_prefs();
+    assert!(app.store.failure.is_some(), "nobody was told");
+}
+
+#[test]
+fn refused_preferences_are_said_in_the_language_of_the_window() {
+    let mut app = app_with("prefs-refused-pt", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    crate::i18n::set_language("pt-br");
+    app.save_prefs();
+    crate::i18n::set_language("en");
+    let said = app.store.failure.unwrap();
+    assert!(said.starts_with("as preferências não foram salvas ("), "{said}");
+}
+
+/// The shortest of a few runs, so a busy computer does not count. A save that insists sleeps 0.7 s in each.
+#[cfg(windows)]
+fn shortest(mut run: impl FnMut()) -> Duration {
+    let runs = (0..4).map(|_| {
+        let start = Instant::now();
+        run();
+        start.elapsed()
+    });
+    runs.min().unwrap()
+}
+
+/// The save of a frame, and of the end of the session, does not keep the window waiting for a disk that refuses.
+#[cfg(windows)]
+#[test]
+fn a_save_refused_before_and_the_end_of_the_session_try_only_once() {
+    const INSISTS: Duration = Duration::from_millis(600);
+    let mut app = app_with("prefs-refused-fast", &[]);
+    refuse_prefs(&app);
+    app.prefs.week_starts_sunday = true;
+    let phase = shortest(|| session(&mut app, SessionEndPhase::Query));
+    assert!(phase < INSISTS, "the end of the session took {phase:?}");
+    let again = shortest(|| {
+        age_the_refusal(&mut app);
+        app.save_prefs();
+    });
+    assert!(again < INSISTS, "the frame took {again:?}");
+}
+
+/// What was refused at the start of a phase is not tried again at its end: the time belongs to the calendars.
+#[test]
+fn a_phase_of_the_end_of_the_session_does_not_repeat_a_refused_save() {
+    let mut app = app_with("session-refused", &[]);
+    refuse_prefs(&app);
+    app.store.stuck();
+    app.window.width = 1005;
+    session(&mut app, SessionEndPhase::Query);
+    let tried = app.refused.as_ref().unwrap().1;
+    assert!(tried.elapsed() >= Duration::from_millis(900), "tried again after the wait");
+    session(&mut app, SessionEndPhase::Ending);
+    assert!(app.refused.as_ref().unwrap().1 > tried, "the next phase does try");
+}
+
 /// Preferences that could not be written are not taken as saved: the app says so, and the exit tries them again.
 #[test]
 fn preferences_that_could_not_be_written_are_not_taken_as_saved() {
     let mut app = app_with("prefs-refused", &[]);
     let file = app.prefs_file.clone().unwrap();
-    // A folder where the file goes.
-    std::fs::remove_file(&file).unwrap();
-    std::fs::create_dir(&file).unwrap();
+    refuse_prefs(&app);
     app.prefs.week_starts_sunday = true;
     app.save_prefs();
     assert!(app.store.failure.is_some(), "nobody was told");
@@ -327,6 +450,22 @@ fn an_update_waits_for_the_folder_dialog() {
     assert!(can_close(&mut app));
 }
 
+/// The old reminders leave the system before the new ones are in: an update in between would lose them until the app
+/// opens again.
+#[test]
+fn an_update_waits_for_the_reminders_on_their_way_to_the_system() {
+    let mut app = app_with("holds-delivery", &[]);
+    let answer = app.reminders.held_open();
+    assert!(!can_close(&mut app));
+    answer.send(Ok(())).unwrap();
+    let end = Instant::now() + Duration::from_secs(20);
+    while app.reminders.delivering() && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(2));
+        app.reminders.step(&app.store, &[], "en", app.zone);
+    }
+    assert!(can_close(&mut app));
+}
+
 /// There is no tray to go to: an X clicked with a form open closes the app. Nothing calls the close off, and the
 /// window's size is saved.
 #[test]
@@ -388,6 +527,11 @@ fn an_update_waits_for_the_answer_of_the_ai_and_for_its_proposal() {
         app.ai_tick(&ctx);
     }
     assert!(app.ai.proposal.is_some() && !can_close(&mut app), "the proposal waits for Apply or Discard");
+    // Closed, the panel shows neither the proposal nor its buttons: nobody would know what the update waits for.
+    app.toggle_ai();
+    assert!(!app.ai.open && can_close(&mut app), "held by what nobody sees");
+    app.toggle_ai();
+    assert!(app.ai.proposal.is_some() && !can_close(&mut app), "it is still there");
     app.ai.proposal = None;
     assert!(can_close(&mut app));
 }
@@ -403,6 +547,15 @@ fn an_update_waits_for_the_connections_form() {
     let mut h = harness(app, 1100.0, 700.0);
     h.run_steps(4);
     assert!(can_close(h.state_mut()), "just opened");
+    // Not a key: any text does.
+    h.get_by_role_and_label(egui::accesskit::Role::PasswordInput, "API key").click();
+    h.run_steps(2);
+    h.input_mut().events.push(egui::Event::Text("x".into()));
+    h.run_steps(2);
+    assert!(!can_close(h.state_mut()), "a key typed");
+    h.key_press(egui::Key::Backspace);
+    h.run_steps(2);
+    assert!(can_close(h.state_mut()), "and erased");
     for (field, text) in [("Base URL", "http://127.0.0.1:9/v1"), ("Model", "canned")] {
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, field).click();
         h.run_steps(2);

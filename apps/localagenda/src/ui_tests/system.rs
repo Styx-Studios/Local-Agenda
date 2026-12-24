@@ -63,13 +63,16 @@ const LEFT_OUT: [(&str, &str); 5] = [
 ];
 
 /// Code that is, and refuses at its first line.
-const REFUSES: [(&str, &str); 6] = [
+const REFUSES: [(&str, &str); 9] = [
     ("worker.rs", "fn cache_dir()"),
     ("remind/windows.rs", "pub fn register("),
     ("remind/windows.rs", "fn notifier()"),
     ("remind/linux.rs", "pub fn show("),
     ("remind/autostart.rs", "pub fn set("),
     ("remind/autostart.rs", "pub fn start_agent_from("),
+    ("remind/tray.rs", "pub fn spawn("),
+    ("remind/agent.rs", "pub fn run("),
+    ("remind/agent.rs", "fn open_window("),
 ];
 
 fn src() -> PathBuf {
@@ -91,6 +94,25 @@ fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// What `text`, the source of `name`, reaches that it may not.
+fn reached(name: &str, text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    // A test may only run itself again.
+    let code = |text: &str| -> Vec<String> {
+        let lines = text.lines().filter(|l| !l.trim_start().starts_with("//") && !l.contains("Command::new(std::env::current_exe()"));
+        lines.map(str::to_string).collect()
+    };
+    for line in code(text) {
+        found.extend(REACHES.iter().filter(|(what, by)| line.contains(what) && !by.contains(&name)).map(|(what, _)| format!("{name}: {what}")));
+    }
+    // The test files, and the tests at the end of the others.
+    let tests = if name.starts_with("ui_tests") { text } else { text.split_once("mod tests {").map_or("", |(_, tests)| tests) };
+    for line in code(tests) {
+        found.extend(NOT_IN_TESTS.iter().filter(|what| line.contains(**what)).map(|what| format!("the tests of {name}: {what}")));
+    }
+    found
+}
+
 #[test]
 fn only_these_files_reach_the_system_and_no_test_calls_them() {
     let src = src();
@@ -100,27 +122,41 @@ fn only_these_files_reach_the_system_and_no_test_calls_them() {
     let mut found = Vec::new();
     for path in &files {
         let name = path.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
-        if name == "ui_tests/system.rs" {
-            continue;
-        }
-        let text = source(&name);
-        // A test may only run itself again.
-        let code = |text: &str| -> Vec<String> {
-            let lines = text.lines().filter(|l| !l.trim_start().starts_with("//") && !l.contains("Command::new(std::env::current_exe()"));
-            lines.map(str::to_string).collect()
-        };
-        for line in code(&text) {
-            found.extend(
-                REACHES.iter().filter(|(what, by)| line.contains(what) && !by.contains(&name.as_str())).map(|(what, _)| format!("{name}: {what}")),
-            );
-        }
-        // The test files, and the tests at the end of the others.
-        let tests = if name.starts_with("ui_tests") { text.as_str() } else { text.split_once("mod tests {").map_or("", |(_, tests)| tests) };
-        for line in code(tests) {
-            found.extend(NOT_IN_TESTS.iter().filter(|what| line.contains(**what)).map(|what| format!("the tests of {name}: {what}")));
+        if name != "ui_tests/system.rs" {
+            found.extend(reached(&name, &source(&name)));
         }
     }
     assert!(found.is_empty(), "reaches the system:\n{}", found.join("\n"));
+}
+
+/// The scan itself: another name for a crate, or a test file without a `mod tests`, does not get past it.
+#[test]
+fn the_scan_sees_other_names_and_every_test_file() {
+    let missed: Vec<_> = [
+        ("views/day.rs", "use rfd as dialog;"),
+        ("views/day.rs", "use {rfd as dialog};"),
+        ("views/day.rs", "use local_ai::chat_stream as ask;"),
+        ("views/day.rs", "use local_ai::{\n    Msg,\n    chat_stream,\n};"),
+        ("views/day.rs", "use crate::fetch as get;"),
+        ("views/day.rs", "let http = craft_update::Http::default();"),
+        ("views/day.rs", "use std::net as wire;"),
+        ("views/day.rs", "let socket = std::net::TcpStream::connect(to);"),
+        ("views/day.rs", "use std::process;"),
+        ("pickers.rs", "use rfd as dialog;"),
+        ("remind/tray.rs", "use craft_tray::{\n    Art,\n    spawn as put,\n};"),
+        ("remind/autostart.rs", "mod tests {\n    ENTRY.set(true)"),
+        ("remind/autostart.rs", "mod tests {\n    ENTRY.set_for(true, program)"),
+        ("testutil.rs", "crate::remind::deliver(&[], zone)"),
+        ("i18n_guard.rs", "crate::remind::register();"),
+        ("tests/any.rs", "remind::agent::run();"),
+        ("tests/any.rs", "command.arg(\"--agent\");"),
+    ]
+    .into_iter()
+    .filter(|(name, text)| reached(name, text).is_empty())
+    .collect();
+    assert!(missed.is_empty(), "not seen: {missed:#?}");
+    let clean = "use craft_ai_ui as ai_ui;\n// rfd::\nlet perfdata = network::fetched(chat_streams);";
+    assert_eq!(reached("views/day.rs", clean), Vec::<String>::new());
 }
 
 #[test]

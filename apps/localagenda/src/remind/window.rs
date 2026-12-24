@@ -117,9 +117,27 @@ impl Reminders {
         if !self.live {
             return;
         }
-        let (plan, tx) = (self.plan.clone(), self.tx.clone());
+        let plan = self.plan.clone();
+        self.start(move || super::deliver(&plan, zone));
+    }
+
+    /// Whether the system is being given the plan now: the old reminders go away before the new ones are in.
+    pub fn delivering(&self) -> bool {
+        self.delivering
+    }
+
+    /// A delivery that ends when the test says so.
+    #[cfg(test)]
+    pub fn held_open(&mut self) -> Sender<Result<(), String>> {
+        let (answer, answered) = channel();
+        self.start(move || answered.recv().unwrap_or(Ok(())));
+        answer
+    }
+
+    fn start(&mut self, work: impl FnOnce() -> Result<(), String> + Send + 'static) {
+        let tx = self.tx.clone();
         let spawned = spawn_in_language("reminders-sync", move || {
-            let _ = tx.send(super::deliver(&plan, zone));
+            let _ = tx.send(work());
         });
         match spawned {
             Ok(_) => self.delivering = true,
@@ -148,5 +166,23 @@ mod tests {
         let words = spawn_in_language("t", || crate::tl!("Snooze").to_string()).unwrap().join().unwrap();
         crate::i18n::set_language("en");
         assert_eq!(words, "Adiar");
+    }
+
+    fn wait(reminders: &Reminders) {
+        let end = Instant::now() + Duration::from_secs(20);
+        while reminders.delivering() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    /// "Delivering" that never ends would hold an update for ever, and every later plan with it.
+    #[test]
+    fn a_delivery_that_broke_down_is_not_running_for_ever() {
+        let mut reminders = Reminders::new(false);
+        reminders.start(|| panic!("the system's side broke down"));
+        wait(&reminders);
+        assert!(!reminders.delivering());
+        reminders.step(&Store::new(&egui::Context::default()), &[], "en", Zone::UTC);
+        assert!(reminders.error.is_some(), "nobody was told");
     }
 }

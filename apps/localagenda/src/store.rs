@@ -256,6 +256,24 @@ impl Store {
         }
     }
 
+    /// A change that never ends (a folder that does not answer).
+    #[cfg(test)]
+    pub fn stuck(&mut self) {
+        self.pending.push_back(true);
+        self.moved = Instant::now();
+    }
+
+    /// The calendar thread broke down.
+    #[cfg(test)]
+    pub fn break_down(&mut self) {
+        self.tx = channel().0;
+        let ended = std::thread::spawn(|| {});
+        while !ended.is_finished() {
+            std::thread::yield_now();
+        }
+        self.worker = Some(ended);
+    }
+
     /// Waits until every command sent so far was answered (tests, and the start-up of the
     /// kittest smoke).
     #[cfg(test)]
@@ -312,21 +330,54 @@ mod tests {
     #[test]
     fn a_change_that_will_never_be_written_holds_nothing_for_ever() {
         let mut store = Store::new(&egui::Context::default());
-        store.pending.push_back(true);
+        store.stuck();
         assert!(store.writing());
         store.moved = Instant::now().checked_sub(STUCK_AFTER).unwrap();
         assert!(!store.writing() && store.busy(), "stuck, not done");
         assert!(!store.finish_writes(Duration::from_millis(20)), "and an exit does not wait for ever");
 
         store.moved = Instant::now();
-        let ended = std::thread::spawn(|| {});
-        while !ended.is_finished() {
-            std::thread::yield_now();
-        }
-        store.worker = Some(ended);
+        store.break_down();
         assert!(store.writing());
         store.poll();
         assert!(!store.busy() && !store.writing());
         assert_eq!(store.failure.as_deref(), Some(STOPPED), "the change was lost: it is said");
+        assert!(!store.finish_writes(Duration::ZERO), "nor does it count as written");
+    }
+
+    /// The folders are looked at every few seconds: a notice put away does not come back with each look. A change that
+    /// is lost is said every time.
+    #[test]
+    fn a_thread_that_stopped_is_said_once_and_again_for_each_change() {
+        let dir = tempdir("store-stopped");
+        let mut store = Store::new(&egui::Context::default());
+        store.break_down();
+        store.add(dir.clone());
+        assert!(!store.slots[0].loading, "nobody is reading it");
+        assert!(store.failure.take().is_some());
+        for _ in 0..3 {
+            store.check(true);
+            store.poll();
+        }
+        assert_eq!(store.failure, None, "said again");
+        assert!(store.finish_writes(Duration::ZERO), "no change was lost");
+        store.send(Cmd::EmptyTrash(dir));
+        assert!(store.failure.is_some(), "a change was lost in silence");
+        assert!(!store.finish_writes(Duration::ZERO), "and it counts as written");
+    }
+
+    #[test]
+    fn a_thread_that_stopped_is_said_in_the_language_of_the_window() {
+        crate::i18n::set_language("pt-br");
+        let mut store = Store::new(&egui::Context::default());
+        store.break_down();
+        store.add(tempdir("store-stopped-pt"));
+        store.subs = channel().0;
+        let calendars = store.failure.take();
+        store.refresh_now(Path::new("x"));
+        let subscriptions = store.failure.take();
+        crate::i18n::set_language("en");
+        assert_eq!(calendars.as_deref(), Some("a thread dos calendários parou"));
+        assert_eq!(subscriptions.as_deref(), Some("a thread das assinaturas parou"));
     }
 }

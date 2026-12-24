@@ -100,7 +100,7 @@ pub struct LocalApp {
     /// What the file has.
     saved: Prefs,
     /// What the file refused, and when: tried again after a while, or when the app closes.
-    refused: Option<(Prefs, Instant)>,
+    pub refused: Option<(Prefs, Instant)>,
     /// Whether the app talks to the system: only the one `main` opens.
     live: bool,
     /// The plan of reminders and its delivery to the system.

@@ -100,6 +100,21 @@ mod tests {
         assert_eq!(s.title, "a");
     }
 
+    /// A list cut short reads as an empty one, and its reminders show twice: each save puts a whole file in place of
+    /// the old one (a second name of the old file still has the old text).
+    #[test]
+    fn the_file_is_replaced_whole() {
+        let dir = crate::testutil::tempdir("fired-replaced");
+        let (path, before) = (dir.join("fired.json"), dir.join("before"));
+        std::fs::write(&path, "old").unwrap();
+        std::fs::hard_link(&path, &before).unwrap();
+        let mut fired = Fired::default();
+        fired.insert(&alarm("a", Utc::now()));
+        fired.save(&path).unwrap();
+        assert!(Fired::load(&path).contains("a"));
+        assert_eq!(std::fs::read_to_string(&before).unwrap(), "old", "written in place");
+    }
+
     #[test]
     fn a_save_that_fails_leaves_nothing_behind() {
         let dir = crate::testutil::tempdir("fired-refused");

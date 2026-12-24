@@ -165,6 +165,19 @@ mod tests {
         assert_eq!(Prefs::load_from(&file).window, None);
     }
 
+    /// Each save puts a whole file in place of the old one (a second name of the old file still has the old text): one
+    /// written in place is cut short by a crash or by the end of the session.
+    #[test]
+    fn the_file_is_replaced_whole() {
+        let dir = tempdir("prefs-replaced");
+        let (file, before) = (dir.join("prefs.json"), dir.join("before"));
+        std::fs::write(&file, "old").unwrap();
+        std::fs::hard_link(&file, &before).unwrap();
+        Prefs { view: "week".into(), ..Prefs::default() }.save_to(&file).unwrap();
+        assert_eq!(Prefs::load_from(&file).view, "week");
+        assert_eq!(std::fs::read_to_string(&before).unwrap(), "old", "written in place");
+    }
+
     #[test]
     fn a_save_that_fails_leaves_nothing_behind() {
         let dir = tempdir("prefs-refused");
