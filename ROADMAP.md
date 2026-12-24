@@ -89,7 +89,8 @@ with `.ics` subscription by link, and BYOK AI on the desktop.
 
 - Desktop: editing a repeating event changes the whole series.
 - Desktop: closing the window, or signing out, with an editor open discards what was typed, without asking. The AI
-  conversation is never saved, and an update does not wait for text typed in the chat box.
+  conversation is never saved, and an update does not wait for text typed in the chat box, nor
+  for an AI proposal whose panel was closed. A change the disk refuses while the app closes is lost without a word.
 - Desktop reminders: when Windows notifications are off for the whole system (Settings > System >
   Notifications), none show; the Reminders dialog says so. On Linux a ringing reminder plays the
   desktop's alarm sound once (no loop), the agent starts from an autostart entry (no systemd user

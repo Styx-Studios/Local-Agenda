@@ -58,8 +58,9 @@ changing anything:** the rules below are the summary, not the whole.
   the real config and cache folders, the updater's files, the keychain, the network or a native dialog (an old test
   build once erased the maintainer's real reminders). What reaches them is either not compiled in the tests
   (`ai/live.rs`, `config_dir`, `new_updater`, `fetcher`, `folder_dialog`: the tests have their own) or refuses in them
-  at its first line; `LocalApp::new`, called by `main` alone, is the only app that is `live`. `ui_tests/system.rs` checks
-  it on the text of the sources: a new way to the system goes in its lists. `testutil::tempdir` goes away with the test.
+  at its first line (the tray and the agent too); `LocalApp::new`, called by `main` alone, is the only app that is `live`. `ui_tests/system.rs` checks
+  it on the text of the sources, `tests/` included: a new way to the system goes in its lists, and a `use` gives nothing
+  another name unless it is in `RENAMED`. `testutil::tempdir` goes away with the test.
   Never run the program in a test without an argument or with `--agent`.
 - **`answer_opengl_probe` is the first statement of `main`:** `graphics::Launch` starts a copy of the program to try the
   OpenGL driver, and whatever came before would run in the copy too. A test in `main.rs` reads the source for it, and
@@ -130,19 +131,35 @@ size; `on_exit` then waits up to 5 s for the changes the calendar thread still h
 
 - **An update** waits (`Updater::show_if`) while `LocalApp::holds_open_work` says so: an event or task editor open (not
   one that only shows a read-only item), a calendar or subscription form with something typed or chosen, a folder dialog
-  open or just answered, a drag with the button down, a change on its way to a folder (not one stuck for a minute), an AI
-  request running, an AI proposal not applied, a connections form with something typed, and the bar's Undo of an AI batch
-  while it shows. New state that a close would lose goes there, with a test; nothing in it may last for ever.
+  open or just answered, a drag with the button down, a change on its way to a folder or the reminders on their way to the
+  system (neither once stuck for a minute, nor when its thread broke down), an AI request running, an AI proposal in the
+  open panel, a connections form with something typed, and the bar's Undo of an AI batch while it shows. New state that a
+  close would lose goes there, with a test; nothing in it may last for ever, nor hold the update out of sight.
 - **The end of the Windows session** never reaches `on_exit`: `on_session_end` writes the preferences (window size
-  included, and the background switch as the user has it) and waits up to 1 s for the calendar thread, at `Query` and
-  again at `Ending`. No question, no `CancelClose`, no panic. The agent is another process: Windows ends it, the scheduled
-  toasts stay with Windows, and the `Run` key starts it at the next sign-in.
-- **What a close still loses:** a form being filled in (the X and the end of the session ask nothing), the AI
-  conversation with what is typed in its box (an update does not wait for that either: `ChatPanel` does not tell), the
-  chat's own "Undo" of the last AI batch, and a change to a folder that does not answer in the time above. The reminders of
-  a change made right before closing are planned by the agent, or by the next opening when the agent is off.
+  included, and the background switch as the user has it), waits up to 1 s for the calendar thread, and writes the
+  preferences again if a subscription came in, at `Query` and again at `Ending`. No question, no `CancelClose`, no panic.
+  The agent is another process: Windows ends it, the scheduled toasts stay with Windows, and the `Run` key starts it at
+  the next sign-in.
+- **What the limits cover:** the 5 s of an exit and the 1 s of a phase are for the calendar thread alone. A save of the
+  preferences is on the window's thread: the first one, and the one of an exit, insist up to 0.7 s with a file that
+  something holds (`craft-atomic`, Windows); one refused before and those of the end of the session try once, and a phase
+  never repeats a save it just saw refused. The flush to the disk (`sync_all`) has no limit: a disk or a network folder
+  that does not answer can take longer than Windows gives.
+- **What a close still loses:**
+  - a form being filled in (the X and the end of the session ask nothing);
+  - the AI conversation with what is typed in its box (an update does not wait for that either: `ChatPanel` does not
+    tell), the chat's own "Undo" of the last AI batch, and an AI proposal (an update does not wait for one whose panel
+    was closed);
+  - a change to a folder that does not answer in the time above. An AI batch that takes more than a minute without an
+    answer counts as stuck: the update no longer waits, and the exit cuts it after 5 s. Each `.ics` is whole, but the
+    batch stops halfway, with no Undo;
+  - a change or preferences that the disk refuses during the close (disk full, access denied): the window is gone, and
+    nobody is told (the code logs it, but the app installs no logger: the line goes nowhere). The same goes for a change lost with a calendar thread that broke down;
+  - reminders half handed to Windows by an X or by the end of the session (the old ones leave first). They, and the
+    reminders of a change made right before closing, are planned by the agent, or by the next opening when the agent is
+    off.
 - The app's own files are replaced whole through `craft-atomic` (temporary file, flush, rename). Preferences the disk
-  refuses are not taken as saved: the bar says so, and they are tried again every 10 s and at the exit.
+  refuses are not taken as saved: the bar says so once, and they are tried again every 10 s and at the exit.
 
 ## Build
 ```
