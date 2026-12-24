@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 /// What reaches the system, as whole words of the Rust that says it, and the only files that may. A crate and a
 /// function go by their bare name: with `use`, that is all a file needs to say.
-const REACHES: [(&str, &[&str]); 35] = [
+const REACHES: [(&str, &[&str]); 38] = [
     ("rfd", &["pickers.rs"]),
     ("ureq", &["fetch.rs"]),
     ("fetch::fetch", &["store.rs"]),
@@ -28,6 +28,9 @@ const REACHES: [(&str, &[&str]); 35] = [
     ("winreg", &["remind/windows.rs"]),
     ("ToastNotification", &["remind/windows.rs"]),
     ("ToastNotificationManager", &["remind/windows.rs"]),
+    ("ToastNotifier", &["remind/windows.rs"]),
+    ("ScheduledToastNotification", &["remind/windows.rs"]),
+    ("UI::Notifications", &["remind/windows.rs"]),
     ("notify_rust", &["remind/linux.rs"]),
     ("craft_tray", &["remind/tray.rs", "remind/autostart.rs"]),
     ("process::Command", &["remind/autostart.rs", "remind/agent.rs"]),
@@ -210,6 +213,8 @@ fn the_scan_sees_other_names_and_every_test_file() {
         ("views/day.rs", "use std::net as wire;"),
         ("views/day.rs", "let socket = std::net::TcpStream::connect(to);"),
         ("views/day.rs", "use std::process;"),
+        ("views/day.rs", "use windows::UI::Notifications::*;"),
+        ("views/day.rs", "let toast = ScheduledToastNotification::CreateScheduledToastNotification(&xml, at);"),
         ("pickers.rs", "use rfd as dialog;"),
         ("remind/tray.rs", "use craft_tray::{\n    Art,\n    spawn as put,\n};"),
         ("remind/autostart.rs", "mod tests {\n    ENTRY.set(true)"),
