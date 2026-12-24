@@ -101,4 +101,14 @@ mod tests {
         assert_ne!(s.id, "a");
         assert_eq!(s.title, "a");
     }
+
+    #[test]
+    fn a_save_that_fails_leaves_nothing_behind() {
+        let dir = crate::testutil::tempdir("fired-refused");
+        // A folder where the file goes.
+        let path = dir.join("fired.json");
+        std::fs::create_dir(&path).unwrap();
+        Fired::default().save(&path).unwrap_err();
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "the temporary file stayed");
+    }
 }

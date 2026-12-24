@@ -78,3 +78,20 @@ impl Pickers {
         std::mem::take(&mut *self.done.lock().unwrap_or_else(PoisonError::into_inner))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// "Busy" that never ends would keep the folder buttons off, and an update waiting, until the app closes.
+    #[test]
+    fn a_dialog_that_broke_down_is_not_open_for_ever() {
+        let pickers = Pickers::default();
+        assert!(pickers.run(&egui::Context::default(), || panic!("the native dialog broke down")));
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while pickers.busy() && std::time::Instant::now() < end {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(!pickers.busy());
+    }
+}

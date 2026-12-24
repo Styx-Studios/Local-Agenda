@@ -289,4 +289,21 @@ mod tests {
         assert!(!binary.replaced());
         assert!(binary.replaced(), "the program that came back is still followed");
     }
+
+    /// The window and the agent read these files while the other writes them: each write puts a whole file in place
+    /// of the old one (a second name of the old file still has the old text), never a file cut short in between.
+    #[test]
+    fn the_version_and_the_request_are_replaced_whole() {
+        let dir = tempdir("restart-replaced");
+        for name in [VERSION_FILE, RESTART_FILE] {
+            std::fs::write(dir.join(name), "old").unwrap();
+            std::fs::hard_link(dir.join(name), dir.join(format!("{name}.before"))).unwrap();
+        }
+        write_version(&dir, "0.10.0").unwrap();
+        request_restart(&dir, Path::new("new")).unwrap();
+        assert_eq!(agent_version(&dir).as_deref(), Some("0.10.0"));
+        for name in [VERSION_FILE, RESTART_FILE] {
+            assert_eq!(std::fs::read_to_string(dir.join(format!("{name}.before"))).unwrap(), "old", "{name} was written in place");
+        }
+    }
 }

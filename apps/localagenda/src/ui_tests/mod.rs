@@ -3,6 +3,7 @@
 //! PNG of what it drew under `target/qa/` (look at them after a visual change).
 
 mod ai;
+mod closing;
 mod dialogs;
 mod interact;
 mod read_only;

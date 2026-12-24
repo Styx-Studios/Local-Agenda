@@ -149,6 +149,13 @@ mod tests {
         assert_eq!(APP_ID, format!("com.{}.app", APP.id));
     }
 
+    /// The copy of the app that tries the OpenGL driver runs `main` down to this line, so nothing may come before it:
+    /// not a file, a look at the arguments or the agent.
+    #[test]
+    fn main_answers_the_opengl_probe_first() {
+        assert_eq!(craft_platform::graphics::main_answers_first(include_str!("main.rs")), Ok(()));
+    }
+
     #[test]
     fn help_documents_the_flags_the_parser_accepts() {
         for flag in ["--agent", "-h", "--help", "--version"] {

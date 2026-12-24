@@ -166,4 +166,14 @@ mod tests {
         std::fs::write(&file, r#"{"view":"week"}"#).unwrap();
         assert_eq!(Prefs::load_from(&file).window, None);
     }
+
+    #[test]
+    fn a_save_that_fails_leaves_nothing_behind() {
+        let dir = tempdir("prefs-refused");
+        // A folder where the file goes.
+        let file = dir.join("prefs.json");
+        std::fs::create_dir(&file).unwrap();
+        Prefs::default().save_to(&file).unwrap_err();
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "the temporary file stayed");
+    }
 }
